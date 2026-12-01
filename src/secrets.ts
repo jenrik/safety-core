@@ -8,8 +8,12 @@ import { basename, matchesAnyGlob } from "./shell.js";
 
 /** True iff `name` is treated as a secret file by policy. */
 export function isSecretFileName(name: string): boolean {
-  if (!name) return false;
-  if (matchesAnyGlob(name, SECRET_EXCEPTIONS)) return false;
+  if (!name) {
+    return false;
+  }
+  if (matchesAnyGlob(name, SECRET_EXCEPTIONS)) {
+    return false;
+  }
   return matchesAnyGlob(name, SECRET_PATTERNS);
 }
 

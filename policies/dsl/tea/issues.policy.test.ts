@@ -130,7 +130,9 @@ function teaInvocation(
 
 function knownArgv(invocation: InvocationView): readonly string[] {
   return invocation.argv.map((argument) => {
-    if (argument.kind !== "known") throw new Error("expected Tea argv to remain known through transparent wrapper");
+    if (argument.kind !== "known") {
+      throw new Error("expected Tea argv to remain known through transparent wrapper");
+    }
     return argument.value;
   });
 }
@@ -171,7 +173,9 @@ async function loadTeaPolicy(file: string): Promise<ValidatedBashPolicy> {
     },
   ]);
   const policy = policies.policies[0];
-  if (policy === undefined) throw new Error(`failed to load ${file}`);
+  if (policy === undefined) {
+    throw new Error(`failed to load ${file}`);
+  }
   return policy;
 }
 
@@ -183,8 +187,9 @@ policyTest.test("direct issues parent permits only its optional detail and defer
     ["issues", "list"],
     ["issues", "create", "title"],
     ["issues", "--unknown"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 for (const command of [
@@ -216,19 +221,23 @@ policyTest.test(
       "tea issues -l account ls",
       "tea issues --comments list",
       "tea issue list --comments=false",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
   },
 );
 
 policyTest.test("issue list permits every documented filter and output option form", profile, ({ evaluate }) => {
   for (const [option, value] of issueListLongOptions) {
-    for (const command of [`tea issues list ${option} ${value}`, `tea issue ${option}=${value} ls`])
+    for (const command of [`tea issues list ${option} ${value}`, `tea issue ${option}=${value} ls`]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
   }
 
   for (const [option, value] of issueListShortOptions) {
-    for (const command of [`tea i list ${option} ${value}`]) expect(evaluate(command).decision, command).toBe("allow");
+    for (const command of [`tea i list ${option} ${value}`]) {
+      expect(evaluate(command).decision, command).toBe("allow");
+    }
   }
 });
 
@@ -237,8 +246,9 @@ policyTest.test("issue list permits repeated interleaved filters with supported 
     "tea issues --state open list --state=closed -k bug --labels=bug,help-wanted -L urgent -p 2 --page=3",
     "tea issue --repo owner/repo list --output=json --fields=index,title --owner acme --org=platform",
     "tea i --remote origin --limit 10 ls -u 2026-12-31 --from=2026-01-01 -m release-1",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 });
 
 policyTest.test("aggregate profile defers unsafe issue invocations", profile, ({ evaluate }) => {
@@ -255,8 +265,9 @@ policyTest.test("aggregate profile defers unsafe issue invocations", profile, ({
     "FOO=bar tea issues list",
     "tea issues list > out",
     "/usr/bin/tea issues list",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.test("aggregate profile defers each reviewed leaf's surplus bare operand", profile, ({ evaluate }) => {
@@ -270,8 +281,9 @@ policyTest.test("aggregate profile defers each reviewed leaf's surplus bare oper
     "tea pulls review-comments 42 extra",
     "tea releases assets list v1 extra",
     "tea logins status primary secondary",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.test("reviewed leaf policies directly defer surplus bare operands", async () => {
@@ -302,8 +314,9 @@ policyTest.test("issues-list policy directly requires complete known option form
     ["issues", "list", "--unknown", "value"],
     ["issues", "list", "unexpected"],
     ["issues", "create", "--state", "open", "title"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test("milestones list directly enforces its missing, exact, and extra operand matrix", async () => {
@@ -326,7 +339,9 @@ policyTest.property(
     const words = ["tea", parent, child];
     words.splice(random.integer(2, words.length), 0, first);
     words.splice(random.integer(2, words.length), 0, second);
-    if (random.integer(0, 1) === 1) words.splice(random.integer(2, words.length), 0, first);
+    if (random.integer(0, 1) === 1) {
+      words.splice(random.integer(2, words.length), 0, first);
+    }
     const command = words.join(" ");
     expect(evaluate(command).decision, command).toBe("allow");
   },
@@ -423,7 +438,9 @@ policyTest.test("Tea policy declarations use only pinned parser forms and post-r
       expect(option.availableIn).not.toContain("start");
 
       const argv = [option.names[0]!];
-      if (option.value !== "absent") argv.push("value");
+      if (option.value !== "absent") {
+        argv.push("value");
+      }
       expect(directDecision(policy, argv), `${file}: ${argv.join(" ")}`).toBe("defer");
     }
   }
@@ -448,16 +465,18 @@ policyTest.test(
       "tea issues list --keyword bug",
       "tea issues list --keyword=bug",
       "tea issues list -k bug",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
 
     for (const command of [
       "tea issues -r=owner/repo list",
       "tea issues list -k=bug",
       "tea issues list -kbug",
       "tea issues -rl owner/repo list",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 
@@ -532,7 +551,9 @@ policyTest.test(
   transparentWrapperProfile,
   ({ evaluate }) => {
     for (const [, command, expected] of teaProfileRepresentatives) {
-      if (expected !== "allow") continue;
+      if (expected !== "allow") {
+        continue;
+      }
       const direct = evaluate(command);
       const wrappedSource = `env MODE=test ${command}`;
       const wrapped = evaluate(wrappedSource);

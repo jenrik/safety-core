@@ -29,7 +29,9 @@ export function readStdin(): string {
 }
 
 export function parseHookEvent(raw: string): HookEvent | null {
-  if (!raw.trim()) return null;
+  if (!raw.trim()) {
+    return null;
+  }
   try {
     return JSON.parse(raw) as HookEvent;
   } catch {

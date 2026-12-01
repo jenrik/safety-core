@@ -34,7 +34,9 @@ export function createExplainTrace(runtime: LoadedPolicyRuntime, evaluation: Bas
 }
 
 export function renderExplainTrace(trace: ExplainTrace, json: boolean): string {
-  if (json) return `${JSON.stringify(trace, null, 2)}\n`;
+  if (json) {
+    return `${JSON.stringify(trace, null, 2)}\n`;
+  }
   const lines = [
     `decision: ${trace.decision}`,
     `analysis: ${trace.analysis.complete ? "complete" : "incomplete"}`,

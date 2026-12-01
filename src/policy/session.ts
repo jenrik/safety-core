@@ -28,7 +28,9 @@ export function createPolicySessionManifest(
   runtime: LoadedPolicyRuntime,
   cwd: string,
 ): PolicySessionManifest {
-  if (sessionID.length === 0) throw new PolicyStartupError("policy session manifest", "session ID must not be empty");
+  if (sessionID.length === 0) {
+    throw new PolicyStartupError("policy session manifest", "session ID must not be empty");
+  }
   return Object.freeze({
     version: 1,
     sessionID,
@@ -64,8 +66,12 @@ export function parsePolicySessionManifest(value: unknown): PolicySessionManifes
  */
 export function verifyPolicySessionSnapshot(manifest: PolicySessionManifest): void {
   validatePolicySessionManifest(manifest);
-  for (const source of manifest.configurations) verifySourceBytes(source, "configuration");
-  for (const source of manifest.sources) verifySourceBytes(source, "policy source");
+  for (const source of manifest.configurations) {
+    verifySourceBytes(source, "configuration");
+  }
+  for (const source of manifest.sources) {
+    verifySourceBytes(source, "policy source");
+  }
 }
 
 /** Reload exactly an already-verified session snapshot without consulting live config. */
@@ -78,8 +84,9 @@ export async function loadPolicySessionRuntime(manifest: PolicySessionManifest):
   verifyLoadedSources(manifest.sources, policySet.sources);
 
   const globalConfiguration = manifest.configurations.find((source) => source.scope === "global");
-  if (globalConfiguration === undefined)
+  if (globalConfiguration === undefined) {
     throw new PolicyStartupError("policy session manifest", "global configuration snapshot is missing");
+  }
   const config: GlobalPolicyConfig = Object.freeze({
     path: globalConfiguration.canonicalPath,
     configuration: globalConfiguration,
@@ -163,8 +170,9 @@ function verifyLoadedSources(expected: readonly LoadedPolicySource[], actual: re
       (source, index) =>
         source.canonicalPath === expected[index]?.canonicalPath && source.sha256 === expected[index]?.sha256,
     )
-  )
+  ) {
     return;
+  }
   const path =
     actual.find((source, index) => source.sha256 !== expected[index]?.sha256)?.canonicalPath ??
     expected[actual.length]?.canonicalPath ??
@@ -194,7 +202,9 @@ function digest(bytes: Buffer): string {
 }
 
 function isValidLimits(value: unknown): value is BashAnalysisConfig {
-  if (!isRecord(value) || Object.keys(value).length !== 4) return false;
+  if (!isRecord(value) || Object.keys(value).length !== 4) {
+    return false;
+  }
   return ["maxFunctionDepth", "maxNestedScriptDepth", "maxSteps", "maxWorkItems"].every(
     (key) => typeof value[key] === "number" && Number.isSafeInteger(value[key]) && value[key] > 0,
   );

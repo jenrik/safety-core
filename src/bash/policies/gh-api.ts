@@ -13,21 +13,33 @@ export function analyzeGhApiInvocation(input: {
   readonly methodAmbiguous?: boolean;
   readonly unsafeOrMalformed?: boolean;
 }): GhApiInvocationDecision {
-  if (input.endpoint && isGithubGraphqlEndpoint(input.endpoint))
+  if (input.endpoint && isGithubGraphqlEndpoint(input.endpoint)) {
     return deny("gh api GraphQL endpoints are not permitted by the read-only API profile");
-  if (input.methodAmbiguous) return defer();
+  }
+  if (input.methodAmbiguous) {
+    return defer();
+  }
   if (input.explicitMethod !== undefined) {
     const method = input.explicitMethod.toUpperCase();
-    if (method !== "GET" && method !== "HEAD") return deny(`gh api --method ${method} is not read-only`);
+    if (method !== "GET" && method !== "HEAD") {
+      return deny(`gh api --method ${method} is not read-only`);
+    }
   }
-  if (!input.endpoint) return defer();
+  if (!input.endpoint) {
+    return defer();
+  }
   if (input.explicitMethod === undefined && input.hasParametersOrBody) {
     return deny("gh api with -f/-F/--input and no explicit --method defaults to POST, not read-only");
   }
-  if (/^(?:https?:)?\/\//i.test(input.endpoint)) return defer();
-  if (input.unsafeOrMalformed) return defer();
-  if (input.explicitMethod !== undefined)
+  if (/^(?:https?:)?\/\//i.test(input.endpoint)) {
+    return defer();
+  }
+  if (input.unsafeOrMalformed) {
+    return defer();
+  }
+  if (input.explicitMethod !== undefined) {
     return allow(`gh api --method ${input.explicitMethod.toUpperCase()} auto-allowed (read-only)`);
+  }
   return allow("gh api auto-allowed (GET, no parameters)");
 }
 

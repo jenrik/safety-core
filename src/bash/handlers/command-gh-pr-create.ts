@@ -27,11 +27,12 @@ export function ghPrCreateHandler(policy: GhPrCreatePolicy): PolicyObserver {
           (argument) => argument.kind === "known" && argument.value === "pr",
         );
         const prChild = prIndex >= 0 ? cursor.invocation.argv[prIndex + 1] : undefined;
-        if (api)
+        if (api) {
           return denied(
             context,
             "GitHub API calls are blocked while ghPrCreate is enabled: use the matching native gh subcommand instead",
           );
+        }
         if (prIndex >= 0 && (!prChild || prChild.kind !== "known" || ["create", "new"].includes(prChild.value))) {
           return denied(
             context,
@@ -68,22 +69,27 @@ export function ghPrCreateHandler(policy: GhPrCreatePolicy): PolicyObserver {
             : ignorePolicy();
       }
       const subcommand = findSubcommand(args);
-      if (!subcommand) return ignorePolicy();
-      if (!isKnownGhTopLevel(subcommand.name))
+      if (!subcommand) {
+        return ignorePolicy();
+      }
+      if (!isKnownGhTopLevel(subcommand.name)) {
         return denied(
           context,
           "Unknown gh command blocked: it could be an alias or extension that bypasses the ghPrCreate policy; use native gh pr create instead",
         );
-      if (hasUnknownNestedGhCommand(args))
+      }
+      if (hasUnknownNestedGhCommand(args)) {
         return denied(
           context,
           "Unknown nested gh command blocked: it could be a configured alias that bypasses the ghPrCreate policy; use a native gh command instead",
         );
-      if (subcommand.name === "api")
+      }
+      if (subcommand.name === "api") {
         return denied(
           context,
           "GitHub API calls are blocked while ghPrCreate is enabled: use the matching native gh subcommand instead",
         );
+      }
       if (subcommand.name === "alias" && ["set", "import"].includes(args[subcommand.index + 1] ?? "")) {
         return denied(
           context,
@@ -96,7 +102,9 @@ export function ghPrCreateHandler(policy: GhPrCreatePolicy): PolicyObserver {
           "GitHub CLI extensions cannot create pull requests under the ghPrCreate policy; use native gh pr create instead",
         );
       }
-      if (subcommand.name !== "pr" || !isGhPrCreateCommand(args)) return ignorePolicy();
+      if (subcommand.name !== "pr" || !isGhPrCreateCommand(args)) {
+        return ignorePolicy();
+      }
       const executable = cursor.invocation.executable;
       const assignmentWrites = cursor.invocation.assignmentPatch.writes;
       if (
@@ -168,7 +176,9 @@ export const ghPrCreateInterpreterObservers: readonly PolicyObserver[] = Object.
       name,
       observe(cursor, context) {
         const args = knownArguments(cursor);
-        if (!args) return ignorePolicy();
+        if (!args) {
+          return ignorePolicy();
+        }
         const script = name === "eval" ? args.join(" ") : commandScript(args);
         return !script && context.inPipeline
           ? denied(

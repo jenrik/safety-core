@@ -88,7 +88,9 @@ export async function createPermissionPromptServer(
   return Object.freeze({
     path,
     async close() {
-      for (const socket of sockets) socket.destroy();
+      for (const socket of sockets) {
+        socket.destroy();
+      }
       await new Promise<void>((resolve) => server.close(() => resolve()));
       process.off("exit", cleanup);
       try {
@@ -109,16 +111,26 @@ export function forwardPermissionPrompt(
 ): Promise<boolean | undefined> {
   const environment = options.environment ?? process.env;
   const socketPath = options.socketPath ?? environment[SAFETY_CORE_PROMPT_SOCKET];
-  if (typeof socketPath !== "string" || socketPath.length === 0) return Promise.resolve(undefined);
+  if (typeof socketPath !== "string" || socketPath.length === 0) {
+    return Promise.resolve(undefined);
+  }
   const rootPID =
     options.environment === undefined && options.socketPath === undefined
       ? process.env[SAFETY_CORE_PROMPT_ROOT_PID]
       : options.environment?.[SAFETY_CORE_PROMPT_ROOT_PID];
-  if (rootPID === String(process.pid)) return Promise.resolve(undefined);
-  if (!isPromptRequest(request)) return Promise.resolve(false);
-  if (options.signal?.aborted) return Promise.resolve(false);
+  if (rootPID === String(process.pid)) {
+    return Promise.resolve(undefined);
+  }
+  if (!isPromptRequest(request)) {
+    return Promise.resolve(false);
+  }
+  if (options.signal?.aborted) {
+    return Promise.resolve(false);
+  }
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) return Promise.resolve(false);
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    return Promise.resolve(false);
+  }
 
   return new Promise<boolean | undefined>((resolve) => {
     const socket = createConnection({ path: socketPath });
@@ -126,7 +138,9 @@ export function forwardPermissionPrompt(
     const deadline = setTimeout(() => finish(undefined), timeoutMs);
     let settled = false;
     const finish = (result: boolean | undefined) => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       settled = true;
       clearTimeout(deadline);
       socket.destroy();
@@ -238,10 +252,16 @@ class FrameReader {
   }
 
   async read(limit: number): Promise<Buffer> {
-    while (this.pending.length < 4) await this.readChunk();
+    while (this.pending.length < 4) {
+      await this.readChunk();
+    }
     const length = this.pending.readUInt32BE(0);
-    if (length > limit) throw new Error("prompt message exceeds its protocol limit");
-    while (this.pending.length < length + 4) await this.readChunk();
+    if (length > limit) {
+      throw new Error("prompt message exceeds its protocol limit");
+    }
+    while (this.pending.length < length + 4) {
+      await this.readChunk();
+    }
     const body = this.pending.subarray(4, length + 4);
     this.pending = this.pending.subarray(length + 4);
     return body;
@@ -249,8 +269,12 @@ class FrameReader {
 
   private async readChunk(): Promise<void> {
     const chunk = await this.chunks.next();
-    if (chunk.done) throw new Error("prompt socket closed before a complete message arrived");
+    if (chunk.done) {
+      throw new Error("prompt socket closed before a complete message arrived");
+    }
     this.pending = Buffer.concat([this.pending, Buffer.from(chunk.value)]);
-    if (this.pending.length > MAX_BUFFERED_BYTES) throw new Error("prompt socket buffer limit exceeded");
+    if (this.pending.length > MAX_BUFFERED_BYTES) {
+      throw new Error("prompt socket buffer limit exceeded");
+    }
   }
 }

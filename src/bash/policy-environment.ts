@@ -109,7 +109,9 @@ export function policyInitialEnvironment(
   const captured = new Set(POLICY_ENVIRONMENT_ROUTES.filter((route) => route.capture).map((route) => route.name));
   const values: Record<string, string> = { [BASH_FUNCTIONS_CAPTURED_FACT]: PRESENT_REDACTED_VALUE };
   for (const [name, value] of Object.entries(environment)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const bashFunction = exportedBashFunctionName(name);
     if (bashFunction) {
       values[name] = value;
@@ -120,7 +122,9 @@ export function policyInitialEnvironment(
       values[name] = value.length === 0 ? "" : PRESENT_REDACTED_VALUE;
       continue;
     }
-    if (captured.has(name) || /^GIT_CONFIG_KEY_\d+$/.test(name)) values[name] = value;
+    if (captured.has(name) || /^GIT_CONFIG_KEY_\d+$/.test(name)) {
+      values[name] = value;
+    }
   }
   const unset = [...captured].filter((name) => environment[name] === undefined);
   return Object.freeze({ kind: "filtered", values: Object.freeze(values), unset: Object.freeze(unset) });
@@ -139,7 +143,9 @@ export function completePolicyInitialEnvironment(
   values[BASH_FUNCTIONS_CAPTURED_FACT] = PRESENT_REDACTED_VALUE;
   for (const name of Object.keys(values)) {
     const functionName = exportedBashFunctionName(name);
-    if (functionName) values[inheritedBashFunctionFact(functionName)] = PRESENT_REDACTED_VALUE;
+    if (functionName) {
+      values[inheritedBashFunctionFact(functionName)] = PRESENT_REDACTED_VALUE;
+    }
   }
   return Object.freeze({ kind: "verified", values: Object.freeze(values) });
 }

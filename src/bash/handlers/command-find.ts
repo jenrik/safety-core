@@ -98,7 +98,9 @@ function parseFind(arguments_: readonly ResolvedWord[], context: StructuralDispa
   while (pending.length > 0) {
     const state = pending.pop()!;
     const stateKey = `${state.index}:${state.expression}`;
-    if (visited.has(stateKey)) continue;
+    if (visited.has(stateKey)) {
+      continue;
+    }
     visited.add(stateKey);
     let { index, expression } = state;
 
@@ -148,7 +150,9 @@ function parseFind(arguments_: readonly ResolvedWord[], context: StructuralDispa
         );
         const possibleBodyEnd = action?.end ?? arguments_.length;
         for (let bodyIndex = index + 1; bodyIndex < possibleBodyEnd; bodyIndex++) {
-          if (arguments_[bodyIndex]!.kind !== "known") pending.push({ index: bodyIndex + 1, expression: true });
+          if (arguments_[bodyIndex]!.kind !== "known") {
+            pending.push({ index: bodyIndex + 1, expression: true });
+          }
         }
         if (!handledActions.has(index)) {
           handledActions.add(index);
@@ -171,7 +175,9 @@ function parseFind(arguments_: readonly ResolvedWord[], context: StructuralDispa
             appendResult(childInvocationFrom(template, 0, context, undefined, "spawn-repeated"), children);
           }
         }
-        if (!action) break;
+        if (!action) {
+          break;
+        }
         index = action.end + 1;
         continue;
       }
@@ -200,12 +206,16 @@ function parseFind(arguments_: readonly ResolvedWord[], context: StructuralDispa
 
       if (argument.value === "-fprintf") {
         index = consumeFixed(arguments_, index, 2, context, children);
-        if (index < 0) break;
+        if (index < 0) {
+          break;
+        }
         continue;
       }
       if (isNewerPrimary(argument.value) || UNARY_PRIMARIES.has(argument.value)) {
         index = consumeFixed(arguments_, index, 1, context, children);
-        if (index < 0) break;
+        if (index < 0) {
+          break;
+        }
         continue;
       }
       if (OPERATORS.has(argument.value) || NULLARY_PRIMARIES.has(argument.value)) {
@@ -254,14 +264,20 @@ function findActionEnd(
 ): { readonly end: number } | undefined {
   for (let index = start; index < arguments_.length; index++) {
     const argument = arguments_[index]!;
-    if (argument.kind !== "known") continue;
-    if (argument.value === ";") return { end: index };
+    if (argument.kind !== "known") {
+      continue;
+    }
+    if (argument.value === ";") {
+      return { end: index };
+    }
     if (allowsBatch && argument.value === "+" && index > start) {
       const previous = arguments_[index - 1];
       const placeholders = arguments_
         .slice(start, index)
         .filter((word) => word.kind === "known" && word.value === "{}");
-      if (previous?.kind === "known" && previous.value === "{}" && placeholders.length === 1) return { end: index };
+      if (previous?.kind === "known" && previous.value === "{}" && placeholders.length === 1) {
+        return { end: index };
+      }
     }
   }
   return undefined;
@@ -278,6 +294,10 @@ function appendOpaque(context: StructuralDispatchContext, children: BashChildExe
 }
 
 function appendResult(result: BashDispatchResult, children: BashChildExecution[]): void {
-  if ("kind" in result) return;
-  if (result.children) children.push(...result.children);
+  if ("kind" in result) {
+    return;
+  }
+  if (result.children) {
+    children.push(...result.children);
+  }
 }

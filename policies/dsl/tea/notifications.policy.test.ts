@@ -11,8 +11,9 @@ policyTest.test("routes generic options before every notifications read child al
     "tea notification --repo=owner/repo ls",
     "tea n -r owner/repo list",
     "tea notifications -r owner/repo ls",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 });
 
 policyTest.test("defers notification state changes, unknown flags, and list operands", profile, ({ evaluate }) => {
@@ -24,6 +25,7 @@ policyTest.test("defers notification state changes, unknown flags, and list oper
     "tea notifications unpin 1",
     "tea notifications --unknown list",
     "tea notifications list unexpected",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });

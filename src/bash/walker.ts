@@ -267,7 +267,7 @@ type Work = StatementWork | InvocationWork;
  */
 export function walkProgram(program: BashProgram, context: BashWalkContext, trailingOutcome?: Outcome): Step {
   const imported = importBashFunctions(context.environment);
-  if (imported.invalid)
+  if (imported.invalid) {
     context.recordPolicyEvent?.(
       projectExecutionGapEvent("invalid-imported-bash-function", {
         environment: context.environment,
@@ -277,6 +277,7 @@ export function walkProgram(program: BashProgram, context: BashWalkContext, trai
         processEffect: "none",
       }),
     );
+  }
   const initial = path(
     initialShellState(context.environment, imported.definitions, context.cwd ?? null),
     imported.invalid
@@ -349,8 +350,9 @@ function evaluateProgram(
     if (steps >= initial.state.environment.budgets.steps) {
       limitFailure ??= analysisFailure("max-steps", statementSpan(work) ?? programSpan(program));
       recordWorkGap(context, work, "max-steps", statementSpan(work) ?? programSpan(program));
-      for (const pending of agenda)
+      for (const pending of agenda) {
         recordWorkGap(context, pending, "max-steps", statementSpan(pending) ?? programSpan(program));
+      }
       break;
     }
     steps++;
@@ -385,8 +387,11 @@ function evaluateProgram(
         ...(work.inPipeline !== undefined ? { inPipeline: work.inPipeline } : {}),
       });
     const completeWithDeny = (next: Path): void => {
-      if (outcomeSummaryIsDeny(next.outcome)) denied = materializeOutcomeSummary(next.outcome);
-      else continueWork(next);
+      if (outcomeSummaryIsDeny(next.outcome)) {
+        denied = materializeOutcomeSummary(next.outcome);
+      } else {
+        continueWork(next);
+      }
     };
 
     if (statement.kind !== "command" && statement.kind !== "function" && !work.skipStatementRedirects) {
@@ -395,7 +400,9 @@ function evaluateProgram(
       const redirectInvocation = statementRedirectInvocation(statement, work.path.state.environment);
       const secretRedirect = redirectInvocation && analyzeSecretRedirectInvocation(redirectInvocation);
       const resumeRedirected = (current: Path): void => {
-        if (!redirectInvocation) return;
+        if (!redirectInvocation) {
+          return;
+        }
         recordInvocationEvent(
           redirectInvocation,
           current,
@@ -524,7 +531,7 @@ function evaluateProgram(
         scheduleIf(statement, work.path, continueWork, schedule);
         break;
       case "time":
-        if (statement.body)
+        if (statement.body) {
           scheduleChildExecutions(
             [
               freeze({
@@ -545,7 +552,9 @@ function evaluateProgram(
             schedule,
             statement.span,
           );
-        else continueWork(work.path);
+        } else {
+          continueWork(work.path);
+        }
         break;
       case "coproc": {
         scheduleChildExecutions(
@@ -1109,7 +1118,9 @@ function scheduleChildExecutions(
   let settled = false;
   const completed: Array<{ readonly path: Path; readonly isolate: boolean }> = [];
   const finishChildren = (): void => {
-    if (settled) return;
+    if (settled) {
+      return;
+    }
     settled = true;
     const outcome = mergeOutcomeSummaries(completed.map(({ path }) => path.outcome));
     const state = completeShellState(
@@ -1151,7 +1162,7 @@ function scheduleChildExecutions(
       : childExecution.environment;
     const newShell = childExecution.target.kind === "source" ? childExecution.target.newShell : undefined;
     const imported = newShell === "bash" ? importBashFunctions(childEnvironment, next.state) : undefined;
-    if (imported?.invalid)
+    if (imported?.invalid) {
       context.recordPolicyEvent?.(
         projectExecutionGapEvent("invalid-imported-bash-function", {
           environment: childEnvironment,
@@ -1161,6 +1172,7 @@ function scheduleChildExecutions(
           processEffect: childExecution.processEffect,
         }),
       );
+    }
     let child = withSourceBindingProvenance(
       withExecutionProvenance(
         withProcessEffect(
@@ -1171,7 +1183,7 @@ function scheduleChildExecutions(
       ),
       childExecution.target.kind === "source" && childExecution.target.sourceDerivedFromBinding,
     );
-    if (newShell)
+    if (newShell) {
       child = withState(
         child,
         initialShellState(childEnvironment, imported?.definitions, child.state.cwd, child.state.cwdUncertain),
@@ -1179,8 +1191,11 @@ function scheduleChildExecutions(
         child.nestedScriptDepth,
         imported?.invalid ? appendOutcomeSummary(child.outcome, indeterminate(span)) : child.outcome,
       );
+    }
     const finishChild = (finished: Path): void => {
-      if (settled) return;
+      if (settled) {
+        return;
+      }
       if (outcomeSummaryIsDeny(finished.outcome)) {
         settled = true;
         complete(finished);
@@ -1188,7 +1203,9 @@ function scheduleChildExecutions(
       }
       completed.push({ path: finished, isolate: childExecution.isolate });
       remaining--;
-      if (remaining !== 0) return;
+      if (remaining !== 0) {
+        return;
+      }
       finishChildren();
     };
     switch (childExecution.target.kind) {
@@ -1222,7 +1239,9 @@ function scheduleChildExecutions(
             schedule,
             childExecution.inPipeline,
           );
-        } else scheduleNested(parsed.statements, child, finishChild, schedule, childExecution.inPipeline);
+        } else {
+          scheduleNested(parsed.statements, child, finishChild, schedule, childExecution.inPipeline);
+        }
         break;
       }
       case "statements":
@@ -1240,7 +1259,9 @@ function scheduleChildExecutions(
         break;
     }
   }
-  if (remaining === 0) finishChildren();
+  if (remaining === 0) {
+    finishChildren();
+  }
 }
 
 function isPossiblyStateMutatingBuiltin(executable: string): boolean {
@@ -1307,20 +1328,32 @@ function directoryGrammar(letters: readonly string[]): OptionGrammar {
  */
 function applyDirectoryChange(state: BashShellState, command: NormalizedCommand): BashShellState {
   const executable = command.executable;
-  if (!executable || executable.kind !== "known") return withDirectoryChange(state, false);
+  if (!executable || executable.kind !== "known") {
+    return withDirectoryChange(state, false);
+  }
   const parsed = scanOptions(command.argv, DIRECTORY_GRAMMARS[executable.value]!);
-  if (parsed.kind === "failure") return withDirectoryChange(state, false);
+  if (parsed.kind === "failure") {
+    return withDirectoryChange(state, false);
+  }
   // `pushd -n` and `popd -n` only edit the directory stack.
-  if (parsed.options.some((option) => option.id === "n")) return state;
-  if (executable.value === "popd") return withDirectoryChange(state, false);
+  if (parsed.options.some((option) => option.id === "n")) {
+    return state;
+  }
+  if (executable.value === "popd") {
+    return withDirectoryChange(state, false);
+  }
 
   const operand = command.argv[parsed.operandIndex];
   if (!operand) {
     // Bare `cd` selects HOME; bare `pushd` rotates the stack.
     return withDirectoryChange(state, executable.value === "cd" && homeIsAbsolute(state));
   }
-  if (parsed.operandIndex + 1 < command.argv.length) return withDirectoryChange(state, false);
-  if (operand.kind !== "known") return withDirectoryChange(state, false);
+  if (parsed.operandIndex + 1 < command.argv.length) {
+    return withDirectoryChange(state, false);
+  }
+  if (operand.kind !== "known") {
+    return withDirectoryChange(state, false);
+  }
   return withDirectoryChange(state, directoryTargetDeterminate(state, executable.value, operand.value));
 }
 
@@ -1330,9 +1363,15 @@ function homeIsAbsolute(state: BashShellState): boolean {
 }
 
 function directoryTargetDeterminate(state: BashShellState, executable: string, target: string): boolean {
-  if (target === "-") return false;
-  if (executable === "pushd" && (target.startsWith("+") || target.startsWith("-"))) return false;
-  if (target.startsWith("/")) return true;
+  if (target === "-") {
+    return false;
+  }
+  if (executable === "pushd" && (target.startsWith("+") || target.startsWith("-"))) {
+    return false;
+  }
+  if (target.startsWith("/")) {
+    return true;
+  }
   // A relative target is only nameable from a cwd we already know and a CDPATH
   // that cannot redirect it.
   return state.cwd !== null && cdpathDefinitelyEmpty(state.environment);
@@ -1341,14 +1380,19 @@ function directoryTargetDeterminate(state: BashShellState, executable: string, t
 /** A non-empty CDPATH entry can redirect a relative target away from cwd. */
 function cdpathDefinitelyEmpty(environment: Environment): boolean {
   const binding = lookupBinding(environment, "CDPATH");
-  if (binding.value.kind === "known") return binding.value.value.split(":").every((entry) => entry === "");
-  if (binding.value.kind === "unset")
+  if (binding.value.kind === "known") {
+    return binding.value.value.split(":").every((entry) => entry === "");
+  }
+  if (binding.value.kind === "unset") {
     return hasBinding(environment, "CDPATH") || environment.missingBindings === "unset";
+  }
   return false;
 }
 
 function isBuiltinShellRoute(command: NormalizedCommand): boolean {
-  if (command.executable?.kind !== "known" || command.executable.value !== "builtin") return false;
+  if (command.executable?.kind !== "known" || command.executable.value !== "builtin") {
+    return false;
+  }
   const target =
     command.argv[0]?.kind === "known" && command.argv[0].value === "--" ? command.argv[1] : command.argv[0];
   return target?.kind === "known" && ["builtin", "command", "eval", "exec", "source", "."].includes(target.value);
@@ -1402,7 +1446,9 @@ function scheduleFunctionCall(
     complete(addOutcome(input, observation));
     return;
   }
-  if (observation) input = addOutcome(input, observation);
+  if (observation) {
+    input = addOutcome(input, observation);
+  }
   if (mayResolveExternally) {
     context.recordPolicyEvent?.(
       projectExecutionGapEvent("ambiguous-shell-function", {
@@ -1575,7 +1621,7 @@ function schedulePipeline(
       (finished) => {
         outcomes.push(finished.outcome);
         remaining--;
-        if (remaining === 0)
+        if (remaining === 0) {
           complete(
             withEnvironment(
               input,
@@ -1585,6 +1631,7 @@ function schedulePipeline(
               mergeOutcomeSummaries(outcomes),
             ),
           );
+        }
       },
       schedule,
       true,
@@ -1604,7 +1651,9 @@ function scheduleUnsupportedLoop(
   const branches: Path[] = [zero];
   const finish = (branch: Path): void => {
     branches.push(branch);
-    if (branches.length !== 3) return;
+    if (branches.length !== 3) {
+      return;
+    }
     const merged = joinShellStates(
       checkpoint,
       branches.map((item) => ({ state: item.state, writes: item.writes })),
@@ -1656,7 +1705,9 @@ function scheduleIf(
           resetWrites(condition),
           (branch) => {
             finished.push(branch);
-            if (finished.length !== branches.length) return;
+            if (finished.length !== branches.length) {
+              return;
+            }
             const merged = joinShellStates(
               checkpoint,
               finished.map((item) => ({ state: item.state, writes: item.writes })),
@@ -1772,7 +1823,9 @@ function withState(
 }
 
 function withFunction(input: Path, definition: BashFunction): Path {
-  if (input.sourceSpanOverride) markImportedBashFunction(definition);
+  if (input.sourceSpanOverride) {
+    markImportedBashFunction(definition);
+  }
   return withState(input, defineShellFunction(input.state, definition));
 }
 
@@ -1804,7 +1857,9 @@ function withProcessEffect(input: Path, processEffect: ProcessEffect): Path {
 }
 
 function withSourceSpanOverride(input: Path, sourceSpanOverride?: SourceSpan): Path {
-  if (sourceSpanOverride !== undefined) return freeze({ ...input, sourceSpanOverride });
+  if (sourceSpanOverride !== undefined) {
+    return freeze({ ...input, sourceSpanOverride });
+  }
   const { sourceSpanOverride: _, ...withoutSourceSpanOverride } = input;
   return freeze(withoutSourceSpanOverride);
 }
@@ -1817,7 +1872,9 @@ function assignmentContextFor(
   command: NormalizedCommand,
   parent: Readonly<Record<string, BindingValue>>,
 ): Readonly<Record<string, BindingValue>> {
-  if (command.assignmentPatch.writes.size === 0) return parent;
+  if (command.assignmentPatch.writes.size === 0) {
+    return parent;
+  }
   return freeze({
     ...parent,
     ...Object.fromEntries(
@@ -1906,18 +1963,32 @@ function retainedStatements(command: BashCommand): readonly RetainedStatement[] 
       case "command-substitution":
       case "expansion":
       case "unsupported-word":
-        for (const statement of word.statements) ordered.push({ statement, fromAssignment, index: index++ });
+        for (const statement of word.statements) {
+          ordered.push({ statement, fromAssignment, index: index++ });
+        }
         break;
       case "concatenation":
-        for (const part of word.parts) collect(part, fromAssignment);
+        for (const part of word.parts) {
+          collect(part, fromAssignment);
+        }
         break;
       case "word":
         break;
     }
   };
-  for (const assignment of command.assignments) if (assignment.value) collect(assignment.value, true);
-  for (const word of command.words) collect(word, false);
-  for (const redirect of command.redirects) for (const word of redirect.words) collect(word, false);
+  for (const assignment of command.assignments) {
+    if (assignment.value) {
+      collect(assignment.value, true);
+    }
+  }
+  for (const word of command.words) {
+    collect(word, false);
+  }
+  for (const redirect of command.redirects) {
+    for (const word of redirect.words) {
+      collect(word, false);
+    }
+  }
   return ordered
     .sort((left, right) => left.statement.span.start - right.statement.span.start || left.index - right.index)
     .map(({ statement, fromAssignment }) => ({ statement, fromAssignment }));
@@ -1925,7 +1996,9 @@ function retainedStatements(command: BashCommand): readonly RetainedStatement[] 
 
 function retainedRedirectStatements(statement: Exclude<BashStatement, BashCommand>): readonly BashStatement[] {
   const redirects = "redirects" in statement ? statement.redirects : undefined;
-  if (!redirects) return Object.freeze([]);
+  if (!redirects) {
+    return Object.freeze([]);
+  }
   const ordered: Array<{ readonly statement: BashStatement; readonly index: number }> = [];
   let index = 0;
   const collect = (word: BashWord): void => {
@@ -1933,16 +2006,24 @@ function retainedRedirectStatements(statement: Exclude<BashStatement, BashComman
       case "command-substitution":
       case "expansion":
       case "unsupported-word":
-        for (const nested of word.statements) ordered.push({ statement: nested, index: index++ });
+        for (const nested of word.statements) {
+          ordered.push({ statement: nested, index: index++ });
+        }
         break;
       case "concatenation":
-        for (const part of word.parts) collect(part);
+        for (const part of word.parts) {
+          collect(part);
+        }
         break;
       case "word":
         break;
     }
   };
-  for (const redirect of redirects) for (const word of redirect.words) collect(word);
+  for (const redirect of redirects) {
+    for (const word of redirect.words) {
+      collect(word);
+    }
+  }
   return ordered
     .sort((left, right) => left.statement.span.start - right.statement.span.start || left.index - right.index)
     .map(({ statement: nested }) => nested);
@@ -1953,7 +2034,9 @@ function statementRedirectInvocation(
   statement: Exclude<BashStatement, BashCommand>,
   environment: Environment,
 ): NormalizedCommand | undefined {
-  if (!("redirects" in statement) || !statement.redirects || statement.redirects.length === 0) return undefined;
+  if (!("redirects" in statement) || !statement.redirects || statement.redirects.length === 0) {
+    return undefined;
+  }
   return {
     executable: null,
     argv: [],
@@ -1990,13 +2073,19 @@ function projectedBuiltinCommand(
   source: string,
   statement: Extract<BashStatement, { kind: "unsupported" }>,
 ): BashCommand | undefined {
-  if (!statement.reason.includes("declaration_command") && !statement.reason.includes("unset_command"))
+  if (!statement.reason.includes("declaration_command") && !statement.reason.includes("unset_command")) {
     return undefined;
+  }
   const text = source.slice(statement.span.start, statement.span.end);
   const words = splitWords(text, statement.span.start);
   const executable = words[0];
-  if (!executable || executable.kind !== "word" || !["local", "export", "readonly", "unset"].includes(executable.text))
+  if (
+    !executable ||
+    executable.kind !== "word" ||
+    !["local", "export", "readonly", "unset"].includes(executable.text)
+  ) {
     return undefined;
+  }
   return freeze<BashCommand>({
     kind: "command",
     assignments: Object.freeze([]),
@@ -2012,7 +2101,9 @@ function splitWords(text: string, offset: number): BashWord[] {
   let quote: "single" | "double" | undefined;
   let escaped = false;
   const finish = (end: number): void => {
-    if (start < 0) return;
+    if (start < 0) {
+      return;
+    }
     words.push(
       freeze({ kind: "word", text: text.slice(start, end), span: { start: offset + start, end: offset + end } }),
     );
@@ -2020,8 +2111,12 @@ function splitWords(text: string, offset: number): BashWord[] {
   };
   for (let index = 0; index < text.length; index++) {
     const character = text[index]!;
-    if (start < 0 && /\s/.test(character)) continue;
-    if (start < 0) start = index;
+    if (start < 0 && /\s/.test(character)) {
+      continue;
+    }
+    if (start < 0) {
+      start = index;
+    }
     if (escaped) {
       escaped = false;
       continue;
@@ -2030,9 +2125,13 @@ function splitWords(text: string, offset: number): BashWord[] {
       escaped = true;
       continue;
     }
-    if (character === "'" && quote !== "double") quote = quote === "single" ? undefined : "single";
-    else if (character === '"' && quote !== "single") quote = quote === "double" ? undefined : "double";
-    else if (!quote && /\s/.test(character)) finish(index);
+    if (character === "'" && quote !== "double") {
+      quote = quote === "single" ? undefined : "single";
+    } else if (character === '"' && quote !== "single") {
+      quote = quote === "double" ? undefined : "double";
+    } else if (!quote && /\s/.test(character)) {
+      finish(index);
+    }
   }
   finish(text.length);
   return words;

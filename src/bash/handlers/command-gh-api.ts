@@ -17,7 +17,9 @@ export const ghApiHandler = Object.freeze<PolicyObserver>({
     const args = knownArguments(cursor);
     if (!args) {
       const subcommand = findResolvedSubcommand(cursor.invocation.argv);
-      if (!subcommand) return ignorePolicy();
+      if (!subcommand) {
+        return ignorePolicy();
+      }
       if (subcommand.kind === "known" && subcommand.name !== "api") {
         return isOpaqueGhRoute(subcommand.name) ? unresolvedGhApiRoute(context) : ignorePolicy();
       }
@@ -57,9 +59,12 @@ export const ghApiHandler = Object.freeze<PolicyObserver>({
       );
     }
     const subcommand = findSubcommand(args);
-    if (!subcommand) return ignorePolicy();
-    if (subcommand.name !== "api")
+    if (!subcommand) {
+      return ignorePolicy();
+    }
+    if (subcommand.name !== "api") {
       return isOpaqueGhRoute(subcommand.name) ? unresolvedGhApiRoute(context) : ignorePolicy();
+    }
     const api = parseGhApiArguments(args, subcommand.index);
     const executable = cursor.invocation.executable;
     const assignmentWrites = cursor.invocation.assignmentPatch.writes;
@@ -114,15 +119,21 @@ function unresolvedGhApiRoute(context: Parameters<PolicyObserver["observe"]>[1])
 
 function deniedGraphql(context: Parameters<PolicyObserver["observe"]>[1]) {
   const decision = analyzeGhApiInvocation({ endpoint: "graphql", explicitMethod: "GET", hasParametersOrBody: false });
-  if (decision.kind !== "deny") throw new Error("GraphQL endpoint must be denied");
+  if (decision.kind !== "deny") {
+    throw new Error("GraphQL endpoint must be denied");
+  }
   return observePolicy(policyDeny(context.span, decision.evidence));
 }
 
 function hasUnresolvedMethodValue(args: readonly ResolvedWord[]): boolean {
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
-    if (argument?.kind !== "known") continue;
-    if ((argument.value === "-X" || argument.value === "--method") && args[index + 1]?.kind !== "known") return true;
+    if (argument?.kind !== "known") {
+      continue;
+    }
+    if ((argument.value === "-X" || argument.value === "--method") && args[index + 1]?.kind !== "known") {
+      return true;
+    }
   }
   return false;
 }
@@ -165,7 +176,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
   let unsafeOrMalformed = apiIndex !== 0;
 
   for (let index = 0; index < args.length; index++) {
-    if (index === apiIndex) continue;
+    if (index === apiIndex) {
+      continue;
+    }
     const argument = args[index]!;
     if (!argument.startsWith("-") || argument === "-") {
       endpoints.push(argument);
@@ -178,7 +191,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
 
     const short = parseApiShortOptions(args, index, argument);
     if (short) {
-      if (short.method !== undefined) methods.push(short.method);
+      if (short.method !== undefined) {
+        methods.push(short.method);
+      }
       hasParametersOrBody ||= short.hasParametersOrBody;
       unsafeOrMalformed ||= short.unsafeOrMalformed;
       index = short.lastIndex;
@@ -187,8 +202,11 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
 
     const method = optionValue(args, index, argument, "-X", "--method");
     if (method) {
-      if (!method.value) unsafeOrMalformed = true;
-      else methods.push(method.value);
+      if (!method.value) {
+        unsafeOrMalformed = true;
+      } else {
+        methods.push(method.value);
+      }
       index = method.lastIndex;
       continue;
     }
@@ -196,7 +214,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     const rawField = optionValue(args, index, argument, "-f", "--raw-field");
     if (rawField) {
       hasParametersOrBody = true;
-      if (!validField(rawField.value)) unsafeOrMalformed = true;
+      if (!validField(rawField.value)) {
+        unsafeOrMalformed = true;
+      }
       index = rawField.lastIndex;
       continue;
     }
@@ -204,8 +224,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     const typedField = optionValue(args, index, argument, "-F", "--field");
     if (typedField) {
       hasParametersOrBody = true;
-      if (!validField(typedField.value) || typedField.value.slice(typedField.value.indexOf("=") + 1).startsWith("@"))
+      if (!validField(typedField.value) || typedField.value.slice(typedField.value.indexOf("=") + 1).startsWith("@")) {
         unsafeOrMalformed = true;
+      }
       index = typedField.lastIndex;
       continue;
     }
@@ -218,8 +239,12 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     );
     if (unsafeValue) {
       unsafeOrMalformed = true;
-      if (unsafeValue === "--input") hasParametersOrBody = true;
-      if (argument === unsafeValue) index++;
+      if (unsafeValue === "--input") {
+        hasParametersOrBody = true;
+      }
+      if (argument === unsafeValue) {
+        index++;
+      }
       continue;
     }
     if (UNSAFE_BOOLEAN_OPTIONS.has(argument)) {
@@ -250,7 +275,9 @@ function parseApiShortOptions(
       readonly lastIndex: number;
     }
   | undefined {
-  if (!argument.startsWith("-") || argument.startsWith("--") || argument === "-") return undefined;
+  if (!argument.startsWith("-") || argument.startsWith("--") || argument === "-") {
+    return undefined;
+  }
   const options = argument.slice(1);
   let unsafeOrMalformed = false;
   for (let offset = 0; offset < options.length; offset++) {
@@ -267,10 +294,15 @@ function parseApiShortOptions(
     const next = separate ? args[index + 1] : undefined;
     const value = separate && next && !next.startsWith("-") ? next : attached;
     const lastIndex = separate ? index + 1 : index;
-    if (!value) return { hasParametersOrBody: option === "f" || option === "F", unsafeOrMalformed: true, lastIndex };
-    if (option === "X") return { method: value, hasParametersOrBody: false, unsafeOrMalformed, lastIndex };
-    if (option === "f")
+    if (!value) {
+      return { hasParametersOrBody: option === "f" || option === "F", unsafeOrMalformed: true, lastIndex };
+    }
+    if (option === "X") {
+      return { method: value, hasParametersOrBody: false, unsafeOrMalformed, lastIndex };
+    }
+    if (option === "f") {
       return { hasParametersOrBody: true, unsafeOrMalformed: unsafeOrMalformed || !validField(value), lastIndex };
+    }
     if (option === "F") {
       return {
         hasParametersOrBody: true,
@@ -295,10 +327,15 @@ function optionValue(
     const value = args[index + 1];
     return { value: value && !value.startsWith("-") ? value : "", lastIndex: index + 1 };
   }
-  if (argument.startsWith(`${long}=`)) return { value: argument.slice(long.length + 1), lastIndex: index };
-  if (argument.startsWith(`${short}=`)) return { value: argument.slice(short.length + 1), lastIndex: index };
-  if (argument.startsWith(short) && argument.length > short.length)
+  if (argument.startsWith(`${long}=`)) {
+    return { value: argument.slice(long.length + 1), lastIndex: index };
+  }
+  if (argument.startsWith(`${short}=`)) {
+    return { value: argument.slice(short.length + 1), lastIndex: index };
+  }
+  if (argument.startsWith(short) && argument.length > short.length) {
     return { value: argument.slice(short.length), lastIndex: index };
+  }
   return undefined;
 }
 

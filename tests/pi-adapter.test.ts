@@ -20,10 +20,16 @@ const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: stri
 const initialPromptSocket = process.env.SAFETY_CORE_PROMPT_SOCKET;
 const initialPromptRootPID = process.env.SAFETY_CORE_PROMPT_ROOT_PID;
 afterEach(() => {
-  if (initialPromptSocket === undefined) delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-  else process.env.SAFETY_CORE_PROMPT_SOCKET = initialPromptSocket;
-  if (initialPromptRootPID === undefined) delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-  else process.env.SAFETY_CORE_PROMPT_ROOT_PID = initialPromptRootPID;
+  if (initialPromptSocket === undefined) {
+    delete process.env.SAFETY_CORE_PROMPT_SOCKET;
+  } else {
+    process.env.SAFETY_CORE_PROMPT_SOCKET = initialPromptSocket;
+  }
+  if (initialPromptRootPID === undefined) {
+    delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+  } else {
+    process.env.SAFETY_CORE_PROMPT_ROOT_PID = initialPromptRootPID;
+  }
 });
 
 mock.module("@earendil-works/pi-coding-agent", () => ({
@@ -133,8 +139,11 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
       ["() { gh unsafe; }", false],
       ["invalid body", false],
     ] as const) {
-      if (body === undefined) delete process.env["BASH_FUNC_helm%%"];
-      else process.env["BASH_FUNC_helm%%"] = body;
+      if (body === undefined) {
+        delete process.env["BASH_FUNC_helm%%"];
+      } else {
+        process.env["BASH_FUNC_helm%%"] = body;
+      }
       expect(
         evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(process.env)).decision,
         body ?? "absent",
@@ -168,8 +177,11 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
       );
     }
   } finally {
-    if (previous === undefined) delete process.env["BASH_FUNC_helm%%"];
-    else process.env["BASH_FUNC_helm%%"] = previous;
+    if (previous === undefined) {
+      delete process.env["BASH_FUNC_helm%%"];
+    } else {
+      process.env["BASH_FUNC_helm%%"] = previous;
+    }
   }
 });
 
@@ -208,7 +220,9 @@ test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", a
     {
       on: (name: string, handler: Function) => handlers.set(name, handler),
       registerTool: (tool: { name: string; renderCall: Function }) => {
-        if (tool.name === "bash") bashTool = tool;
+        if (tool.name === "bash") {
+          bashTool = tool;
+        }
       },
       registerCommand() {},
       appendEntry() {},
@@ -300,8 +314,11 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
       ),
     ).resolves.toBeUndefined();
   } finally {
-    if (previousSocket === undefined) delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-    else process.env.SAFETY_CORE_PROMPT_SOCKET = previousSocket;
+    if (previousSocket === undefined) {
+      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
+    } else {
+      process.env.SAFETY_CORE_PROMPT_SOCKET = previousSocket;
+    }
   }
 });
 
@@ -602,8 +619,11 @@ test("Pi supplies inherited environment values to a real DSL permission policy",
       ),
     ).resolves.toBeUndefined();
   } finally {
-    if (previous === undefined) delete process.env.CANARY_INHERITED;
-    else process.env.CANARY_INHERITED = previous;
+    if (previous === undefined) {
+      delete process.env.CANARY_INHERITED;
+    } else {
+      process.env.CANARY_INHERITED = previous;
+    }
   }
 });
 

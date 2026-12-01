@@ -22,15 +22,22 @@ export function validateLoadedBashPolicy(policy: PermissionBashPolicy): Permissi
 export function validateLoadedBashPolicy(policy: ValidatedBashPolicy): ValidatedBashPolicy;
 export function validateLoadedBashPolicy(policy: LoadedBashPolicy): ValidatedBashPolicy;
 export function validateLoadedBashPolicy(policy: unknown): ValidatedBashPolicy {
-  if (!policy || typeof policy !== "object") throw new TypeError("Bash policy must be an object");
+  if (!policy || typeof policy !== "object") {
+    throw new TypeError("Bash policy must be an object");
+  }
   const candidate = policy as Partial<LoadedBashPolicy>;
   if (!candidate.source || !isCanonicalSourcePath(candidate.source.canonicalPath)) {
     throw new TypeError("Bash policy source must have a canonical absolute path");
   }
-  if (candidate.layer !== "guard" && candidate.layer !== "permission")
+  if (candidate.layer !== "guard" && candidate.layer !== "permission") {
     throw new TypeError("Bash policy layer must be guard or permission");
-  if (!Array.isArray(candidate.select)) throw new TypeError("Bash policy selectors must be an array");
-  if (typeof candidate.evaluate !== "function") throw new TypeError("Bash policy must evaluate events");
+  }
+  if (!Array.isArray(candidate.select)) {
+    throw new TypeError("Bash policy selectors must be an array");
+  }
+  if (typeof candidate.evaluate !== "function") {
+    throw new TypeError("Bash policy must evaluate events");
+  }
   return candidate as ValidatedBashPolicy;
 }
 
@@ -53,7 +60,9 @@ export function evaluatePolicyEvents(
   for (const [eventIndex, event] of events.entries()) {
     let unresolvedInvocationHasEnvironmentIndependentAllow = false;
     for (const policy of validatedPolicies) {
-      if (!policySelectsEvent(policy, event)) continue;
+      if (!policySelectsEvent(policy, event)) {
+        continue;
+      }
       const traced = isTraceablePolicy(policy) ? policy.evaluateWithTrace(event) : undefined;
       const decision = traced?.decision ?? policy.evaluate(event);
       assertPolicyDecision(decision);
@@ -71,7 +80,9 @@ export function evaluatePolicyEvents(
         }),
       );
 
-      if (decision.kind === "deny") denied = true;
+      if (decision.kind === "deny") {
+        denied = true;
+      }
       const environmentIndependent = policyEnvironmentIndependentForEvent(policy, event);
       if (
         event.kind === "invocation" &&
@@ -91,14 +102,17 @@ export function evaluatePolicyEvents(
         unresolvedInvocationHasEnvironmentIndependentAllow = true;
       }
     }
-    if (event.kind === "execution-gap") hasExecutionGap = true;
+    if (event.kind === "execution-gap") {
+      hasExecutionGap = true;
+    }
     if (
       event.kind === "invocation" &&
       event.executable !== null &&
       event.executionTarget === "unresolved" &&
       !unresolvedInvocationHasEnvironmentIndependentAllow
-    )
+    ) {
       hasExecutionGap = true;
+    }
   }
 
   const allInvocationsCovered = events.every(
@@ -122,7 +136,9 @@ function isTraceablePolicy(policy: ValidatedBashPolicy): policy is ValidatedBash
 /** Only typed executable selectors constrain evaluation; legacy selector data remains loader-owned. */
 function policySelectsEvent(policy: ValidatedBashPolicy, event: BashPolicyEvent): boolean {
   const selectors = policy.select.filter((selector) => isExecutableSelector(selector));
-  if (selectors.length === 0) return true;
+  if (selectors.length === 0) {
+    return true;
+  }
   return (
     event.kind === "invocation" &&
     selectors.some((selector) => matchesExecutableSelector(event.executableIdentity, selector))
@@ -137,7 +153,9 @@ function policyEnvironmentIndependentForEvent(policy: ValidatedBashPolicy, event
 }
 
 function selectorSelectsEvent(selector: import("./types.js").BashPolicySelector, event: BashPolicyEvent): boolean {
-  if (selector.kind === "invocation") return event.kind === "invocation";
+  if (selector.kind === "invocation") {
+    return event.kind === "invocation";
+  }
   return (
     event.kind === "invocation" &&
     isExecutableSelector(selector) &&
@@ -156,14 +174,19 @@ function isExecutableSelector(selector: import("./types.js").BashPolicySelector)
 }
 
 function assertPolicyDecision(decision: PolicyDecision): void {
-  if (!decision || typeof decision !== "object") throw new TypeError("Policy evaluation must return a decision");
+  if (!decision || typeof decision !== "object") {
+    throw new TypeError("Policy evaluation must return a decision");
+  }
   if (decision.kind === "allow" || decision.kind === "deny") {
-    if (!Array.isArray(decision.reason)) throw new TypeError(`${decision.kind} decisions require a reason template`);
+    if (!Array.isArray(decision.reason)) {
+      throw new TypeError(`${decision.kind} decisions require a reason template`);
+    }
     return;
   }
   if (decision.kind === "defer") {
-    if (decision.reason !== undefined && !Array.isArray(decision.reason))
+    if (decision.reason !== undefined && !Array.isArray(decision.reason)) {
       throw new TypeError("Defer reason must be a template");
+    }
     if (
       decision.audit !== undefined &&
       (typeof decision.audit !== "object" || decision.audit === null || Array.isArray(decision.audit))
@@ -172,7 +195,9 @@ function assertPolicyDecision(decision: PolicyDecision): void {
     }
     return;
   }
-  if (decision.kind !== "ignore") throw new TypeError("Unknown policy decision kind");
+  if (decision.kind !== "ignore") {
+    throw new TypeError("Unknown policy decision kind");
+  }
 }
 
 /** Checks portable canonical-path syntax without resolving the filesystem. */

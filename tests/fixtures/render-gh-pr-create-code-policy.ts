@@ -24,17 +24,22 @@ function validateList(
   minimumSegments: number,
   maximumSegments: number,
 ): readonly string[] {
-  if (!Array.isArray(value)) throw new TypeError(`${name} must be an array of repository identifiers`);
+  if (!Array.isArray(value)) {
+    throw new TypeError(`${name} must be an array of repository identifiers`);
+  }
   const normalized = value.map((item, index) => {
-    if (typeof item !== "string") throw new TypeError(`${name}[${index}] must be a string`);
+    if (typeof item !== "string") {
+      throw new TypeError(`${name}[${index}] must be a string`);
+    }
     const parts = item.trim().toLowerCase().split("/");
     if (parts.length < minimumSegments || parts.length > maximumSegments || !parts.every(isIdentifier)) {
       throw new TypeError(`${name}[${index}] must be a slash-separated GitHub identifier`);
     }
     return parts.join("/");
   });
-  if (new Set(normalized).size !== normalized.length)
+  if (new Set(normalized).size !== normalized.length) {
     throw new TypeError(`${name} must not contain duplicate identifiers`);
+  }
   return Object.freeze(normalized);
 }
 

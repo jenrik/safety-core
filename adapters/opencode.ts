@@ -120,13 +120,19 @@ export async function createOpenCodePlugin(
       }
       if (input.tool === "webfetch") {
         const reason = checkWebfetchUrl(String(args.url ?? ""));
-        if (reason) throw new Error(reason);
+        if (reason) {
+          throw new Error(reason);
+        }
       }
-      if (input.tool !== "bash") return;
+      if (input.tool !== "bash") {
+        return;
+      }
       const source = String(args.command ?? "");
       const workdir = typeof args.workdir === "string" ? resolve(cwd, args.workdir) : cwd;
       const existingPoison = poisoned;
-      if (existingPoison) throw new Error(existingPoison);
+      if (existingPoison) {
+        throw new Error(existingPoison);
+      }
       const token = preflights.begin(input as unknown as Record<string, unknown>, source, workdir, args);
       let result: BashPolicyEvaluation;
       try {
@@ -143,7 +149,9 @@ export async function createOpenCodePlugin(
       try {
         if (shouldInvokeJudge(source)) {
           const verdict = await invokeJudge(source);
-          if (verdict && !verdict.safe) throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
+          if (verdict && !verdict.safe) {
+            throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
+          }
         }
       } catch (error) {
         preflights.discard(token);
@@ -152,7 +160,9 @@ export async function createOpenCodePlugin(
       preflights.complete(token, result);
     },
     "permission.ask": async (input, output) => {
-      if (input.type !== "bash") return;
+      if (input.type !== "bash") {
+        return;
+      }
       const existingPoison = poisoned;
       if (existingPoison) {
         output.status = "deny";
@@ -163,13 +173,16 @@ export async function createOpenCodePlugin(
         output.status,
       );
       const preflight = preflights.get(input as unknown as Record<string, unknown>);
-      if (output.status !== "ask" || preflight?.kind !== "complete" || preflight.evaluation.decision !== "defer")
+      if (output.status !== "ask" || preflight?.kind !== "complete" || preflight.evaluation.decision !== "defer") {
         return;
+      }
       const approved = await forwardPermissionPrompt({
         title: "Safety permission required",
         message: `Nested OpenCode requires approval to execute:\n\n${preflight.source}\n\nAllow it once?`,
       });
-      if (approved !== undefined) output.status = approved ? "allow" : "deny";
+      if (approved !== undefined) {
+        output.status = approved ? "allow" : "deny";
+      }
     },
     event: async ({ event }: { event: OpenCodeEvent }) => {
       if (event.type === "tui.command.execute" && event.properties.command === OPENCODE_POLICY_RELOAD_COMMAND) {
@@ -204,9 +217,13 @@ export async function createOpenCodePlugin(
         preflights.clearSession(event.properties.info.id);
         return;
       }
-      if (!client || event.type !== "permission.asked" || event.properties.permission !== "bash") return;
+      if (!client || event.type !== "permission.asked" || event.properties.permission !== "bash") {
+        return;
+      }
       const permission = (client as unknown as OpenCodePermissionReplyClient).permission;
-      if (!permission) return;
+      if (!permission) {
+        return;
+      }
       const existingPoison = poisoned;
       if (existingPoison) {
         await permission.reply({
@@ -219,7 +236,9 @@ export async function createOpenCodePlugin(
       }
       const tool = event.properties.tool;
       const preflight = preflights.get({ sessionID: event.properties.sessionID, callID: tool?.callID });
-      if (!preflight || preflight.kind !== "complete") return;
+      if (!preflight || preflight.kind !== "complete") {
+        return;
+      }
       const result = preflight.evaluation;
       if (result.decision === "allow") {
         await permission.reply({ ...replyDirectory(directory), requestID: event.properties.id, reply: "once" });
@@ -233,7 +252,9 @@ export async function createOpenCodePlugin(
       }
     },
     "tool.execute.after": async (input, _output) => {
-      if (input.tool !== "bash") return;
+      if (input.tool !== "bash") {
+        return;
+      }
       preflights.finish(input as unknown as Record<string, unknown>, input.args);
     },
   } satisfies Hooks;
@@ -245,8 +266,9 @@ export default {
 };
 
 export function blockReason(result: BashPolicyEvaluation): string {
-  if (result.filePermissionChecks?.some((check) => check.decision === "deny"))
+  if (result.filePermissionChecks?.some((check) => check.decision === "deny")) {
     return "Blocked by safety policy: harness denied shell redirect file access";
+  }
   const denial = result.traces.find((trace) => trace.decision.kind === "deny");
   const reason =
     (denial?.decision.kind === "deny"

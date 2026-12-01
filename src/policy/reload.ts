@@ -23,17 +23,23 @@ export function createPolicyRuntimeReloader(
 
   return {
     async ensure(cwd) {
-      if (active) return active;
+      if (active) {
+        return active;
+      }
       startup ??= loadRuntime(cwd);
       const expectedRevision = revision;
       const loaded = await startup;
-      if (expectedRevision === revision) active = loaded;
+      if (expectedRevision === revision) {
+        active = loaded;
+      }
       return active ?? loaded;
     },
     async reload(cwd) {
       const expectedRevision = ++revision;
       const loaded = await loadRuntime(cwd);
-      if (expectedRevision === revision) active = loaded;
+      if (expectedRevision === revision) {
+        active = loaded;
+      }
       return loaded;
     },
     current() {

@@ -22,12 +22,20 @@ export type KubectlInvocation = Pick<NormalizedCommand, "argv"> & {
 
 export function analyzeKubectlInvocation(invocation: KubectlInvocation): KubectlInvocationDecision {
   const args = knownArguments(invocation.argv);
-  if (!args) return defer(null, null, false);
-  if (args.length === 0) return Object.freeze({ kind: "ignore" });
+  if (!args) {
+    return defer(null, null, false);
+  }
+  if (args.length === 0) {
+    return Object.freeze({ kind: "ignore" });
+  }
   const subcommandIndex = findSubcommandIndex(args);
-  if (subcommandIndex === undefined) return defer(null, null, false);
+  if (subcommandIndex === undefined) {
+    return defer(null, null, false);
+  }
   const sub = args[subcommandIndex];
-  if (!sub) return defer(null, null, false);
+  if (!sub) {
+    return defer(null, null, false);
+  }
   const evidenceSubcommand = isBindingResolvedWord(invocation.argv[subcommandIndex]!) ? null : sub;
   const mentionsSecret = args.some(mentionsSecretResource);
   const operands = positionalArgs(args, subcommandIndex + 1);
@@ -36,23 +44,27 @@ export function analyzeKubectlInvocation(invocation: KubectlInvocation): Kubectl
     !firstOperand || isBindingResolvedWord(invocation.argv[firstOperand.index]!)
       ? null
       : resourceType(firstOperand.value);
-  if (sub === "view-secret")
+  if (sub === "view-secret") {
     return deny(
       "kubectl view-secret is blocked: it decodes and displays Secret values in plaintext.",
       evidenceSubcommand,
       auditResource,
       mentionsSecret,
     );
-  if (KUBECTL_ALWAYS_ALLOW.has(sub))
+  }
+  if (KUBECTL_ALWAYS_ALLOW.has(sub)) {
     return allow(
       evidenceSubcommand ? `kubectl ${sub} auto-allowed (read-only)` : "kubectl command auto-allowed (read-only)",
       evidenceSubcommand,
       auditResource,
       mentionsSecret,
     );
+  }
   if (sub === "get") {
     const resources = operands.map((operand) => operand.value);
-    if (resources.length === 0) return defer(evidenceSubcommand, null, false);
+    if (resources.length === 0) {
+      return defer(evidenceSubcommand, null, false);
+    }
     const requiresReview = kubectlResourceOperandsRequireReview(resources);
     const resource = auditResource;
     return requiresReview
@@ -73,7 +85,7 @@ export function analyzeKubectlInvocation(invocation: KubectlInvocation): Kubectl
         )
       : defer(evidenceSubcommand, auditResource, false, mentionsSecret);
   }
-  if (sub === "config")
+  if (sub === "config") {
     return operands[0]?.value === "get-contexts"
       ? allow(
           "kubectl config get-contexts auto-allowed (read-only, no credentials)",
@@ -82,7 +94,8 @@ export function analyzeKubectlInvocation(invocation: KubectlInvocation): Kubectl
           mentionsSecret,
         )
       : defer(evidenceSubcommand, auditResource, false, mentionsSecret);
-  if (sub === "auth")
+  }
+  if (sub === "auth") {
     return operands[0] && KUBECTL_AUTH_ALLOW.has(operands[0].value)
       ? allow(
           operandIsLiteral(invocation, operands[0]) && evidenceSubcommand !== null
@@ -93,10 +106,12 @@ export function analyzeKubectlInvocation(invocation: KubectlInvocation): Kubectl
           mentionsSecret,
         )
       : defer(evidenceSubcommand, auditResource, false, mentionsSecret);
-  if (sub === "plugin")
+  }
+  if (sub === "plugin") {
     return operands[0]?.value === "list"
       ? allow("kubectl plugin list auto-allowed (read-only)", evidenceSubcommand, auditResource, mentionsSecret)
       : defer(evidenceSubcommand, auditResource, false, mentionsSecret);
+  }
   return defer(evidenceSubcommand, auditResource, false, mentionsSecret);
 }
 
@@ -110,8 +125,12 @@ export function isProtectedKubectlResource(resource: string): boolean {
 
 export function kubectlResourceOperandsRequireReview(operands: readonly string[]): boolean {
   const [first, ...remaining] = operands;
-  if (!first) return false;
-  if (!first.includes("/") && remaining.some((operand) => operand.includes("/"))) return true;
+  if (!first) {
+    return false;
+  }
+  if (!first.includes("/") && remaining.some((operand) => operand.includes("/"))) {
+    return true;
+  }
   const resources = first.includes("/") ? operands : [first];
   return resources.some((resource) => resource.split(",").some(isProtectedKubectlResource));
 }
@@ -136,7 +155,9 @@ function positionalArgs(args: readonly string[], start: number): PositionalArgum
       index++;
     } else if (!argument.includes("=") && KUBECTL_FLAGS_WITH_VALUES.has(argument)) {
       index += 2;
-    } else index++;
+    } else {
+      index++;
+    }
   }
   return positionals;
 }
@@ -149,7 +170,9 @@ function operandIsLiteral(invocation: KubectlInvocation, operand: PositionalArgu
 function findSubcommandIndex(args: readonly string[]): number | undefined {
   for (let index = 0; index < args.length; ) {
     const argument = args[index]!;
-    if (!argument.startsWith("-")) return index;
+    if (!argument.startsWith("-")) {
+      return index;
+    }
     index += !argument.includes("=") && KUBECTL_FLAGS_WITH_VALUES.has(argument) ? 2 : 1;
   }
   return undefined;

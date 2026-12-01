@@ -113,8 +113,11 @@ test("Claude supplies exact inherited environment values to a real DSL permissio
       reason: "Bash policy fully covers this command",
     });
   } finally {
-    if (previous === undefined) delete process.env.CANARY_INHERITED;
-    else process.env.CANARY_INHERITED = previous;
+    if (previous === undefined) {
+      delete process.env.CANARY_INHERITED;
+    } else {
+      process.env.CANARY_INHERITED = previous;
+    }
   }
 });
 
@@ -300,8 +303,9 @@ test("Claude concurrent first hooks establish exactly one immutable manifest", a
     first,
     ...Array.from({ length: 8 }, () => establishClaudeSessionRuntime("race", root, env)),
   ]);
-  for (const runtime of runtimes)
+  for (const runtime of runtimes) {
     expect(runtime.policySet.sources.map((source) => source.canonicalPath)).toEqual([firstPolicy]);
+  }
 });
 
 test("Claude audit classifies Kubectl Secret activity without policy reload", () => {

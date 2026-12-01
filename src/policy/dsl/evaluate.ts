@@ -52,7 +52,9 @@ export function createDslPolicy(
       select: selectors,
       evaluate(event: BashPolicyEvent): GuardPolicyDecision {
         const decision = evaluateWithTrace(event).decision;
-        if (decision.kind === "allow") throw new TypeError("compiled guard policy returned allow");
+        if (decision.kind === "allow") {
+          throw new TypeError("compiled guard policy returned allow");
+        }
         return decision;
       },
       evaluateWithTrace,
@@ -70,7 +72,9 @@ export function createDslPolicy(
 }
 
 function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent): DslEvaluation {
-  if (!selects(program, event)) return frozenEvaluation({ kind: "ignore" }, []);
+  if (!selects(program, event)) {
+    return frozenEvaluation({ kind: "ignore" }, []);
+  }
 
   const argv = event.kind === "invocation" ? event.argv : [];
   let state = program.start;
@@ -93,16 +97,24 @@ function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent)
   while (true) {
     const activeWord = argv[argvIndex];
     const stateProgram = program.states[state];
-    if (!stateProgram) throw new TypeError(`compiled DCRM state is missing: ${state}`);
+    if (!stateProgram) {
+      throw new TypeError(`compiled DCRM state is missing: ${state}`);
+    }
     if (!activeWord) {
       // EOF still permits terminal event predicates such as redirect guards.
       // Transitions are excluded because all authored transitions require remaining input.
       for (const entry of stateProgram.cases) {
-        if (entry.action.kind !== "terminal") continue;
-        if (isOptionPredicate(entry.when)) continue;
+        if (entry.action.kind !== "terminal") {
+          continue;
+        }
+        if (isOptionPredicate(entry.when)) {
+          continue;
+        }
         const context = runtimeContext(event, undefined, undefined, registers, foldCache, undefined, {}, cursor());
         computeFolds(program, entry.action.fold, event, registers, foldCache);
-        if (evaluateExpression(entry.when, context) !== true) continue;
+        if (evaluateExpression(entry.when, context) !== true) {
+          continue;
+        }
         const decision = terminalDecision(entry.action, context);
         steps.push(
           step(
@@ -152,18 +164,26 @@ function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent)
       );
     let matched = false;
     for (const entry of stateProgram.cases) {
-      if (malformedOption && entry.action.kind !== "option") continue;
-      if (wordByteOffset !== NORMAL_WORD && entry.action.kind === "option") continue;
+      if (malformedOption && entry.action.kind !== "option") {
+        continue;
+      }
+      if (wordByteOffset !== NORMAL_WORD && entry.action.kind === "option") {
+        continue;
+      }
       const option =
         entry.action.kind === "option"
           ? matchOption(entry.action, activeWord, clusterByteIndex, argv[argvIndex + 1])
           : undefined;
       const context = runtimeContext(event, activeWord, option?.value, registers, foldCache, undefined, {}, cursor());
-      if (entry.action.kind === "terminal") computeFolds(program, entry.action.fold, event, registers, foldCache);
+      if (entry.action.kind === "terminal") {
+        computeFolds(program, entry.action.fold, event, registers, foldCache);
+      }
       const guard = isOptionPredicate(entry.when)
         ? option !== undefined
         : evaluateExpression(entry.when, context) === true;
-      if (!guard) continue;
+      if (!guard) {
+        continue;
+      }
 
       matched = true;
       if (entry.action.kind === "terminal") {
@@ -250,7 +270,9 @@ function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent)
       wordByteOffset = "wordByteOffset" in progress ? progress.wordByteOffset : NORMAL_WORD;
       break;
     }
-    if (matched) continue;
+    if (matched) {
+      continue;
+    }
 
     computeFolds(program, stateProgram.default.fold, event, registers, foldCache);
     const decision = terminalDecision(
@@ -278,10 +300,14 @@ function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent)
 function selects(program: CompiledPolicyProgram, event: BashPolicyEvent): boolean {
   return program.select.some((selector) => {
     if ("kind" in selector) {
-      if (selector.kind === "invocation") return event.kind === "invocation";
+      if (selector.kind === "invocation") {
+        return event.kind === "invocation";
+      }
       return event.kind === "execution-gap" && (selector.reason === undefined || event.reason === selector.reason);
     }
-    if (event.kind !== "invocation") return false;
+    if (event.kind !== "invocation") {
+      return false;
+    }
     const identity = event.executableIdentity;
     switch (selector.executable.projection) {
       case "basename":
@@ -328,7 +354,9 @@ function initialRegisters(
 }
 
 function initialRegister(declaration: RegisterDeclaration): RuntimeValue {
-  if (declaration.type === "tuple") return declaration.initial;
+  if (declaration.type === "tuple") {
+    return declaration.initial;
+  }
   return declaration.initial;
 }
 
@@ -377,22 +405,32 @@ function evaluateExpression(expression: Expression, context: RuntimeContext): Ru
     typeof expression === "string" ||
     typeof expression === "number" ||
     typeof expression === "boolean"
-  )
+  ) {
     return expression;
-  if (isStringList(expression)) return expression;
-  if ("ref" in expression) return reference(expression.ref, context);
-  if ("call" in expression)
+  }
+  if (isStringList(expression)) {
+    return expression;
+  }
+  if ("ref" in expression) {
+    return reference(expression.ref, context);
+  }
+  if ("call" in expression) {
     return builtin(
       expression.call,
       expression.args.map((argument) => evaluateExpression(argument, context)),
       context,
     );
+  }
   if ("all" in expression) {
     let unknown = false;
     for (const item of expression.all) {
       const value = evaluateExpression(item, context);
-      if (value === false) return false;
-      if (value !== true) unknown = true;
+      if (value === false) {
+        return false;
+      }
+      if (value !== true) {
+        unknown = true;
+      }
     }
     return unknown ? UNKNOWN : true;
   }
@@ -400,8 +438,12 @@ function evaluateExpression(expression: Expression, context: RuntimeContext): Ru
     let unknown = false;
     for (const item of expression.any) {
       const value = evaluateExpression(item, context);
-      if (value === true) return true;
-      if (value !== false) unknown = true;
+      if (value === true) {
+        return true;
+      }
+      if (value !== false) {
+        unknown = true;
+      }
     }
     return unknown ? UNKNOWN : false;
   }
@@ -414,15 +456,17 @@ function evaluateExpression(expression: Expression, context: RuntimeContext): Ru
 
 function reference(name: string, context: RuntimeContext): RuntimeValue {
   if (name === "byte" && context.cursor?.v2) {
-    if (!context.word || !isKnown(context.word) || !context.cursor || context.cursor.clusterByteIndex !== NORMAL_WORD)
+    if (!context.word || !isKnown(context.word) || !context.cursor || context.cursor.clusterByteIndex !== NORMAL_WORD) {
       return UNKNOWN;
+    }
     const bytes = encodedWord(context.word, context.cursor.byteBuffers);
     const offset = context.cursor.wordByteOffset === NORMAL_WORD ? 0 : context.cursor.wordByteOffset;
     return offset < bytes.length ? String.fromCharCode(bytes[offset]!) : UNKNOWN;
   }
   if (name === "cursor" && context.cursor?.v2) {
-    if (!context.word || !isKnown(context.word) || !context.cursor || context.cursor.clusterByteIndex !== NORMAL_WORD)
+    if (!context.word || !isKnown(context.word) || !context.cursor || context.cursor.clusterByteIndex !== NORMAL_WORD) {
       return UNKNOWN;
+    }
     encodedWord(context.word, context.cursor.byteBuffers);
     return Object.freeze({
       word: context.word,
@@ -430,22 +474,41 @@ function reference(name: string, context: RuntimeContext): RuntimeValue {
       offset: context.cursor.wordByteOffset === NORMAL_WORD ? 0 : context.cursor.wordByteOffset,
     });
   }
-  if (name === "word") return context.word === undefined ? UNKNOWN : inputReference(context.word);
-  if (name === "option.value") return context.optionValue === undefined ? UNKNOWN : context.optionValue;
-  if (name === "fold.item") return context.foldItem ?? UNKNOWN;
-  if (name === "event.kind") return context.event.kind;
-  if (name === "event") return context.event;
-  if (name === "event.gap.reason") return context.event.kind === "execution-gap" ? context.event.reason : UNKNOWN;
-  if (name === "event.executable")
+  if (name === "word") {
+    return context.word === undefined ? UNKNOWN : inputReference(context.word);
+  }
+  if (name === "option.value") {
+    return context.optionValue === undefined ? UNKNOWN : context.optionValue;
+  }
+  if (name === "fold.item") {
+    return context.foldItem ?? UNKNOWN;
+  }
+  if (name === "event.kind") {
+    return context.event.kind;
+  }
+  if (name === "event") {
+    return context.event;
+  }
+  if (name === "event.gap.reason") {
+    return context.event.kind === "execution-gap" ? context.event.reason : UNKNOWN;
+  }
+  if (name === "event.executable") {
     return context.event.kind === "invocation" && context.event.executable !== null
       ? inputReference(context.event.executable)
       : UNKNOWN;
-  if (name === "event.cwd" && context.cursor?.v2)
+  }
+  if (name === "event.cwd" && context.cursor?.v2) {
     return context.event.kind === "invocation" ? (context.event.cwd ?? UNKNOWN) : UNKNOWN;
-  if (name === "event.redirect.input.target")
+  }
+  if (name === "event.redirect.input.target") {
     return context.event.kind === "invocation" ? inputRedirectTarget(context.event) : UNKNOWN;
-  if (name.startsWith("capture.")) return context.captures[name.slice(8)] ?? UNKNOWN;
-  if (name.startsWith("fold.")) return context.folds.get(name.slice(5)) ?? UNKNOWN;
+  }
+  if (name.startsWith("capture.")) {
+    return context.captures[name.slice(8)] ?? UNKNOWN;
+  }
+  if (name.startsWith("fold.")) {
+    return context.folds.get(name.slice(5)) ?? UNKNOWN;
+  }
   return Object.hasOwn(context.registers, name) ? context.registers[name]! : UNKNOWN;
 }
 
@@ -469,9 +532,13 @@ function computeFolds(
 ): readonly string[] {
   const evaluated: string[] = [];
   for (const name of requested) {
-    if (cache.has(name)) continue;
+    if (cache.has(name)) {
+      continue;
+    }
     const declaration = program.folds[name];
-    if (!declaration) throw new TypeError(`compiled DCRM fold is missing: ${name}`);
+    if (!declaration) {
+      throw new TypeError(`compiled DCRM fold is missing: ${name}`);
+    }
     cache.set(name, evaluateFold(declaration, event, registers, cache));
     evaluated.push(name);
   }
@@ -491,8 +558,12 @@ function evaluateFold(
     let unknown = false;
     for (const value of values) {
       const result = predicate(value);
-      if (result === true) return true;
-      if (result !== false) unknown = true;
+      if (result === true) {
+        return true;
+      }
+      if (result !== false) {
+        unknown = true;
+      }
     }
     return unknown ? UNKNOWN : false;
   }
@@ -500,35 +571,58 @@ function evaluateFold(
     let unknown = false;
     for (const value of values) {
       const result = predicate(value);
-      if (result === false) return false;
-      if (result !== true) unknown = true;
+      if (result === false) {
+        return false;
+      }
+      if (result !== true) {
+        unknown = true;
+      }
     }
     return unknown ? UNKNOWN : true;
   }
   if (declaration.operation === "firstRef") {
-    for (const value of values) if (predicate(value) === true) return value;
+    for (const value of values) {
+      if (predicate(value) === true) {
+        return value;
+      }
+    }
     return null;
   }
   if (declaration.operation === "lastRef") {
     let result: RuntimeValue = null;
-    for (const value of values) if (predicate(value) === true) result = value;
+    for (const value of values) {
+      if (predicate(value) === true) {
+        result = value;
+      }
+    }
     return result;
   }
   let count = 0;
-  for (const value of values) if (predicate(value) === true && ++count >= declaration.limit!) return declaration.limit!;
+  for (const value of values) {
+    if (predicate(value) === true && ++count >= declaration.limit!) {
+      return declaration.limit!;
+    }
+  }
   return count;
 }
 
 function foldCollection(collection: FoldDeclaration["collection"], event: BashPolicyEvent): readonly RuntimeValue[] {
-  if (collection === "argv") return event.kind === "invocation" ? event.argv.map((word) => inputReference(word)) : [];
-  if (collection === "redirects")
+  if (collection === "argv") {
+    return event.kind === "invocation" ? event.argv.map((word) => inputReference(word)) : [];
+  }
+  if (collection === "redirects") {
     return event.kind === "invocation"
       ? event.redirects.flatMap((redirect) =>
           redirect.kind === "input" && redirect.target !== null ? [inputReference(redirect.target)] : [],
         )
       : [];
-  if (collection === "assignments") return event.kind === "invocation" ? Object.values(event.assignments) : [];
-  if (collection === "provenance") return event.provenance.route;
+  }
+  if (collection === "assignments") {
+    return event.kind === "invocation" ? Object.values(event.assignments) : [];
+  }
+  if (collection === "provenance") {
+    return event.provenance.route;
+  }
   return Object.values(event.environment);
 }
 
@@ -544,26 +638,36 @@ function matchOption(
   clusterByteIndex: number,
   next: ResolvedWord | undefined,
 ): OptionMatch | undefined {
-  if (!isKnown(word)) return undefined;
+  if (!isKnown(word)) {
+    return undefined;
+  }
   const value = word.value;
   if (clusterByteIndex >= 0) {
     if (
       (action.value !== "absent" && !action.forms.includes("cluster")) ||
       !value.startsWith("-") ||
       value.startsWith("--")
-    )
+    ) {
       return undefined;
+    }
     const name = `-${value[clusterByteIndex] ?? ""}`;
-    if (!action.names.includes(name)) return undefined;
+    if (!action.names.includes(name)) {
+      return undefined;
+    }
     const after = clusterByteIndex + 1;
-    if (action.value === "absent")
+    if (action.value === "absent") {
       return { consumes: after < value.length ? "cluster" : "word", nextClusterByteIndex: after };
-    if (after < value.length) return { consumes: "word", value: inputReference(word, after, Buffer.byteLength(value)) };
+    }
+    if (after < value.length) {
+      return { consumes: "word", value: inputReference(word, after, Buffer.byteLength(value)) };
+    }
     return separateOptionValue(action, next);
   }
   for (const name of action.names) {
     if (value === name) {
-      if (action.value === "absent") return { consumes: "word" };
+      if (action.value === "absent") {
+        return { consumes: "word" };
+      }
       return separateOptionValue(action, next);
     }
     if (
@@ -586,9 +690,12 @@ function matchOption(
       value[1] === name[1]
     ) {
       const after = 2;
-      if (action.value === "absent") return { consumes: "cluster", nextClusterByteIndex: after };
-      if (after < Buffer.byteLength(value))
+      if (action.value === "absent") {
+        return { consumes: "cluster", nextClusterByteIndex: after };
+      }
+      if (after < Buffer.byteLength(value)) {
         return { consumes: "word", value: inputReference(word, after, Buffer.byteLength(value)) };
+      }
     }
   }
   return undefined;
@@ -602,17 +709,22 @@ function consumeOption(
   clusterByteIndex: number,
   argv: readonly ResolvedWord[],
 ): { readonly argvIndex: number; readonly clusterByteIndex: number } {
-  if (option.consumes === "cluster")
+  if (option.consumes === "cluster") {
     return { argvIndex, clusterByteIndex: option.nextClusterByteIndex ?? clusterByteIndex + 1 };
-  if (option.consumes === "separate") return { argvIndex: argvIndex + 2, clusterByteIndex: NORMAL_WORD };
+  }
+  if (option.consumes === "separate") {
+    return { argvIndex: argvIndex + 2, clusterByteIndex: NORMAL_WORD };
+  }
   return { argvIndex: argvIndex + 1, clusterByteIndex: NORMAL_WORD };
 }
 
 function separateOptionValue(action: CompiledOptionAction, next: ResolvedWord | undefined): OptionMatch | undefined {
-  if (!action.forms.includes("separate"))
+  if (!action.forms.includes("separate")) {
     return action.value === "optional" ? { consumes: "word", value: null } : undefined;
-  if (action.value === "required")
+  }
+  if (action.value === "required") {
     return next === undefined ? undefined : { consumes: "separate", value: inputReference(next) };
+  }
   return next !== undefined && !looksLikeOption(next)
     ? { consumes: "separate", value: inputReference(next) }
     : { consumes: "word", value: null };
@@ -635,22 +747,33 @@ function validTransition(
   buffers: Map<ResolvedWord, Buffer>,
   v2: boolean,
 ): boolean {
-  if (consume === "word" && offset === NORMAL_WORD) return !v2 || clusterByteIndex === NORMAL_WORD;
-  if (clusterByteIndex !== NORMAL_WORD || !isKnown(word)) return false;
+  if (consume === "word" && offset === NORMAL_WORD) {
+    return !v2 || clusterByteIndex === NORMAL_WORD;
+  }
+  if (clusterByteIndex !== NORMAL_WORD || !isKnown(word)) {
+    return false;
+  }
   const length = encodedWord(word, buffers).length;
-  if (consume === "byte") return (offset === NORMAL_WORD ? 0 : offset) < length;
-  if (consume === "restOfWord") return offset !== NORMAL_WORD;
+  if (consume === "byte") {
+    return (offset === NORMAL_WORD ? 0 : offset) < length;
+  }
+  if (consume === "restOfWord") {
+    return offset !== NORMAL_WORD;
+  }
   return offset === length;
 }
 
 function optionSpellingMatches(action: CompiledOptionAction, word: ResolvedWord, clusterByteIndex: number): boolean {
-  if (!isKnown(word)) return false;
-  if (clusterByteIndex >= 0)
+  if (!isKnown(word)) {
+    return false;
+  }
+  if (clusterByteIndex >= 0) {
     return (
       word.value.startsWith("-") &&
       !word.value.startsWith("--") &&
       action.names.includes(`-${word.value[clusterByteIndex] ?? ""}`)
     );
+  }
   return action.names.some(
     (name) =>
       word.value === name ||
@@ -674,7 +797,9 @@ function terminalDecision(action: TerminalAction, context: RuntimeContext): Poli
       ),
     ),
   };
-  if (action.decision === "ignore") return Object.freeze({ kind: "ignore" });
+  if (action.decision === "ignore") {
+    return Object.freeze({ kind: "ignore" });
+  }
   if (action.decision === "defer") {
     const audit =
       action.audit === undefined ? undefined : (auditValue(action.audit, context) as Readonly<Record<string, unknown>>);
@@ -704,21 +829,27 @@ function template(parts: readonly (string | Expression)[], context: RuntimeConte
         typeof value === "string");
     if (literal && typeof value === "string" && result.at(-1)?.kind === "literal") {
       result[result.length - 1] = Object.freeze({ kind: "literal", value: result.at(-1)!.value + value });
-    } else
+    } else {
       result.push(
         Object.freeze(
           literal ? { kind: "literal" as const, value: value as string } : { kind: "value" as const, value },
         ),
       );
+    }
   }
   return Object.freeze(result);
 }
 
 function auditValue(value: AuditValue, context: RuntimeContext): unknown {
-  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return value;
-  if (isAuditList(value)) return Object.freeze(value.map((item) => auditValue(item, context)));
-  if (isAuditReference(value)) return materialize(reference(value.ref, context));
+  }
+  if (isAuditList(value)) {
+    return Object.freeze(value.map((item) => auditValue(item, context)));
+  }
+  if (isAuditReference(value)) {
+    return materialize(reference(value.ref, context));
+  }
   return Object.freeze(
     Object.fromEntries(Object.entries(value).map(([key, item]) => [key, auditValue(item, context)])),
   );
@@ -732,8 +863,9 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
   if (
     requiresKnownOperands(name) &&
     (args.some(isUnknown) || (!nonStringOperandBuiltin(name) && strings.some(isUnknown)))
-  )
+  ) {
     return UNKNOWN;
+  }
   switch (name) {
     case "equals":
       return strings[0] === strings[1];
@@ -851,11 +983,19 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
         context.event.exportedEnvironment?.[strings[0]] === true
       );
     case "environmentOriginIs": {
-      if (typeof strings[0] !== "string" || typeof strings[1] !== "string") return UNKNOWN;
+      if (typeof strings[0] !== "string" || typeof strings[1] !== "string") {
+        return UNKNOWN;
+      }
       const value = context.event.environment[strings[0]];
-      if (value === undefined) return context.event.missingBindings === "unset" ? false : UNKNOWN;
-      if (value.kind === "unknown") return UNKNOWN;
-      if (value.kind === "unset") return false;
+      if (value === undefined) {
+        return context.event.missingBindings === "unset" ? false : UNKNOWN;
+      }
+      if (value.kind === "unknown") {
+        return UNKNOWN;
+      }
+      if (value.kind === "unset") {
+        return false;
+      }
       const actual = environmentOrigin(context.event, strings[0]);
       return actual === undefined ? UNKNOWN : actual === strings[1];
     }
@@ -923,8 +1063,9 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
         begin.offset > end.offset ||
         begin.offset < 0 ||
         end.offset > (context.cursor.byteBuffers.get(begin.word)?.length ?? -1)
-      )
+      ) {
         return UNKNOWN;
+      }
       return inputReference(begin.word, begin.offset, end.offset);
     }
     case "atEndOfArguments":
@@ -971,13 +1112,16 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
 }
 
 function descriptorSource(context: RuntimeContext, descriptor: string | typeof UNKNOWN) {
-  if (typeof descriptor !== "string" || !/^(0|[1-9]\d*)$/.test(descriptor) || context.event.kind !== "invocation")
+  if (typeof descriptor !== "string" || !/^(0|[1-9]\d*)$/.test(descriptor) || context.event.kind !== "invocation") {
     return undefined;
+  }
   return context.event.io?.[descriptor];
 }
 
 function environmentLookup(event: BashPolicyEvent, name: string | typeof UNKNOWN): RuntimeValue {
-  if (isUnknown(name)) return UNKNOWN;
+  if (isUnknown(name)) {
+    return UNKNOWN;
+  }
   const value = event.environment[name];
   return value ?? (event.missingBindings === "unset" ? Object.freeze({ kind: "unset" as const }) : UNKNOWN);
 }
@@ -985,10 +1129,16 @@ function inputReference(word: ResolvedWord, start?: number, end?: number): Input
   return Object.freeze({ word, ...(start === undefined ? {} : { start }), ...(end === undefined ? {} : { end }) });
 }
 function stringValue(value: RuntimeValue): string | typeof UNKNOWN {
-  if (isUnknown(value)) return UNKNOWN;
+  if (isUnknown(value)) {
+    return UNKNOWN;
+  }
   if (isInputReference(value)) {
-    if (!isKnown(value.word)) return UNKNOWN;
-    if (value.start === undefined || value.end === undefined) return value.word.value;
+    if (!isKnown(value.word)) {
+      return UNKNOWN;
+    }
+    if (value.start === undefined || value.end === undefined) {
+      return value.word.value;
+    }
     try {
       return utf8Decoder.decode(Buffer.from(value.word.value).subarray(value.start, value.end));
     } catch {
@@ -1041,7 +1191,9 @@ function asciiCase(value: string, upper: boolean): string {
 function glob(value: string, pattern: string): boolean {
   const row = Array<boolean>(pattern.length + 1).fill(false);
   row[0] = true;
-  for (let j = 1; j <= pattern.length; j++) row[j] = pattern[j - 1] === "*" && row[j - 1]!;
+  for (let j = 1; j <= pattern.length; j++) {
+    row[j] = pattern[j - 1] === "*" && row[j - 1]!;
+  }
   for (const character of value) {
     let previous = row[0]!;
     row[0] = false;
@@ -1059,9 +1211,15 @@ function glob(value: string, pattern: string): boolean {
 function pathAfterComponents(value: string, count: number): string {
   let cursor = 0;
   for (let index = 0; index < count; index++) {
-    if (value[cursor] === "/") cursor++;
-    while (cursor < value.length && value[cursor] !== "/") cursor++;
-    if (cursor === value.length) return "";
+    if (value[cursor] === "/") {
+      cursor++;
+    }
+    while (cursor < value.length && value[cursor] !== "/") {
+      cursor++;
+    }
+    if (cursor === value.length) {
+      return "";
+    }
   }
   return value[cursor] === "/" ? value.slice(cursor + 1) : value.slice(cursor);
 }
@@ -1072,7 +1230,9 @@ function containsDomainToken(value: string, domain: string): boolean {
   while (index !== -1) {
     const before = index === 0 ? "" : lowerValue[index - 1]!;
     const after = lowerValue[index + lowerDomain.length] ?? "";
-    if (!/[a-z0-9.-]/.test(before) && !/[a-z0-9.-]/.test(after)) return true;
+    if (!/[a-z0-9.-]/.test(before) && !/[a-z0-9.-]/.test(after)) {
+      return true;
+    }
     index = lowerValue.indexOf(lowerDomain, index + 1);
   }
   return false;
@@ -1093,12 +1253,16 @@ function parseRepository(value: string): RuntimeValue {
   const url = /^(?:https:\/\/|git@)([^/:]+)(?:\/|:)([a-z0-9][a-z0-9._-]*)\/([a-z0-9][a-z0-9._-]*?)(?:\.git)?$/.exec(
     normalized,
   );
-  if (url) return Object.freeze({ host: url[1]!, owner: url[2]!, repository: url[3]!, explicitHost: true });
+  if (url) {
+    return Object.freeze({ host: url[1]!, owner: url[2]!, repository: url[3]!, explicitHost: true });
+  }
   const parts = normalized.split("/");
-  if (parts.length === 2 && parts.every(identifier))
+  if (parts.length === 2 && parts.every(identifier)) {
     return Object.freeze({ host: "github.com", owner: parts[0]!, repository: parts[1]!, explicitHost: false });
-  if (parts.length === 3 && parts.every(identifier))
+  }
+  if (parts.length === 3 && parts.every(identifier)) {
     return Object.freeze({ host: parts[0]!, owner: parts[1]!, repository: parts[2]!, explicitHost: true });
+  }
   return null;
 }
 function identifier(value: string): boolean {
@@ -1175,18 +1339,30 @@ function isLocation(value: unknown): value is InputLocation {
   );
 }
 function inheritedExecutableFunction(event: BashPolicyEvent, executable: string | typeof UNKNOWN): RuntimeValue {
-  if (isUnknown(executable) || event.kind !== "invocation") return UNKNOWN;
-  if (event.executionTarget === "builtin" || event.executionTarget === "external-path") return false;
+  if (isUnknown(executable) || event.kind !== "invocation") {
+    return UNKNOWN;
+  }
+  if (event.executionTarget === "builtin" || event.executionTarget === "external-path") {
+    return false;
+  }
   const inherited = environmentLookup(event, `__SAFETY_CORE_BASH_FUNCTION_${executable}`);
-  if (isBinding(inherited) && inherited.kind !== "unset") return true;
+  if (isBinding(inherited) && inherited.kind !== "unset") {
+    return true;
+  }
   const captured = environmentLookup(event, "__SAFETY_CORE_BASH_FUNCTIONS_CAPTURED");
   return isBinding(captured) ? captured.kind === "unknown" : UNKNOWN;
 }
 function environmentIsUnsafe(event: BashPolicyEvent, name: unknown): boolean {
-  if (typeof name !== "string") return true;
+  if (typeof name !== "string") {
+    return true;
+  }
   const value = environmentLookup(event, name);
-  if (value === UNKNOWN || !isBinding(value) || value.kind === "unknown") return true;
-  if (value.kind !== "known" || value.value.length === 0) return false;
+  if (value === UNKNOWN || !isBinding(value) || value.kind === "unknown") {
+    return true;
+  }
+  if (value.kind !== "known" || value.value.length === 0) {
+    return false;
+  }
   return environmentOrigin(event, name) !== "inherited";
 }
 

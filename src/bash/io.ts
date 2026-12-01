@@ -38,7 +38,9 @@ export function redirectBashIo(
           : 1
         : redirect.descriptor;
     if (descriptor === null) {
-      for (const key of Object.keys(result)) result[key] = Object.freeze({ kind: "unknown" });
+      for (const key of Object.keys(result)) {
+        result[key] = Object.freeze({ kind: "unknown" });
+      }
       continue;
     }
     let source: BashDescriptorSource;
@@ -47,11 +49,14 @@ export function redirectBashIo(
       if (target?.kind === "known" && /^\d+$/.test(target.value) && Number.isSafeInteger(Number(target.value))) {
         const from = Number(target.value);
         source = result[from] ?? Object.freeze({ kind: "inherited", descriptor: from });
-      } else source = Object.freeze({ kind: "unknown" });
-    } else if (redirect.kind === "close") source = Object.freeze({ kind: "closed" });
-    else if (redirect.kind === "here-string")
+      } else {
+        source = Object.freeze({ kind: "unknown" });
+      }
+    } else if (redirect.kind === "close") {
+      source = Object.freeze({ kind: "closed" });
+    } else if (redirect.kind === "here-string") {
       source = Object.freeze({ kind: "here-string", content: redirect.content ?? null });
-    else if (["input", "output", "append", "read-write"].includes(redirect.kind)) {
+    } else if (["input", "output", "append", "read-write"].includes(redirect.kind)) {
       source =
         redirect.target?.kind === "unknown" && redirect.target.reason.kind === "process-substitution"
           ? Object.freeze({ kind: "process-substitution" })
@@ -61,9 +66,13 @@ export function redirectBashIo(
               cwd,
               mode: redirect.kind as "input" | "output" | "append" | "read-write",
             });
-    } else source = Object.freeze({ kind: "unknown" });
+    } else {
+      source = Object.freeze({ kind: "unknown" });
+    }
     result[descriptor] = source;
-    if (redirect.operator === "&>" || redirect.operator === "&>>") result[2] = source;
+    if (redirect.operator === "&>" || redirect.operator === "&>>") {
+      result[2] = source;
+    }
   }
   return Object.freeze(result);
 }

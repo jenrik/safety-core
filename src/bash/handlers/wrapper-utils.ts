@@ -44,7 +44,9 @@ export function hasUnsafeWrapperEnvelope(cursor: InvocationCursor): boolean {
 /** Preserve child analysis while preventing unsafe wrapper behavior from authorizing it. */
 export function taintWrapperResult(result: BashDispatchResult, context: StructuralDispatchContext): BashDispatchResult {
   const uncertain = indeterminate(context.span);
-  if ("kind" in result) return strongestOutcome([result, uncertain]);
+  if ("kind" in result) {
+    return strongestOutcome([result, uncertain]);
+  }
   return Object.freeze({ ...result, outcome: strongestOutcome([result.outcome, uncertain]) });
 }
 
@@ -59,12 +61,19 @@ export function parseOptionChild(
   let index = 0;
   while (index < arguments_.length) {
     const argument = known(arguments_[index]!, context);
-    if (typeof argument !== "string") return argument;
-    if (argument === "--") return childInvocationFrom(arguments_, index + 1, context, undefined, processEffect);
+    if (typeof argument !== "string") {
+      return argument;
+    }
+    if (argument === "--") {
+      return childInvocationFrom(arguments_, index + 1, context, undefined, processEffect);
+    }
     const arity = valueOptions.get(argument);
     if (arity !== undefined) {
-      for (let offset = 1; offset <= arity; offset++)
-        if (!isKnown(arguments_[index + offset])) return indeterminate(context.span);
+      for (let offset = 1; offset <= arity; offset++) {
+        if (!isKnown(arguments_[index + offset])) {
+          return indeterminate(context.span);
+        }
+      }
       index += arity + 1;
       continue;
     }
@@ -72,7 +81,9 @@ export function parseOptionChild(
       index++;
       continue;
     }
-    if (argument.startsWith("-")) return indeterminate(context.span);
+    if (argument.startsWith("-")) {
+      return indeterminate(context.span);
+    }
     return childInvocationFrom(arguments_, index, context, undefined, processEffect);
   }
   return indeterminate(context.span);
@@ -87,7 +98,9 @@ export function childInvocationFrom(
   lookupDomain: BashLookupDomain = "external-path",
 ): BashDispatchResult {
   const child = arguments_.slice(index);
-  if (child.length === 0 || child[0]?.kind !== "known") return indeterminate(context.span);
+  if (child.length === 0 || child[0]?.kind !== "known") {
+    return indeterminate(context.span);
+  }
   return context.continueWithInvocation(child, environment, {
     route: "transparent-wrapper",
     processEffect,

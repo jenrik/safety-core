@@ -91,8 +91,8 @@ test("permission mapping preserves native deny and maps the aggregate command/fi
 test("property: every command/file verdict combination is reduced restrictively and independent of file order", async () => {
   const verdicts = ["allow", "defer", "deny"] as const;
   for (const command of verdicts) {
-    for (const a of verdicts)
-      for (const b of verdicts)
+    for (const a of verdicts) {
+      for (const b of verdicts) {
         for (const c of verdicts) {
           const all = [command, a, b, c];
           const expected = all.some((verdict) => verdict === "deny")
@@ -119,11 +119,14 @@ test("property: every command/file verdict combination is reduced restrictively 
             let checked = 0;
             const combined = await checkBashFilePermissions(result, { check: () => files[checked++]! });
             expect(combined.decision).toBe(expected);
-            if (command !== "deny")
+            if (command !== "deny") {
               expect(combined.filePermissionChecks!.map((check) => check.decision)).toEqual(files);
+            }
             expect(combineBashPermissionVerdicts([command, ...files])).toBe(expected);
           }
         }
+      }
+    }
   }
 });
 
@@ -186,7 +189,9 @@ test("both adapters discard records on replacement failures, completion events, 
         runtime,
         evaluatePolicies: (_loaded, source) => evaluation(source === "deny" ? "deny" : "allow"),
         loadRuntime: async () => {
-          if (++reloads === 2) throw new Error("replacement failed");
+          if (++reloads === 2) {
+            throw new Error("replacement failed");
+          }
           return runtime;
         },
       },
@@ -294,7 +299,9 @@ test("both adapters retain an older pending file ask after a newer generation re
           }),
         filePermissions: () => ({
           check: () => {
-            if (++checks !== 1) return "allow";
+            if (++checks !== 1) {
+              return "allow";
+            }
             started();
             return new Promise<HarnessFilePermission>((resolve) => {
               resolveOlder = resolve;
@@ -383,8 +390,12 @@ test("property: all completion and retirement permutations retain overlap until 
         const tokens = args.map((arg, index) => calls.begin(identity, `foo >file-${index}`, `/cwd-${index}`, arg));
         const outstanding = new Set([0, 1, 2]);
         for (let step = 0; step < 3; step++) {
-          if (disturbance === "reload") calls.clear();
-          if (disturbance === "uncorrelated") calls.finish(identity, {});
+          if (disturbance === "reload") {
+            calls.clear();
+          }
+          if (disturbance === "uncorrelated") {
+            calls.finish(identity, {});
+          }
           calls.complete(tokens[completionOrder[step]!], evaluation(step === 0 ? "defer" : "allow"));
           expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
           const retired = retirementOrder[step]!;
@@ -395,8 +406,11 @@ test("property: all completion and retirement permutations retain overlap until 
             calls.discard(tokens[stale]);
             calls.finish(identity, args[stale]);
           }
-          if (outstanding.size > 0) expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
-          else expect(calls.get(identity)).toBeUndefined();
+          if (outstanding.size > 0) {
+            expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
+          } else {
+            expect(calls.get(identity)).toBeUndefined();
+          }
         }
       }
     }
@@ -484,7 +498,7 @@ test("overlapping permission generations cannot authorize an old request using a
 test("both adapters prevent stale terminal callbacks from dropping a pending retry's file ask", async () => {
   for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
     for (const terminal of ["after-known", "after-missing", "event-known", "event-copy"] as const) {
-      for (const retired of [false, true])
+      for (const retired of [false, true]) {
         for (const permission of ["allow", "ask"] as const) {
           let checks = 0;
           let resolveCheck!: (permission: HarnessFilePermission) => void;
@@ -505,7 +519,9 @@ test("both adapters prevent stale terminal callbacks from dropping a pending ret
                 }),
               filePermissions: () => ({
                 check: () => {
-                  if (++checks === 1) return "allow";
+                  if (++checks === 1) {
+                    return "allow";
+                  }
                   started();
                   return new Promise<HarnessFilePermission>((resolve) => {
                     resolveCheck = resolve;
@@ -528,12 +544,14 @@ test("both adapters prevent stale terminal callbacks from dropping a pending ret
           const after = plugin["tool.execute.after"] as Function;
           const event = plugin.event as Function;
           await before({ tool: "bash", ...identity }, { args: firstArgs });
-          if (retired) await after({ tool: "bash", ...identity, args: firstArgs }, {});
+          if (retired) {
+            await after({ tool: "bash", ...identity, args: firstArgs }, {});
+          }
           const retry = before({ tool: "bash", ...identity }, { args: retryArgs });
           await checkStarted;
-          if (terminal.startsWith("after"))
+          if (terminal.startsWith("after")) {
             await after({ tool: "bash", ...identity, ...(terminal === "after-known" ? { args: firstArgs } : {}) }, {});
-          else
+          } else {
             await event({
               event: {
                 type: "message.part.updated",
@@ -546,6 +564,7 @@ test("both adapters prevent stale terminal callbacks from dropping a pending ret
                 },
               },
             });
+          }
           const pending = { status: "allow" };
           await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, pending);
           expect(pending.status, `${terminal}, retired=${retired}`).toBe("ask");
@@ -574,6 +593,7 @@ test("both adapters prevent stale terminal callbacks from dropping a pending ret
           expect(checks).toBe(2);
           await after({ tool: "bash", ...identity, args: retryArgs }, {});
         }
+      }
     }
   }
 });
@@ -586,10 +606,15 @@ test("property: stale completions cannot retire new records across serial reuse 
     const args = {};
     const old = calls.begin(context, "old >out", "/old", oldArgs);
     calls.complete(old, evaluation("allow"));
-    if (seed % 2 === 0) calls.finish(context, oldArgs);
-    else calls.clear();
+    if (seed % 2 === 0) {
+      calls.finish(context, oldArgs);
+    } else {
+      calls.clear();
+    }
     const current = calls.begin(context, "new >out", "/new", args);
-    if (seed % 3 === 0) calls.complete(current, evaluation("defer"));
+    if (seed % 3 === 0) {
+      calls.complete(current, evaluation("defer"));
+    }
     calls.finish(context, oldArgs);
     calls.complete(old, evaluation("allow"));
     calls.discard(old);
@@ -602,7 +627,9 @@ test("property: stale completions cannot retire new records across serial reuse 
 
 test("session deletion removes lifecycle markers only for that session", () => {
   const calls = createOpenCodeBashPreflights();
-  for (const sessionID of ["first", "second"]) calls.begin({ sessionID, callID: "call" }, "foo", "/workspace");
+  for (const sessionID of ["first", "second"]) {
+    calls.begin({ sessionID, callID: "call" }, "foo", "/workspace");
+  }
   calls.clear();
   calls.clearSession("first");
   expect(calls.get({ sessionID: "first", callID: "call" })).toBeUndefined();

@@ -105,9 +105,12 @@ export function createPolicyTestSuite(policyPath: string, testPath: string): Pol
     const { options, body } = propertyArguments(optionsOrBody, maybeBody);
     const cases = options.cases ?? 100;
     const initialSeed = options.seed ?? 1;
-    if (!Number.isSafeInteger(cases) || cases <= 0)
+    if (!Number.isSafeInteger(cases) || cases <= 0) {
       throw new TypeError("property cases must be a positive safe integer");
-    if (!Number.isSafeInteger(initialSeed)) throw new TypeError("property seed must be a safe integer");
+    }
+    if (!Number.isSafeInteger(initialSeed)) {
+      throw new TypeError("property seed must be a safe integer");
+    }
     bunTest(name, async () => {
       const context = await createContext(canonicalPolicyPath, baseDirectory, options);
       for (let index = 0; index < cases; index++) {
@@ -167,7 +170,9 @@ async function createContext(
   ]);
   const limits = mergeLimits(configured.limits, options.bashAnalysis);
   const policy = policySet.policies.find((candidate) => candidate.source.canonicalPath === policyPath);
-  if (policy === undefined) throw new Error(`${policyPath}: policy under test was not loaded`);
+  if (policy === undefined) {
+    throw new Error(`${policyPath}: policy under test was not loaded`);
+  }
   await initBundledBashParser();
 
   return Object.freeze({
@@ -193,7 +198,9 @@ async function loadConfiguredPolicies(
   cwd: string,
   configPath: string | undefined,
 ): Promise<{ readonly policySet: LoadedPolicySet; readonly limits: BashAnalysisConfig }> {
-  if (configPath === undefined) return Object.freeze({ policySet: await loadPolicySources([]), limits: defaultLimits });
+  if (configPath === undefined) {
+    return Object.freeze({ policySet: await loadPolicySources([]), limits: defaultLimits });
+  }
   const config = loadGlobalPolicyConfig({}, resolvePath(baseDirectory, configPath));
   const resolved = resolveSessionPolicyConfig(config, cwd);
   return Object.freeze({ policySet: await loadPolicySet(resolved), limits: config.bashAnalysis });
@@ -202,8 +209,9 @@ async function loadConfiguredPolicies(
 function mergeLimits(base: BashAnalysisConfig, patch: Partial<BashAnalysisConfig> | undefined): BashAnalysisConfig {
   const limits = { ...base, ...patch };
   for (const [name, value] of Object.entries(limits)) {
-    if (!Number.isSafeInteger(value) || value <= 0)
+    if (!Number.isSafeInteger(value) || value <= 0) {
       throw new TypeError(`bashAnalysis.${name} must be a positive safe integer`);
+    }
   }
   return Object.freeze(limits);
 }
@@ -212,8 +220,12 @@ function testArguments(
   optionsOrBody: PolicyTestOptions | ((context: PolicyTestContext) => unknown | Promise<unknown>),
   maybeBody: ((context: PolicyTestContext) => unknown | Promise<unknown>) | undefined,
 ): { readonly options: PolicyTestOptions; readonly body: (context: PolicyTestContext) => unknown | Promise<unknown> } {
-  if (typeof optionsOrBody === "function") return { options: {}, body: optionsOrBody };
-  if (maybeBody === undefined) throw new TypeError("policy test body is required");
+  if (typeof optionsOrBody === "function") {
+    return { options: {}, body: optionsOrBody };
+  }
+  if (maybeBody === undefined) {
+    throw new TypeError("policy test body is required");
+  }
   return { options: optionsOrBody, body: maybeBody };
 }
 
@@ -224,8 +236,12 @@ function propertyArguments(
   readonly options: PolicyPropertyOptions;
   readonly body: (sample: PolicyPropertyCase) => unknown | Promise<unknown>;
 } {
-  if (typeof optionsOrBody === "function") return { options: {}, body: optionsOrBody };
-  if (maybeBody === undefined) throw new TypeError("policy property body is required");
+  if (typeof optionsOrBody === "function") {
+    return { options: {}, body: optionsOrBody };
+  }
+  if (maybeBody === undefined) {
+    throw new TypeError("policy property body is required");
+  }
   return { options: optionsOrBody, body: maybeBody };
 }
 
@@ -257,14 +273,18 @@ function createRandom(seed: number): PolicyTestRandom {
         throw new RangeError("integer bounds must be ordered safe integers");
       }
       const width = maximum - minimum + 1;
-      if (!Number.isSafeInteger(width) || width > 0x1_0000_0000) throw new RangeError("integer range is too large");
+      if (!Number.isSafeInteger(width) || width > 0x1_0000_0000) {
+        throw new RangeError("integer range is too large");
+      }
       return minimum + (nextUint32() % width);
     },
     boolean() {
       return (nextUint32() & 1) === 1;
     },
     pick<T>(values: readonly T[]): T {
-      if (values.length === 0) throw new RangeError("cannot pick from an empty array");
+      if (values.length === 0) {
+        throw new RangeError("cannot pick from an empty array");
+      }
       return values[nextUint32() % values.length]!;
     },
     shuffle<T>(values: readonly T[]): T[] {

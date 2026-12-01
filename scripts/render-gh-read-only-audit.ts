@@ -47,7 +47,9 @@ export function renderGhReadOnlyAudit(fixture: Fixture): string {
   for (const entry of fixture.commands) {
     const key = entry.path.join(" ");
     const rule = rules.get(key);
-    if (!rule) throw new Error(`missing manifest rule for gh ${key}`);
+    if (!rule) {
+      throw new Error(`missing manifest rule for gh ${key}`);
+    }
     const nativeAliases = ghNativeAliasesForRule(rule);
     const aliases =
       nativeAliases.length > 0 ? nativeAliases.map((alias) => `\`gh ${alias.join(" ")}\``).join(", ") : "None";
@@ -113,7 +115,9 @@ export function renderGhReadOnlyAudit(fixture: Fixture): string {
     "These routes are not native built-ins and never normalize to a manifest command:",
     "",
   );
-  for (const route of fixture.dynamicRoutes) lines.push(`- **${route.kind}** \`${route.route}\`: ${route.rationale}`);
+  for (const route of fixture.dynamicRoutes) {
+    lines.push(`- **${route.kind}** \`${route.route}\`: ${route.rationale}`);
+  }
 
   lines.push(
     "",

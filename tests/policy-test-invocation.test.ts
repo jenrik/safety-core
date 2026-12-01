@@ -7,7 +7,9 @@ function memoryFilesystem(paths: readonly string[]): PolicyTestFilesystem {
   return {
     exists: (path: string): boolean => present.has(path),
     realpath: (path: string): string => {
-      if (!present.has(path)) throw new Error(`ENOENT: ${path}`);
+      if (!present.has(path)) {
+        throw new Error(`ENOENT: ${path}`);
+      }
       return path;
     },
   };

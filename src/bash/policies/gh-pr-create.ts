@@ -54,7 +54,9 @@ function hasExplicitHost(repository: string): boolean {
 
 function isAllowedRepository(repository: string, policy: GhPrCreatePolicy): boolean {
   const target = normalizeRepository(repository);
-  if (!target) return false;
+  if (!target) {
+    return false;
+  }
   return (
     policy.allowedRepositories.some((candidate) => {
       const allowed = normalizeRepository(candidate);

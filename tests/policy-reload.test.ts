@@ -9,7 +9,9 @@ function runtime(revision: number): LoadedPolicyRuntime {
 test("policy runtime reload keeps the active runtime when a replacement fails", async () => {
   const initial = runtime(0);
   const reloader = createPolicyRuntimeReloader(async (cwd) => {
-    if (cwd === "broken") throw new Error("invalid policy");
+    if (cwd === "broken") {
+      throw new Error("invalid policy");
+    }
     return runtime(Number(cwd));
   }, Promise.resolve(initial));
 
@@ -44,7 +46,9 @@ test("property: failed reloads never replace the last successful runtime across 
     const reloader = createPolicyRuntimeReloader(
       async (cwd) => {
         const revision = Number(cwd);
-        if ((revision * 17 + seed) % 5 === 0) throw new Error("invalid policy");
+        if ((revision * 17 + seed) % 5 === 0) {
+          throw new Error("invalid policy");
+        }
         return runtime(revision);
       },
       Promise.resolve(runtime(expected)),
@@ -54,7 +58,9 @@ test("property: failed reloads never replace the last successful runtime across 
     for (let revision = 1; revision <= 1 + (seed % 16); revision++) {
       const succeeds = (revision * 17 + seed) % 5 !== 0;
       await reloader.reload(String(revision)).catch(() => undefined);
-      if (succeeds) expected = revision;
+      if (succeeds) {
+        expected = revision;
+      }
       expect(reloader.current(), `seed ${seed}, revision ${revision}`).toMatchObject({ revision: expected });
     }
   }

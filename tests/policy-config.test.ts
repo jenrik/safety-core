@@ -89,8 +89,9 @@ describe("authoritative global policy configuration", () => {
       { XDG_CONFIG_HOME: "relative", HOME: "/home/test" },
       { HOME: "" },
       { HOME: "relative" },
-    ])
+    ]) {
       expect(() => loadGlobalPolicyConfig(env), JSON.stringify(env)).toThrow(PolicyStartupError);
+    }
   });
 
   test("strictly parses only complete recognized global configuration", () => {

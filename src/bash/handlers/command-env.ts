@@ -40,7 +40,9 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
   let optionsEnded = false;
   argumentLoop: while (index < arguments_.length) {
     const argument = known(arguments_[index]!, context);
-    if (typeof argument !== "string") return argument;
+    if (typeof argument !== "string") {
+      return argument;
+    }
     if (!optionsEnded && argument === "--") {
       optionsEnded = true;
       index++;
@@ -48,10 +50,14 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
     }
     const long = optionsEnded ? undefined : resolveLongOption(argument, ENV_LONG_OPTIONS);
     if (long) {
-      if (long.kind === "ambiguous") return indeterminate(context.span);
+      if (long.kind === "ambiguous") {
+        return indeterminate(context.span);
+      }
       const option = long.option;
       if (option === "--ignore-environment") {
-        if (long.value !== undefined) return indeterminate(context.span);
+        if (long.value !== undefined) {
+          return indeterminate(context.span);
+        }
         environment = fromInitialEnvironment({}, environment.budgets, "unset");
         unsafe = true;
         index++;
@@ -60,17 +66,26 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
       if (ENV_VALUE_OPTIONS.has(option)) {
         const next = arguments_[index + 1];
         let value: string;
-        if (long.value !== undefined) value = long.value;
-        else {
-          if (!isKnown(next)) return indeterminate(context.span);
+        if (long.value !== undefined) {
+          value = long.value;
+        } else {
+          if (!isKnown(next)) {
+            return indeterminate(context.span);
+          }
           value = next.value;
         }
         unsafe = true;
-        if (option === "--unset") environment = unsetBinding(environment, value);
+        if (option === "--unset") {
+          environment = unsetBinding(environment, value);
+        }
         if (option === "--split-string") {
-          if (++splitCount > 8) return indeterminate(context.span);
+          if (++splitCount > 8) {
+            return indeterminate(context.span);
+          }
           const split = splitEnvString(value);
-          if (!split || arguments_.length + split.length > 256) return indeterminate(context.span);
+          if (!split || arguments_.length + split.length > 256) {
+            return indeterminate(context.span);
+          }
           arguments_ = [
             ...arguments_.slice(0, index),
             ...split.map(resolved),
@@ -81,8 +96,12 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
         index += long.value === undefined ? 2 : 1;
         continue;
       }
-      if (ENV_FLAGS.has(option) && long.value !== undefined) return indeterminate(context.span);
-      if (ENV_OPTIONAL_VALUE_OPTIONS.has(option)) unsafe = true;
+      if (ENV_FLAGS.has(option) && long.value !== undefined) {
+        return indeterminate(context.span);
+      }
+      if (ENV_OPTIONAL_VALUE_OPTIONS.has(option)) {
+        unsafe = true;
+      }
       index++;
       continue;
     }
@@ -94,29 +113,39 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
     }
     if (!optionsEnded && (argument === "-u" || argument === "--unset")) {
       const next = arguments_[index + 1];
-      if (!isKnown(next)) return indeterminate(context.span);
+      if (!isKnown(next)) {
+        return indeterminate(context.span);
+      }
       environment = unsetBinding(environment, next.value);
       unsafe = true;
       index += 2;
       continue;
     }
     if (!optionsEnded && (argument === "-C" || argument === "--chdir")) {
-      if (!isKnown(arguments_[index + 1])) return indeterminate(context.span);
+      if (!isKnown(arguments_[index + 1])) {
+        return indeterminate(context.span);
+      }
       unsafe = true;
       index += 2;
       continue;
     }
     if (!optionsEnded && (argument === "-a" || argument === "--argv0")) {
-      if (!isKnown(arguments_[index + 1])) return indeterminate(context.span);
+      if (!isKnown(arguments_[index + 1])) {
+        return indeterminate(context.span);
+      }
       unsafe = true;
       index += 2;
       continue;
     }
     if (!optionsEnded && (argument === "-S" || argument === "--split-string")) {
       const value = arguments_[index + 1];
-      if (!isKnown(value) || ++splitCount > 8) return indeterminate(context.span);
+      if (!isKnown(value) || ++splitCount > 8) {
+        return indeterminate(context.span);
+      }
       const split = splitEnvString(value.value);
-      if (!split || arguments_.length + split.length > 256) return indeterminate(context.span);
+      if (!split || arguments_.length + split.length > 256) {
+        return indeterminate(context.span);
+      }
       arguments_ = [...arguments_.slice(0, index), ...split.map(resolved), ...arguments_.slice(index + 2)];
       unsafe = true;
       continue;
@@ -138,12 +167,16 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
       continue;
     }
     if (!optionsEnded && argument.startsWith("--split-string=")) {
-      if (++splitCount > 8) return indeterminate(context.span);
+      if (++splitCount > 8) {
+        return indeterminate(context.span);
+      }
       const value = argument.startsWith("--split-string=")
         ? argument.slice("--split-string=".length)
         : argument.slice(2);
       const split = splitEnvString(value);
-      if (!split || arguments_.length + split.length > 256) return indeterminate(context.span);
+      if (!split || arguments_.length + split.length > 256) {
+        return indeterminate(context.span);
+      }
       arguments_ = [...arguments_.slice(0, index), ...split.map(resolved), ...arguments_.slice(index + 1)];
       unsafe = true;
       continue;
@@ -160,22 +193,34 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
           unsafe = true;
           continue;
         }
-        if (option === "0" || option === "v") continue;
-        if (!["u", "C", "a", "S"].includes(option)) return indeterminate(context.span);
+        if (option === "0" || option === "v") {
+          continue;
+        }
+        if (!["u", "C", "a", "S"].includes(option)) {
+          return indeterminate(context.span);
+        }
         const attached = argument.slice(offset + 1);
         const separate = attached.length === 0;
         const next = separate ? arguments_[index + 1] : undefined;
         let value = attached;
         if (separate) {
-          if (!isKnown(next)) return indeterminate(context.span);
+          if (!isKnown(next)) {
+            return indeterminate(context.span);
+          }
           value = next.value;
         }
         unsafe = true;
-        if (option === "u") environment = unsetBinding(environment, value);
+        if (option === "u") {
+          environment = unsetBinding(environment, value);
+        }
         if (option === "S") {
-          if (++splitCount > 8) return indeterminate(context.span);
+          if (++splitCount > 8) {
+            return indeterminate(context.span);
+          }
           const split = splitEnvString(value);
-          if (!split || arguments_.length + split.length > 256) return indeterminate(context.span);
+          if (!split || arguments_.length + split.length > 256) {
+            return indeterminate(context.span);
+          }
           arguments_ = [
             ...arguments_.slice(0, index),
             ...split.map(resolved),
@@ -212,7 +257,9 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
       index++;
       continue;
     }
-    if (!optionsEnded && argument.startsWith("-")) return indeterminate(context.span);
+    if (!optionsEnded && argument.startsWith("-")) {
+      return indeterminate(context.span);
+    }
     const result = childInvocationFrom(arguments_, index, context, environment, "exec-replace");
     return unsafe ? taintWrapperResult(result, context) : result;
   }
@@ -232,7 +279,9 @@ function splitEnvString(value: string): string[] | undefined {
   for (let index = 0; index < value.length; index++) {
     const character = value[index]!;
     if (!quote && /\s/.test(character)) {
-      if (started) words.push(word);
+      if (started) {
+        words.push(word);
+      }
       word = "";
       started = false;
       continue;
@@ -250,17 +299,25 @@ function splitEnvString(value: string): string[] | undefined {
     }
     if (character === "\\" && quote !== "'") {
       const escaped = value[++index];
-      if (escaped === undefined) return undefined;
+      if (escaped === undefined) {
+        return undefined;
+      }
       word += escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped;
       started = true;
       continue;
     }
-    if (character === "$" && quote !== "'") return undefined;
+    if (character === "$" && quote !== "'") {
+      return undefined;
+    }
     word += character;
     started = true;
   }
-  if (quote) return undefined;
-  if (started) words.push(word);
+  if (quote) {
+    return undefined;
+  }
+  if (started) {
+    words.push(word);
+  }
   return words;
 }
 

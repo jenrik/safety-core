@@ -52,7 +52,9 @@ export function createOpenCodeBashPreflights() {
       executionIdentity?: unknown,
     ): OpenCodeBashPreflightToken | undefined {
       const key = callKey(context);
-      if (key === undefined) return undefined;
+      if (key === undefined) {
+        return undefined;
+      }
       const token = Object.freeze({ key, sessionID: context.sessionID as string });
       const identities = isObject(executionIdentity) ? executions.get(executionIdentity) : undefined;
       const reusedExecution = identities?.has(key) ?? false;
@@ -72,14 +74,19 @@ export function createOpenCodeBashPreflights() {
       return token;
     },
     complete(token: OpenCodeBashPreflightToken | undefined, evaluation: BashPolicyEvaluation): void {
-      if (!token) return;
+      if (!token) {
+        return;
+      }
       const ledger = calls.get(token.key);
       const current = ledger?.generations.get(token);
-      if (!ledger || !current) return;
+      if (!ledger || !current) {
+        return;
+      }
       if (current.kind === "indeterminate") {
         // An uncorrelated terminal event must never be undone by a late allow.
-        if (evaluation.decision === "deny")
+        if (evaluation.decision === "deny") {
           ledger.generations.set(token, Object.freeze({ ...current, decision: "deny" }));
+        }
         return;
       }
       ledger.generations.set(
@@ -91,15 +98,21 @@ export function createOpenCodeBashPreflights() {
       );
     },
     discard(token: OpenCodeBashPreflightToken | undefined): void {
-      if (!token) return;
+      if (!token) {
+        return;
+      }
       const ledger = calls.get(token.key);
       const current = ledger?.generations.get(token);
-      if (ledger && current) ledger.generations.set(token, indeterminate(current, "invalidated"));
+      if (ledger && current) {
+        ledger.generations.set(token, indeterminate(current, "invalidated"));
+      }
     },
     get(context: Readonly<Record<string, unknown>>): OpenCodeBashPreflightObservation | undefined {
       const key = callKey(context);
       const ledger = key === undefined ? undefined : calls.get(key);
-      if (!ledger) return undefined;
+      if (!ledger) {
+        return undefined;
+      }
       const outstanding = [...ledger.generations.values()];
       if (ledger.overlapping) {
         const reason = outstanding.some((item) => item.kind === "indeterminate" && item.reason === "ambiguous-terminal")
@@ -114,35 +127,49 @@ export function createOpenCodeBashPreflights() {
         });
       }
       const current = outstanding[0]!;
-      if (current.kind === "indeterminate") return observation(current);
+      if (current.kind === "indeterminate") {
+        return observation(current);
+      }
       return current.result ?? observation(indeterminate(current, "pending"));
     },
     finish(context: Readonly<Record<string, unknown>>, executionIdentity?: unknown): void {
       const key = callKey(context);
-      if (key === undefined) return;
+      if (key === undefined) {
+        return;
+      }
       const ledger = calls.get(key);
-      if (!ledger) return;
+      if (!ledger) {
+        return;
+      }
       const execution = isObject(executionIdentity) ? executions.get(executionIdentity)?.get(key) : undefined;
       if (execution !== undefined && execution !== AMBIGUOUS_EXECUTION) {
         // Retirement removes exactly one generation. Newer and older pending
         // executions retain the call-level ambiguity until all are retired.
         ledger.generations.delete(execution);
-        if (ledger.generations.size === 0) calls.delete(key);
+        if (ledger.generations.size === 0) {
+          calls.delete(key);
+        }
         return;
       }
       // A session/call ID alone does not identify a retry generation. Drop
       // sensitive cached evidence, retain a restrictive lifecycle marker.
-      for (const [token, current] of ledger.generations)
+      for (const [token, current] of ledger.generations) {
         ledger.generations.set(token, indeterminate(current, "ambiguous-terminal"));
+      }
     },
     clear(): void {
       for (const ledger of calls.values()) {
-        for (const [token, current] of ledger.generations)
+        for (const [token, current] of ledger.generations) {
           ledger.generations.set(token, indeterminate(current, "invalidated"));
+        }
       }
     },
     clearSession(sessionID: string): void {
-      for (const [key, ledger] of calls) if (ledger.sessionID === sessionID) calls.delete(key);
+      for (const [key, ledger] of calls) {
+        if (ledger.sessionID === sessionID) {
+          calls.delete(key);
+        }
+      }
     },
   });
 }
@@ -152,8 +179,12 @@ export function openCodeBashPermissionStatus(
   preflight: OpenCodeBashPreflightObservation | undefined,
   nativeStatus: "allow" | "ask" | "deny",
 ): "allow" | "ask" | "deny" {
-  if (nativeStatus === "deny" || preflight === undefined) return nativeStatus;
-  if (preflight.kind === "indeterminate") return preflight.decision === "deny" ? "deny" : "ask";
+  if (nativeStatus === "deny" || preflight === undefined) {
+    return nativeStatus;
+  }
+  if (preflight.kind === "indeterminate") {
+    return preflight.decision === "deny" ? "deny" : "ask";
+  }
   return preflight.evaluation.decision === "defer" ? "ask" : preflight.evaluation.decision;
 }
 

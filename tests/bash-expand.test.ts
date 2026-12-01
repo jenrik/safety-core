@@ -145,7 +145,9 @@ describe("static Bash word expansion", () => {
       const result = expandWord(input, fromInitialEnvironment({ F: "value" }));
 
       expect(result).toMatchObject({ kind: "unknown", reason: { span: input.span } });
-      if (variable) expect(result).toMatchObject({ reason: { variable } });
+      if (variable) {
+        expect(result).toMatchObject({ reason: { variable } });
+      }
       expect(result).not.toHaveProperty("value");
     }
   });
@@ -404,17 +406,23 @@ describe("static Bash word expansion", () => {
 function command(source: string): BashCommand {
   const program = parseBashProgram(source);
   expect(program.kind).toBe("program");
-  if (program.kind !== "program") throw new Error(program.reason);
+  if (program.kind !== "program") {
+    throw new Error(program.reason);
+  }
   const statement = program.statements[0];
   expect(statement?.kind).toBe("command");
-  if (!statement || statement.kind !== "command") throw new Error("Expected one command");
+  if (!statement || statement.kind !== "command") {
+    throw new Error("Expected one command");
+  }
   return statement;
 }
 
 function word(source: string): BashWord {
   const commandNode = command(`echo ${source}`);
   const input = commandNode.words[1];
-  if (!input) throw new Error("Expected one word");
+  if (!input) {
+    throw new Error("Expected one word");
+  }
   return input;
 }
 

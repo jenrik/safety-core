@@ -80,7 +80,9 @@ export function runSteps(initial: Step, limits: BashAnalysisLimits = DEFAULT_BAS
     const step = agenda.pop()!;
     if (steps >= limits.maxSteps) {
       reportStepGap(step, "max-steps");
-      for (const pending of agenda) reportStepGap(pending, "max-steps");
+      for (const pending of agenda) {
+        reportStepGap(pending, "max-steps");
+      }
       evidence.push(analysisFailure("max-steps", step.span));
       return complete(evidence);
     }
@@ -88,7 +90,9 @@ export function runSteps(initial: Step, limits: BashAnalysisLimits = DEFAULT_BAS
 
     switch (step.kind) {
       case "result":
-        if (record(evidence, step.outcome)) return complete(evidence);
+        if (record(evidence, step.outcome)) {
+          return complete(evidence);
+        }
         break;
       case "continue": {
         const budget = exhaustedDepthBudget(step.target, limits);
@@ -104,14 +108,22 @@ export function runSteps(initial: Step, limits: BashAnalysisLimits = DEFAULT_BAS
         }
         const successor = runTarget(step.target, step.state, evidence);
         if (successor?.kind === "result") {
-          if (record(evidence, successor.outcome)) return complete(evidence);
-        } else if (successor) agenda.push(successor);
-        if (hasDeny(evidence)) return complete(evidence);
+          if (record(evidence, successor.outcome)) {
+            return complete(evidence);
+          }
+        } else if (successor) {
+          agenda.push(successor);
+        }
+        if (hasDeny(evidence)) {
+          return complete(evidence);
+        }
         break;
       }
       case "fork": {
         if (agenda.length + step.targets.length > limits.maxWorkItems) {
-          for (const target of step.targets) target.reportExecutionGap?.("max-work-items", step.state, target.span);
+          for (const target of step.targets) {
+            target.reportExecutionGap?.("max-work-items", step.state, target.span);
+          }
           evidence.push(analysisFailure("max-work-items", step.span));
           break;
         }
@@ -131,23 +143,37 @@ function runTarget(target: DispatchTarget, state: Environment, evidence: Outcome
   try {
     return target.run(state);
   } catch (error) {
-    if (isBashParserFailure(error)) throw error;
+    if (isBashParserFailure(error)) {
+      throw error;
+    }
     evidence.push(failure(target.span));
     return undefined;
   }
 }
 
 function exhaustedDepthBudget(target: DispatchTarget, limits: BashAnalysisLimits): AnalysisBudget | undefined {
-  if (target.functionDepth > limits.maxFunctionDepth) return "max-function-depth";
-  if (target.nestedScriptDepth > limits.maxNestedScriptDepth) return "max-nested-script-depth";
+  if (target.functionDepth > limits.maxFunctionDepth) {
+    return "max-function-depth";
+  }
+  if (target.nestedScriptDepth > limits.maxNestedScriptDepth) {
+    return "max-nested-script-depth";
+  }
   return undefined;
 }
 
 function invalidLimitBudget(limits: BashAnalysisLimits): AnalysisBudget | undefined {
-  if (!isValidLimit(limits.maxFunctionDepth)) return "max-function-depth";
-  if (!isValidLimit(limits.maxNestedScriptDepth)) return "max-nested-script-depth";
-  if (!isValidLimit(limits.maxSteps)) return "max-steps";
-  if (!isValidLimit(limits.maxWorkItems)) return "max-work-items";
+  if (!isValidLimit(limits.maxFunctionDepth)) {
+    return "max-function-depth";
+  }
+  if (!isValidLimit(limits.maxNestedScriptDepth)) {
+    return "max-nested-script-depth";
+  }
+  if (!isValidLimit(limits.maxSteps)) {
+    return "max-steps";
+  }
+  if (!isValidLimit(limits.maxWorkItems)) {
+    return "max-work-items";
+  }
   return undefined;
 }
 
@@ -166,9 +192,13 @@ function hasDeny(evidence: readonly Outcome[]): boolean {
 }
 
 function reportStepGap(step: Step, reason: AnalysisBudget): void {
-  if (step.kind === "continue") step.target.reportExecutionGap?.(reason, step.state, step.target.span);
-  else if (step.kind === "fork")
-    for (const target of step.targets) target.reportExecutionGap?.(reason, step.state, target.span);
+  if (step.kind === "continue") {
+    step.target.reportExecutionGap?.(reason, step.state, step.target.span);
+  } else if (step.kind === "fork") {
+    for (const target of step.targets) {
+      target.reportExecutionGap?.(reason, step.state, target.span);
+    }
+  }
 }
 
 function complete(evidence: readonly Outcome[]): RunStepsResult {

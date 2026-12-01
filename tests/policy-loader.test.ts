@@ -256,7 +256,9 @@ describe("trusted code policy source loading", () => {
       });
       const loaded = await loadPolicySet(resolved, { importCodePolicy: () => ({ default: definition }) });
       const selector = loaded.policies[0]!.select[0];
-      if (!selector || !hasSeededNestedSelector(selector)) throw new Error("Expected a seeded nested selector");
+      if (!selector || !hasSeededNestedSelector(selector)) {
+        throw new Error("Expected a seeded nested selector");
+      }
 
       expect(Object.isFrozen(selector), `seed ${seed}`).toBeTrue();
       expect(Object.isFrozen(selector.nested), `seed ${seed}`).toBeTrue();

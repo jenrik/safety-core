@@ -34,7 +34,9 @@ function nativeCmdForPath(path: string): string | null {
   try {
     for (const [regex, build] of API_PATTERNS) {
       const m = path.match(regex);
-      if (m) return build(m);
+      if (m) {
+        return build(m);
+      }
     }
   } catch {
     // fail-open — caller falls back to the generic hint
@@ -116,14 +118,17 @@ export function detectBlockedDomain(raw: string): string | null {
   try {
     const parsed = new URL(raw);
     const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
-    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && BLOCKED_GITHUB_DOMAINS.includes(hostname))
+    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && BLOCKED_GITHUB_DOMAINS.includes(hostname)) {
       return hostname;
+    }
   } catch {
     // Command arguments may contain a URL alongside flags or other text.
   }
   for (const domain of BLOCKED_GITHUB_DOMAINS) {
     const escaped = domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    if (new RegExp(`(?:^|[^a-z0-9.-])${escaped}(?=$|[^a-z0-9.-])`, "i").test(raw)) return domain;
+    if (new RegExp(`(?:^|[^a-z0-9.-])${escaped}(?=$|[^a-z0-9.-])`, "i").test(raw)) {
+      return domain;
+    }
   }
   return null;
 }
@@ -136,7 +141,9 @@ export function isGithubGraphqlEndpoint(endpoint: string): boolean {
 
 function sanitizedBlockedGithubUrl(raw: string): string {
   const domain = detectBlockedDomain(raw);
-  if (!domain) return "https://github.com/";
+  if (!domain) {
+    return "https://github.com/";
+  }
   try {
     const parsed = new URL(raw);
     return `https://${domain}${parsed.pathname || "/"}`;

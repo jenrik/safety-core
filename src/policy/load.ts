@@ -69,7 +69,9 @@ export async function loadPolicySources(
         "trusted code policy sources are permitted only in global configuration",
       );
     }
-    if (seen.has(canonicalPath)) continue;
+    if (seen.has(canonicalPath)) {
+      continue;
+    }
     seen.add(canonicalPath);
     const bytes = readSource(canonicalPath);
     const policy = canonicalPath.endsWith(".policy.mjs")
@@ -146,7 +148,9 @@ function rejectRelativeRuntimeImports(path: string, source: string): void {
       }
     }
   } catch (error) {
-    if (error instanceof PolicyStartupError) throw error;
+    if (error instanceof PolicyStartupError) {
+      throw error;
+    }
     const detail =
       error instanceof Error
         ? `cannot scan policy source imports: ${error.message}`
@@ -169,12 +173,16 @@ function moduleSpecifiers(source: string): readonly string[] {
     }
     if (character === "/" && source[index + 1] === "/") {
       index = source.indexOf("\n", index + 2);
-      if (index === -1) break;
+      if (index === -1) {
+        break;
+      }
       continue;
     }
     if (character === "/" && source[index + 1] === "*") {
       index = source.indexOf("*/", index + 2);
-      if (index === -1) break;
+      if (index === -1) {
+        break;
+      }
       index += 2;
       continue;
     }
@@ -186,7 +194,9 @@ function moduleSpecifiers(source: string): readonly string[] {
     const word = source.slice(index, wordEnd);
     if (word === "import" || word === "export") {
       const specifier = readModuleSpecifier(source, wordEnd, word === "import");
-      if (specifier !== undefined) specifiers.push(specifier.value);
+      if (specifier !== undefined) {
+        specifiers.push(specifier.value);
+      }
       index = specifier?.end ?? wordEnd;
       continue;
     }
@@ -201,11 +211,15 @@ function readModuleSpecifier(
   isImport: boolean,
 ): { readonly value: string; readonly end: number } | undefined {
   index = skipTrivia(source, index);
-  if (isImport && source[index] === ".") return undefined; // import.meta
+  if (isImport && source[index] === ".") {
+    return undefined; // import.meta
+  }
   if (isImport && source[index] === "(") {
     return readQuotedSpecifier(source, skipTrivia(source, index + 1));
   }
-  if (isImport && isQuote(source[index])) return readQuotedSpecifier(source, index);
+  if (isImport && isQuote(source[index])) {
+    return readQuotedSpecifier(source, index);
+  }
 
   while (index < source.length && source[index] !== ";") {
     const afterTrivia = skipTrivia(source, index);
@@ -219,7 +233,9 @@ function readModuleSpecifier(
     }
     if (isIdentifierStart(source[index]!)) {
       const wordEnd = readIdentifierEnd(source, index);
-      if (source.slice(index, wordEnd) === "from") return readQuotedSpecifier(source, skipTrivia(source, wordEnd));
+      if (source.slice(index, wordEnd) === "from") {
+        return readQuotedSpecifier(source, skipTrivia(source, wordEnd));
+      }
       index = wordEnd;
       continue;
     }
@@ -232,15 +248,21 @@ function readQuotedSpecifier(
   source: string,
   index: number,
 ): { readonly value: string; readonly end: number } | undefined {
-  if (!isQuote(source[index])) return undefined;
+  if (!isQuote(source[index])) {
+    return undefined;
+  }
   const quote = source[index]!;
   let value = "";
   for (index++; index < source.length; index++) {
     const character = source[index]!;
-    if (character === quote) return { value, end: index + 1 };
+    if (character === quote) {
+      return { value, end: index + 1 };
+    }
     if (character === "\\") {
       const escaped = source[index + 1];
-      if (escaped === undefined) return undefined;
+      if (escaped === undefined) {
+        return undefined;
+      }
       value += decodeEscape(source, index + 1);
       index +=
         escaped === "u" && source[index + 2] === "{"
@@ -259,7 +281,9 @@ function readQuotedSpecifier(
 
 function decodeEscape(source: string, index: number): string {
   const character = source[index]!;
-  if (character === "x") return decodeCodePoint(source.slice(index + 1, index + 3), 2);
+  if (character === "x") {
+    return decodeCodePoint(source.slice(index + 1, index + 3), 2);
+  }
   if (character === "u") {
     if (source[index + 1] === "{") {
       const end = source.indexOf("}", index + 2);
@@ -275,7 +299,9 @@ function decodeCodePoint(encoded: string, exactLength: number | undefined): stri
     throw new SyntaxError("invalid string escape in module specifier");
   }
   const value = Number.parseInt(encoded, 16);
-  if (value > 0x10ffff) throw new SyntaxError("module specifier escape is outside the Unicode range");
+  if (value > 0x10ffff) {
+    throw new SyntaxError("module specifier escape is outside the Unicode range");
+  }
   return String.fromCodePoint(value);
 }
 
@@ -303,8 +329,11 @@ function skipTrivia(source: string, index: number): number {
 function skipQuoted(source: string, index: number): number {
   const quote = source[index]!;
   for (index++; index < source.length; index++) {
-    if (source[index] === "\\") index++;
-    else if (source[index] === quote) return index + 1;
+    if (source[index] === "\\") {
+      index++;
+    } else if (source[index] === quote) {
+      return index + 1;
+    }
   }
   return source.length;
 }
@@ -315,7 +344,9 @@ function scanTemplate(source: string, index: number, specifiers: string[]): numb
       index++;
       continue;
     }
-    if (source[index] === "`") return index + 1;
+    if (source[index] === "`") {
+      return index + 1;
+    }
     if (source[index] === "$" && source[index + 1] === "{") {
       const expressionStart = index + 2;
       const expressionEnd = findTemplateSubstitutionEnd(source, expressionStart);
@@ -367,7 +398,9 @@ function findTemplateSubstitutionEnd(source: string, index: number): number {
       continue;
     }
     if (source[index] === "}") {
-      if (--depth === 0) return index;
+      if (--depth === 0) {
+        return index;
+      }
       canStartRegularExpression = false;
       index++;
       continue;
@@ -404,7 +437,9 @@ function findTemplateSubstitutionEnd(source: string, index: number): number {
       index++;
       continue;
     }
-    if (source[index] !== "." && !/\s/.test(source[index]!)) canStartRegularExpression = false;
+    if (source[index] !== "." && !/\s/.test(source[index]!)) {
+      canStartRegularExpression = false;
+    }
     index++;
   }
   return source.length;
@@ -434,14 +469,22 @@ function skipRegularExpression(source: string, index: number): number {
       index++;
       continue;
     }
-    if (source[index] === "[") inCharacterClass = true;
-    if (source[index] === "]") inCharacterClass = false;
+    if (source[index] === "[") {
+      inCharacterClass = true;
+    }
+    if (source[index] === "]") {
+      inCharacterClass = false;
+    }
     if (source[index] === "/" && !inCharacterClass) {
       index++;
-      while (isIdentifierPart(source[index]!)) index++;
+      while (isIdentifierPart(source[index]!)) {
+        index++;
+      }
       return index;
     }
-    if (source[index] === "\n" || source[index] === "\r") break;
+    if (source[index] === "\n" || source[index] === "\r") {
+      break;
+    }
   }
   throw new SyntaxError("unterminated regular expression in template substitution");
 }
@@ -452,7 +495,9 @@ function skipTemplateLiteral(source: string, index: number): number {
       index++;
       continue;
     }
-    if (source[index] === "`") return index + 1;
+    if (source[index] === "`") {
+      return index + 1;
+    }
     if (source[index] === "$" && source[index + 1] === "{") {
       index = findTemplateSubstitutionEnd(source, index + 2);
     }
@@ -469,7 +514,9 @@ function isIdentifierPart(character: string | undefined): boolean {
 }
 
 function readIdentifierEnd(source: string, index: number): number {
-  while (isIdentifierPart(source[index])) index++;
+  while (isIdentifierPart(source[index])) {
+    index++;
+  }
   return index;
 }
 
@@ -498,7 +545,9 @@ function loadDefinition(path: string, module: unknown): ValidatedBashPolicy {
     throw new PolicyStartupError(path, "code policy definition must be frozen");
   }
   requireExactDefinitionSchema(path, definition);
-  if (definition.apiVersion !== 1) throw new PolicyStartupError(path, "code policy apiVersion must be 1");
+  if (definition.apiVersion !== 1) {
+    throw new PolicyStartupError(path, "code policy apiVersion must be 1");
+  }
   if (definition.layer !== "guard" && definition.layer !== "permission") {
     throw new PolicyStartupError(path, "code policy layer must be guard or permission");
   }
@@ -545,7 +594,9 @@ function evaluateDefinition(path: string, definition: CodePolicyDefinition, even
     }
     return decision;
   } catch (error) {
-    if (error instanceof PolicyStartupError) throw error;
+    if (error instanceof PolicyStartupError) {
+      throw error;
+    }
     const detail = error instanceof Error ? `policy evaluation failed: ${error.message}` : "policy evaluation failed";
     throw new PolicyStartupError(path, detail, error);
   }
@@ -583,7 +634,9 @@ function requireExactDefinitionSchema(path: string, definition: Record<string, u
 
 function freezeSelectors(path: string, selectors: readonly BashPolicySelector[]): readonly BashPolicySelector[] {
   try {
-    for (const selector of selectors) deepFreeze(selector);
+    for (const selector of selectors) {
+      deepFreeze(selector);
+    }
     return Object.freeze([...selectors]);
   } catch (error) {
     const detail =
@@ -594,7 +647,9 @@ function freezeSelectors(path: string, selectors: readonly BashPolicySelector[])
 
 function deepFreeze(value: unknown, seen: WeakSet<object> = new WeakSet()): void {
   if (value === null || typeof value !== "object") {
-    if (typeof value === "function") throw new TypeError("selector data must not contain functions");
+    if (typeof value === "function") {
+      throw new TypeError("selector data must not contain functions");
+    }
     return;
   }
   if (
@@ -604,12 +659,17 @@ function deepFreeze(value: unknown, seen: WeakSet<object> = new WeakSet()): void
   ) {
     throw new TypeError("selector data must contain only primitives, arrays, and plain objects");
   }
-  if (seen.has(value)) return;
+  if (seen.has(value)) {
+    return;
+  }
   seen.add(value);
   for (const key of Reflect.ownKeys(value)) {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (descriptor !== undefined && "value" in descriptor) deepFreeze(descriptor.value, seen);
-    else if (descriptor !== undefined) throw new TypeError("selector data cannot contain accessor properties");
+    if (descriptor !== undefined && "value" in descriptor) {
+      deepFreeze(descriptor.value, seen);
+    } else if (descriptor !== undefined) {
+      throw new TypeError("selector data cannot contain accessor properties");
+    }
   }
   Object.freeze(value);
 }

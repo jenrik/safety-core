@@ -18,8 +18,9 @@ policyTest.test("allows only the exact bare man route", profile, ({ evaluate }) 
     "tea man -o",
     "tea man --output page.1",
     "tea --output json man",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.property(

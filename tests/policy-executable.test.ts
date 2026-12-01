@@ -237,7 +237,9 @@ describe("executable identity resolution", () => {
     });
 
     const links: Record<string, ExecutableFilesystemLookup> = { "/links": directory, "/links/tool": link("/links/0") };
-    for (let index = 0; index <= 40; index++) links[`/links/${index}`] = link(String(index + 1));
+    for (let index = 0; index <= 40; index++) {
+      links[`/links/${index}`] = link(String(index + 1));
+    }
     const depth = resolveExecutableIdentity("tool", { PATH: known("/links:/second") }, "/work", fakeFilesystem(links));
     expect(depth).toMatchObject({
       qualification: "incomplete",
@@ -381,7 +383,9 @@ describe("executable identity resolution", () => {
 
   test("retains symlink-depth and offline-resolution outcomes without host lookup", () => {
     const links: Record<string, ExecutableFilesystemLookup> = {};
-    for (let index = 0; index <= 40; index++) links[`/links/${index}`] = link(String(index + 1));
+    for (let index = 0; index <= 40; index++) {
+      links[`/links/${index}`] = link(String(index + 1));
+    }
     links["/links"] = directory;
     expect(resolveExecutableIdentity("/links/0", {}, "/work", fakeFilesystem(links))).toMatchObject({
       qualification: "incomplete",
@@ -428,6 +432,8 @@ function link(target: string): ExecutableFilesystemLookup {
 
 function onlyInvocation(result: ReturnType<typeof analyzeBashWithPolicies>) {
   const event = result.events.find((value) => value.kind === "invocation");
-  if (!event || event.kind !== "invocation") throw new Error("Expected invocation");
+  if (!event || event.kind !== "invocation") {
+    throw new Error("Expected invocation");
+  }
   return event;
 }

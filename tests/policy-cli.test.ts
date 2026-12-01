@@ -31,7 +31,9 @@ function fixture(): string {
 }
 
 afterEach(() => {
-  while (fixtures.length) rmSync(fixtures.pop()!, { force: true, recursive: true });
+  while (fixtures.length) {
+    rmSync(fixtures.pop()!, { force: true, recursive: true });
+  }
 });
 
 function cli(

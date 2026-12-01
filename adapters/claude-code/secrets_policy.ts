@@ -35,7 +35,9 @@ function handlePreToolUseRead(event: ReturnType<typeof parseHookEvent>): void {
 
 run(() => {
   const event = parseHookEvent(readStdin());
-  if (!event) return;
+  if (!event) {
+    return;
+  }
 
   switch (event.hook_event_name) {
     case "SessionStart":
@@ -43,7 +45,9 @@ run(() => {
       handleSessionStart();
       return;
     case "PreToolUse":
-      if (event.tool_name === "Read") handlePreToolUseRead(event);
+      if (event.tool_name === "Read") {
+        handlePreToolUseRead(event);
+      }
       return;
   }
 });

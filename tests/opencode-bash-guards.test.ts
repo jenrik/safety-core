@@ -136,8 +136,11 @@ test("OpenCode source-load failure aborts startup", async () => {
     process.env.SAFETY_CORE_CONFIG_HOME = home;
     await expect(createOpenCodePlugin()).rejects.toThrow("config.json");
   } finally {
-    if (previous === undefined) delete process.env.SAFETY_CORE_CONFIG_HOME;
-    else process.env.SAFETY_CORE_CONFIG_HOME = previous;
+    if (previous === undefined) {
+      delete process.env.SAFETY_CORE_CONFIG_HOME;
+    } else {
+      process.env.SAFETY_CORE_CONFIG_HOME = previous;
+    }
   }
 });
 
@@ -177,8 +180,11 @@ test("property: OpenCode supplies every exact inherited canary to a real DSL per
     await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "printf canary", ...identity }, output);
     expect(output.status).toBe("ask");
   } finally {
-    if (previous === undefined) delete process.env.CANARY_INHERITED;
-    else process.env.CANARY_INHERITED = previous;
+    if (previous === undefined) {
+      delete process.env.CANARY_INHERITED;
+    } else {
+      process.env.CANARY_INHERITED = previous;
+    }
   }
 });
 
@@ -219,8 +225,11 @@ test("OpenCode startup loads an all-mode project DSL policy from its plugin dire
     process.env.SAFETY_CORE_CONFIG_HOME = home;
     await expect(createOpenCodePlugin({}, undefined, project)).resolves.toBeDefined();
   } finally {
-    if (previous === undefined) delete process.env.SAFETY_CORE_CONFIG_HOME;
-    else process.env.SAFETY_CORE_CONFIG_HOME = previous;
+    if (previous === undefined) {
+      delete process.env.SAFETY_CORE_CONFIG_HOME;
+    } else {
+      process.env.SAFETY_CORE_CONFIG_HOME = previous;
+    }
   }
 });
 

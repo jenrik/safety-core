@@ -87,7 +87,9 @@ describe("complete abstract Bash shell state", () => {
   test("property: a dynamic function unset preserves every candidate as optional", () => {
     let state = initialShellState(fromInitialEnvironment());
     const names = Array.from({ length: 64 }, (_, index) => `f_${index}`);
-    for (const name of names) state = defineShellFunction(state, bashFunction(name));
+    for (const name of names) {
+      state = defineShellFunction(state, bashFunction(name));
+    }
 
     const invalidated = invalidateShellFunctions(state);
     for (const name of names) {
@@ -165,7 +167,9 @@ function bashFunction(name: string, start = 0): BashFunction {
 }
 
 function permutations<T>(values: readonly T[]): T[][] {
-  if (values.length <= 1) return [[...values]];
+  if (values.length <= 1) {
+    return [[...values]];
+  }
   return values.flatMap((value, index) =>
     permutations([...values.slice(0, index), ...values.slice(index + 1)]).map((rest) => [value, ...rest]),
   );

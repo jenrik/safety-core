@@ -180,7 +180,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
     }
   };
   const updateRootPromptContext = (ctx: ExtensionContext) => {
-    if (rootPromptServer !== undefined) rootPromptContext = ctx;
+    if (rootPromptServer !== undefined) {
+      rootPromptContext = ctx;
+    }
   };
   const ensureRootPromptServer = async (ctx: ExtensionContext) => {
     if (process.env[SAFETY_CORE_PROMPT_SOCKET] !== undefined) {
@@ -191,7 +193,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
     rootPromptServer ??= await createPermissionPromptServer(async ({ title, message }) => {
       // Nested harnesses only forward policy defers. Apply the same session
       // setting as Pi's direct Bash path before falling back to the root UI.
-      if (rootPromptAutoApprove) return true;
+      if (rootPromptAutoApprove) {
+        return true;
+      }
       const root = rootPromptContext;
       return root?.hasUI
         ? showPiPermissionPrompt(root, {
@@ -215,7 +219,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       message: permissionPromptMessage(source, settings.showFullCommand, reason),
     };
     const forwarded = await forwardPermissionPrompt(request, ctx.signal === undefined ? {} : { signal: ctx.signal });
-    if (forwarded !== undefined) return forwarded;
+    if (forwarded !== undefined) {
+      return forwarded;
+    }
     return ctx.hasUI
       ? showPiPermissionPrompt(ctx, {
           title: request.title,
@@ -239,7 +245,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
 
   pi.on("session_tree", async (_event, ctx) => {
     updateRootPromptContext(ctx);
-    if (poisoned) return;
+    if (poisoned) {
+      return;
+    }
     try {
       await restoreSettings(ctx);
     } catch (error) {
@@ -270,7 +278,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       await ctx.ui.custom((tui, theme, _keybindings, done) => {
         const judgeChoices = availableJudgeModels(modelRegistry).map(modelKey);
         const currentJudge = settings.judgeModel ?? ACTIVE_MODEL;
-        if (!judgeChoices.includes(currentJudge)) judgeChoices.unshift(currentJudge);
+        if (!judgeChoices.includes(currentJudge)) {
+          judgeChoices.unshift(currentJudge);
+        }
         const items: SettingItem[] = [
           {
             id: "auto-approve",
@@ -334,7 +344,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
               settings = { ...settings, showFullCommand };
               await persistShowFullCommand(ctx, showFullCommand);
             }
-            if (id === "judge") settings = { ...settings, judgeModel: value === ACTIVE_MODEL ? undefined : value };
+            if (id === "judge") {
+              settings = { ...settings, judgeModel: value === ACTIVE_MODEL ? undefined : value };
+            }
             persistSettings();
             await refreshJudge();
           },
@@ -358,16 +370,24 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   pi.on("tool_call", async (event, ctx) => {
     if (event.toolName === "read") {
       const path = (event.input as { path?: string })?.path;
-      if (path && isSecretPath(path)) return { block: true, reason: SECRET_BLOCK_MESSAGE };
+      if (path && isSecretPath(path)) {
+        return { block: true, reason: SECRET_BLOCK_MESSAGE };
+      }
     }
     if (event.toolName === "webfetch" || event.toolName === "web_fetch") {
       const reason = checkWebfetchUrl((event.input as { url?: string })?.url ?? "");
-      if (reason) return { block: true, reason };
+      if (reason) {
+        return { block: true, reason };
+      }
     }
-    if (event.toolName !== "bash") return;
+    if (event.toolName !== "bash") {
+      return;
+    }
     updateRootPromptContext(ctx);
     const source = (event.input as { command?: string })?.command ?? "";
-    if (poisoned) return { block: true, reason: poisoned };
+    if (poisoned) {
+      return { block: true, reason: poisoned };
+    }
     let result: BashPolicyEvaluation;
     try {
       await parserReady;
@@ -385,18 +405,24 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
     if (result.decision === "defer" && !settings.autoApprove) {
       const reason = policyDeferReason(result);
       const approved = await confirmPermission(ctx, source, reason);
-      if (!approved) return { block: true, reason: "Command requires policy approval" };
+      if (!approved) {
+        return { block: true, reason: "Command requires policy approval" };
+      }
     }
     // As in the other adapters, deterministic policy denial is considered first.
     if (shouldInvokeJudge(source)) {
       const verdict = await invokeJudge(source, ctx.signal);
-      if (verdict && !verdict.safe) return { block: true, reason: verdict.reasoning };
+      if (verdict && !verdict.safe) {
+        return { block: true, reason: verdict.reasoning };
+      }
     }
     setJudgeVerdict(event.toolCallId, { safe: true, reasoning: "Safety policy passed" });
   });
 
   pi.on("tool_result", (event) => {
-    if (event.toolName === "bash") clearJudgeVerdict(event.toolCallId);
+    if (event.toolName === "bash") {
+      clearJudgeVerdict(event.toolCallId);
+    }
   });
 
   pi.on("session_shutdown", () => {
@@ -415,7 +441,9 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       const container = new Container();
       const verdict = getJudgeVerdict(context.toolCallId);
       clearJudgeVerdict(context.toolCallId);
-      if (verdict && !verdict.safe) container.addChild(new Text(theme.italic(verdict.reasoning), 0, 0));
+      if (verdict && !verdict.safe) {
+        container.addChild(new Text(theme.italic(verdict.reasoning), 0, 0));
+      }
       container.addChild(new Text(theme.fg("toolTitle", theme.bold(`$ ${args.command || "..."}`)), 0, 0));
       return container;
     },
@@ -481,9 +509,13 @@ async function showPiPermissionPrompt(ctx: ExtensionContext, prompt: PiPermissio
         ...(command === undefined ? [] : message.render(width)),
         "",
       ];
-      if (state.canScrollUp) lines.push(centeredPromptIndicator("⬆️ more ⬆️", width, theme));
+      if (state.canScrollUp) {
+        lines.push(centeredPromptIndicator("⬆️ more ⬆️", width, theme));
+      }
       lines.push(...visible);
-      if (state.canScrollDown) lines.push(centeredPromptIndicator("⬇️ more ⬇️", width, theme));
+      if (state.canScrollDown) {
+        lines.push(centeredPromptIndicator("⬇️ more ⬇️", width, theme));
+      }
       lines.push(
         ...new Text(theme.fg("dim", "Up/Down or PgUp/PgDn scroll · Enter/y allow · Esc/n deny"), 0, 0).render(width),
       );
@@ -499,7 +531,9 @@ async function showPiPermissionPrompt(ctx: ExtensionContext, prompt: PiPermissio
     const scroll = (action: PermissionPromptScrollAction) => {
       const current = permissionPromptScrollState(detailsHeight, scrollTop);
       const next = nextPermissionPromptScrollTop(current, action);
-      if (next === scrollTop) return;
+      if (next === scrollTop) {
+        return;
+      }
       scrollTop = next;
       tui.requestRender();
     };
@@ -512,14 +546,30 @@ async function showPiPermissionPrompt(ctx: ExtensionContext, prompt: PiPermissio
         fallback?.invalidate();
       },
       handleInput: (data: string) => {
-        if (matchesPermissionPromptKey(data, "up", keybindings)) return scroll("up");
-        if (matchesPermissionPromptKey(data, "down", keybindings)) return scroll("down");
-        if (matchesPermissionPromptKey(data, "page-up", keybindings)) return scroll("page-up");
-        if (matchesPermissionPromptKey(data, "page-down", keybindings)) return scroll("page-down");
-        if (matchesPermissionPromptKey(data, "start", keybindings)) return scroll("start");
-        if (matchesPermissionPromptKey(data, "end", keybindings)) return scroll("end");
-        if (matchesPermissionPromptKey(data, "allow", keybindings)) return done(true);
-        if (matchesPermissionPromptKey(data, "deny", keybindings)) return done(false);
+        if (matchesPermissionPromptKey(data, "up", keybindings)) {
+          return scroll("up");
+        }
+        if (matchesPermissionPromptKey(data, "down", keybindings)) {
+          return scroll("down");
+        }
+        if (matchesPermissionPromptKey(data, "page-up", keybindings)) {
+          return scroll("page-up");
+        }
+        if (matchesPermissionPromptKey(data, "page-down", keybindings)) {
+          return scroll("page-down");
+        }
+        if (matchesPermissionPromptKey(data, "start", keybindings)) {
+          return scroll("start");
+        }
+        if (matchesPermissionPromptKey(data, "end", keybindings)) {
+          return scroll("end");
+        }
+        if (matchesPermissionPromptKey(data, "allow", keybindings)) {
+          return done(true);
+        }
+        if (matchesPermissionPromptKey(data, "deny", keybindings)) {
+          return done(false);
+        }
       },
     };
   });
@@ -554,7 +604,9 @@ function matchesPermissionPromptKey(
                 : key === "allow"
                   ? "tui.select.confirm"
                   : "tui.select.cancel";
-  if (keybindings?.matches(data, binding)) return true;
+  if (keybindings?.matches(data, binding)) {
+    return true;
+  }
   switch (key) {
     case "up":
       return data === "\u001b[A" || data === "\u001bOA";
@@ -587,7 +639,9 @@ export function resolvePiSessionSettings(entries: readonly unknown[], configured
     judgeModel: configured.judgeModel,
   };
   for (const entry of entries) {
-    if (!isPiSettingsEntry(entry)) continue;
+    if (!isPiSettingsEntry(entry)) {
+      continue;
+    }
     settings = {
       autoApprove: entry.data.autoApprove,
       showFullCommand: entry.data.showFullCommand ?? configured.showFullCommand,
@@ -613,27 +667,40 @@ function policyReason(result: BashPolicyEvaluation, fallback: string): string {
 function policyDeferReason(result: BashPolicyEvaluation): string | undefined {
   const reasons = new Set<string>();
   for (const trace of result.traces) {
-    if (trace.decision.kind !== "defer" || trace.decision.reason === undefined) continue;
+    if (trace.decision.kind !== "defer" || trace.decision.reason === undefined) {
+      continue;
+    }
     const rendered = trace.decision.reason
       .map((part) => (part.kind === "literal" ? part.value : String(part.value)))
       .join("");
-    if (rendered.length > 0) reasons.add(rendered);
+    if (rendered.length > 0) {
+      reasons.add(rendered);
+    }
   }
-  if (reasons.size > 0) return [...reasons].join("; ");
+  if (reasons.size > 0) {
+    return [...reasons].join("; ");
+  }
 
   const gap = result.events.find((event) => event.kind === "execution-gap");
-  if (gap !== undefined && gap.kind === "execution-gap") return `unmodelled shell construct: ${gap.reason}`;
+  if (gap !== undefined && gap.kind === "execution-gap") {
+    return `unmodelled shell construct: ${gap.reason}`;
+  }
 
   const uncovered = new Set<string>();
   for (const event of result.events) {
-    if (event.kind !== "invocation") continue;
+    if (event.kind !== "invocation") {
+      continue;
+    }
     const covered = result.traces.some(
       (trace) => trace.event === event && trace.layer === "permission" && trace.decision.kind === "allow",
     );
-    if (!covered && event.executable !== null && event.executable.kind === "known")
+    if (!covered && event.executable !== null && event.executable.kind === "known") {
       uncovered.add(event.executable.value);
+    }
   }
-  if (uncovered.size > 0) return `no permission policy covers: ${[...uncovered].join(", ")}`;
+  if (uncovered.size > 0) {
+    return `no permission policy covers: ${[...uncovered].join(", ")}`;
+  }
   return undefined;
 }
 
@@ -646,15 +713,18 @@ function isPiSettingsEntry(entry: unknown): entry is {
   readonly customType: typeof PI_SETTINGS_ENTRY;
   readonly data: PiSessionSettingsEntry;
 } {
-  if (typeof entry !== "object" || entry === null) return false;
+  if (typeof entry !== "object" || entry === null) {
+    return false;
+  }
   const record = entry as Record<string, unknown>;
   if (
     record.type !== "custom" ||
     record.customType !== PI_SETTINGS_ENTRY ||
     typeof record.data !== "object" ||
     record.data === null
-  )
+  ) {
     return false;
+  }
   const data = record.data as Record<string, unknown>;
   return (
     typeof data.autoApprove === "boolean" &&
@@ -674,9 +744,13 @@ async function buildJudgeProvider(
   registry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined,
 ): Promise<JudgeProvider | null> {
   const runtime = (registry as { runtime?: ModelRuntimeAccess } | undefined)?.runtime;
-  if (!runtime || !registry) return null;
+  if (!runtime || !registry) {
+    return null;
+  }
   const model = resolveJudgeModel(configured, availableJudgeModels(registry), active);
-  if (!model) return null;
+  if (!model) {
+    return null;
+  }
   return async (command, signal) => {
     try {
       const response = await runtime.completeSimple(
@@ -687,7 +761,9 @@ async function buildJudgeProvider(
         },
         { maxTokens: 256, temperature: 0, ...(signal === undefined ? {} : { signal }), maxRetries: 0 },
       );
-      if (response.stopReason === "error") throw new Error(response.errorMessage ?? "Judge request failed");
+      if (response.stopReason === "error") {
+        throw new Error(response.errorMessage ?? "Judge request failed");
+      }
       return parseJudgeResponse(
         response.content
           .filter((block): block is { type: "text"; text: string } => block.type === "text")
@@ -695,7 +771,9 @@ async function buildJudgeProvider(
           .join(""),
       );
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
       return { safe: true, reasoning: "Judge error; allowing by default", fromLLM: true };
     }
   };
@@ -704,7 +782,9 @@ async function buildJudgeProvider(
 function availableJudgeModels(
   registry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined,
 ): Model<any>[] {
-  if (!registry) return [];
+  if (!registry) {
+    return [];
+  }
   const models = registry.getAvailable();
   return (models.length > 0 ? models : registry.getAll())
     .slice()
@@ -716,7 +796,9 @@ function resolveJudgeModel(
   models: Model<any>[],
   active: Model<any> | undefined,
 ): Model<any> | undefined {
-  if (!configured) return active;
+  if (!configured) {
+    return active;
+  }
   return (
     models.find((model) => modelKey(model) === configured) ??
     models.find((model) => model.provider === active?.provider && model.id === configured) ??

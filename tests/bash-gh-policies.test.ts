@@ -160,7 +160,7 @@ describe("walker-backed gh policy compatibility", () => {
     for (const [source, profile, environment] of [
       ["docker image ls", dockerProfile, { DOCKER_CONFIG: "/tmp/docker-config" }],
       ["kubectl get pods", kubectlProfile, { KUBECONFIG: "/tmp/kubeconfig" }],
-    ] as const)
+    ] as const) {
       expect(
         evaluateConfiguredBash({
           source,
@@ -169,6 +169,7 @@ describe("walker-backed gh policy compatibility", () => {
         }).permission.kind,
         source,
       ).toBe("allow");
+    }
     for (const [source, profile, environment] of [
       ["export DOCKER_CONFIG=/tmp/docker-config; docker image ls", dockerProfile, {}],
       ["export KUBECONFIG=/tmp/kubeconfig; kubectl get pods", kubectlProfile, {}],
@@ -312,7 +313,11 @@ describe("walker-backed gh policy compatibility", () => {
       `gh api -X ${method} user`,
       `gh api user --method=${method}`,
     ];
-    for (const method of methods) for (const source of forms(method)) expect(ghApi(source), source).toBe("deny");
+    for (const method of methods) {
+      for (const source of forms(method)) {
+        expect(ghApi(source), source).toBe("deny");
+      }
+    }
   });
 
   test("property: GraphQL endpoints are denied for every read method and option ordering", () => {
@@ -331,8 +336,9 @@ describe("walker-backed gh policy compatibility", () => {
           `gh api -X${method} ${endpoint}`,
           `gh -X${method} api ${endpoint}`,
           `gh --method=${method} api ${endpoint}`,
-        ])
+        ]) {
           expect(ghApi(source), source).toBe("deny");
+        }
       }
     }
     expect(
@@ -352,8 +358,9 @@ describe("walker-backed gh policy compatibility", () => {
       "gh api 'graphql#section' -X GET",
       "gh api '/graphql#section' -X HEAD",
       "gh api 'https://api.github.com/graphql#section' -X GET",
-    ])
+    ]) {
       expect(ghApi(source), source).toBe("deny");
+    }
   });
 
   test("property: PR flag placement and short clusters preserve repository ownership", () => {
@@ -412,8 +419,9 @@ describe("walker-backed gh policy compatibility", () => {
       "./gh api user",
       "gh api user > response.json",
       "UNRELATED=value gh api user",
-    ])
+    ]) {
       expect(ghApi(command), command).toBe("defer");
+    }
   });
 
   test("property: unsafe gh api options defer at every argument boundary", () => {
@@ -463,8 +471,9 @@ describe("walker-backed gh policy compatibility", () => {
       "timeout -vk1s 30s gh api user -X POST",
       "gh api -iXPOST user",
       "gh api -iX POST user",
-    ])
+    ]) {
       expect(ghApi(command), command).toBe("deny");
+    }
   });
 
   test("denies mutating gh commands through the best-effort zsh alias", () => {
@@ -472,8 +481,9 @@ describe("walker-backed gh policy compatibility", () => {
       "zsh -dfc 'gh api user -X POST'",
       "zsh --no-global-rcs -c 'gh api user -X POST'",
       "zsh +-no-RCS -c 'gh api user -X POST'",
-    ])
+    ]) {
       expect(ghApi(command), command).toBe("deny");
+    }
   });
 
   test("blocks fish command source before profile evaluation", () => {
@@ -483,11 +493,12 @@ describe("walker-backed gh policy compatibility", () => {
       "fish --init-cmd true -c 'gh api user -X POST'",
       "fish --private -c 'gh api user -X POST'",
       "fish --interactive -c 'gh api user -X POST'",
-    ])
+    ]) {
       expect(configured(command, snapshot({ ghApiReadOnly: true })).guards, command).toMatchObject({
         kind: "block",
         policy: { name: "unsupported-shell-source", decision: "deny" },
       });
+    }
   });
 
   test("uses the last repeated method value, matching gh scalar flag parsing", () => {
@@ -673,11 +684,12 @@ describe("walker-backed gh policy compatibility", () => {
       "bash --noprofile --rcfile credentials.json -ic true",
       "bash --init-file credentials.json -ic true",
       "BASH_ENV=credentials.json bash -c true",
-    ])
+    ]) {
       expect(evaluateBashGuards({ source }), source).toMatchObject({
         kind: "block",
         policy: { name: "secret-read", decision: "deny" },
       });
+    }
 
     for (const [source, environment] of [
       ["bash --rcfile setup.sh -ic true", policyInitialEnvironment({})],
@@ -701,11 +713,12 @@ describe("walker-backed gh policy compatibility", () => {
         `bash --rcfile=${path} -ic true`,
         `bash --init-file ${path} -ic true`,
         `BASH_ENV=${path} bash -c true`,
-      ])
+      ]) {
         expect(evaluateBashGuards({ source }), source).toMatchObject({
           kind: "block",
           policy: { name: "secret-read", decision: "deny" },
         });
+      }
     }
     for (let index = 0; index < 64; index++) {
       const path = `startup-${index}.sh`;

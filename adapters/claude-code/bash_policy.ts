@@ -23,7 +23,9 @@ run(async () => {
     await establishClaudeSessionRuntime(event.session_id, event.cwd ?? process.cwd());
     return;
   }
-  if (!event || !isBashPreToolUse(event)) return;
+  if (!event || !isBashPreToolUse(event)) {
+    return;
+  }
 
   await initBundledBashParser(import.meta.url);
   const cwd = event.cwd ?? process.cwd();
@@ -35,15 +37,23 @@ run(async () => {
     poisonClaudeSession(event.session_id, cwd, error);
     throw error;
   }
-  if (decision?.kind === "allow") emitAllow(decision.reason);
-  if (decision?.kind === "deny") emitDeny(decision.reason);
+  if (decision?.kind === "allow") {
+    emitAllow(decision.reason);
+  }
+  if (decision?.kind === "deny") {
+    emitDeny(decision.reason);
+  }
   if (decision === undefined) {
     const approved = await forwardPermissionPrompt({
       title: "Safety permission required",
       message: `Nested Claude Code requires approval to execute:\n\n${event.tool_input!.command as string}\n\nAllow it once?`,
     });
-    if (approved === true) emitAllow("Approved by the parent safety permission prompt");
-    if (approved === false) emitDeny("Rejected by the parent safety permission prompt");
+    if (approved === true) {
+      emitAllow("Approved by the parent safety permission prompt");
+    }
+    if (approved === false) {
+      emitDeny("Rejected by the parent safety permission prompt");
+    }
   }
 });
 
@@ -55,14 +65,22 @@ export async function establishClaudeSessionRuntime(
 ): Promise<LoadedPolicyRuntime> {
   const manifestPath = claudeManifestPath(sessionID, cwd, env);
   const poisonPath = claudePoisonPath(manifestPath);
-  if (existsSync(poisonPath)) throw new Error(readFileSync(poisonPath, "utf8"));
-  if (existsSync(manifestPath)) return reloadClaudeSessionRuntime(manifestPath, sessionID, cwd, env);
+  if (existsSync(poisonPath)) {
+    throw new Error(readFileSync(poisonPath, "utf8"));
+  }
+  if (existsSync(manifestPath)) {
+    return reloadClaudeSessionRuntime(manifestPath, sessionID, cwd, env);
+  }
 
   const lock = await acquireManifestLock(manifestPath);
   if (lock) {
     try {
-      if (existsSync(poisonPath)) throw new Error(readFileSync(poisonPath, "utf8"));
-      if (existsSync(manifestPath)) return reloadClaudeSessionRuntime(manifestPath, sessionID, cwd, env);
+      if (existsSync(poisonPath)) {
+        throw new Error(readFileSync(poisonPath, "utf8"));
+      }
+      if (existsSync(manifestPath)) {
+        return reloadClaudeSessionRuntime(manifestPath, sessionID, cwd, env);
+      }
       const runtime = await loadPolicyRuntime(cwd, env);
       const manifest = createPolicySessionManifest(sessionIdentity(sessionID, cwd), runtime, cwd);
       const temporary = `${manifestPath}.${process.pid}.tmp`;
@@ -89,7 +107,9 @@ export async function loadClaudeSessionRuntime(
     );
   }
   const poisonPath = claudePoisonPath(manifestPath);
-  if (existsSync(poisonPath)) throw new Error(readFileSync(poisonPath, "utf8"));
+  if (existsSync(poisonPath)) {
+    throw new Error(readFileSync(poisonPath, "utf8"));
+  }
   return reloadClaudeSessionRuntime(manifestPath, sessionID, cwd, env);
 }
 
@@ -107,7 +127,9 @@ export function poisonClaudeSession(
   try {
     writeFileSync(path, reason, { flag: "wx" });
   } catch (writeError) {
-    if ((writeError as NodeJS.ErrnoException).code !== "EEXIST") throw writeError;
+    if ((writeError as NodeJS.ErrnoException).code !== "EEXIST") {
+      throw writeError;
+    }
   }
 }
 
@@ -135,8 +157,12 @@ async function acquireManifestLock(manifestPath: string): Promise<string | undef
       mkdirSync(lock);
       return lock;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      if (existsSync(manifestPath)) return undefined;
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
+      if (existsSync(manifestPath)) {
+        return undefined;
+      }
       await new Promise<void>((resolve) => setTimeout(resolve, 10));
     }
   }
@@ -158,14 +184,18 @@ function claudeManifestPath(
 }
 
 function requireHome(env: Readonly<Record<string, string | undefined>>): string {
-  if (!env.HOME) throw new Error("HOME is required when no safety-core state home is configured");
+  if (!env.HOME) {
+    throw new Error("HOME is required when no safety-core state home is configured");
+  }
   return env.HOME;
 }
 
 function readManifest(path: string, expectedSessionID: string): PolicySessionManifest {
   try {
     const manifest = parsePolicySessionManifest(JSON.parse(readFileSync(path, "utf8")));
-    if (manifest.sessionID !== expectedSessionID) throw new Error("session ID does not match manifest key");
+    if (manifest.sessionID !== expectedSessionID) {
+      throw new Error("session ID does not match manifest key");
+    }
     return manifest;
   } catch (error) {
     throw new Error(

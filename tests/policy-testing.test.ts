@@ -67,7 +67,9 @@ function writePolicy(path: string, executable: string): void {
 }
 
 afterEach(() => {
-  while (fixtures.length > 0) rmSync(fixtures.pop()!, { force: true, recursive: true });
+  while (fixtures.length > 0) {
+    rmSync(fixtures.pop()!, { force: true, recursive: true });
+  }
 });
 
 describe("policy test runner", () => {

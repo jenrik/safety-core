@@ -103,7 +103,9 @@ export function fromInitialEnvironment(
   missingBindings: Environment["missingBindings"] = "unknown",
 ): Environment {
   const bindings = new Map<string, Binding>();
-  for (const [name, value] of Object.entries(initial)) bindings.set(name, normalizeBinding(value));
+  for (const [name, value] of Object.entries(initial)) {
+    bindings.set(name, normalizeBinding(value));
+  }
   return createEnvironment(
     createFrame(undefined, undefined, bindings),
     undefined,
@@ -149,7 +151,9 @@ export function fromFilteredInitialEnvironment(
     ]),
   ) as Record<string, Binding>;
   for (const name of unsetNames) {
-    if (!(name in bindings)) bindings[name] = createBinding(unset(), false, false, "inherited");
+    if (!(name in bindings)) {
+      bindings[name] = createBinding(unset(), false, false, "inherited");
+    }
   }
   return fromInitialEnvironment(bindings, budgets, "unknown");
 }
@@ -161,9 +165,13 @@ export function lookupBinding(environment: Environment, name: string): Binding {
 /** Distinguishes an explicit `unset` from a name missing in an unavailable environment. */
 export function hasBinding(environment: Environment, name: string): boolean {
   const target = environment.overlay ?? environment.frame;
-  if (lookupInFrame(target, name) !== undefined) return true;
+  if (lookupInFrame(target, name) !== undefined) {
+    return true;
+  }
   for (let current: Frame | undefined = target; current; current = stateFor(current).parent) {
-    if (stateFor(current).positionalParametersLocal && isPositivePositionalParameter(name)) return true;
+    if (stateFor(current).positionalParametersLocal && isPositivePositionalParameter(name)) {
+      return true;
+    }
   }
   return false;
 }
@@ -175,11 +183,15 @@ export function hasBinding(environment: Environment, name: string): boolean {
 export function modeledBindings(environment: Environment): ModeledBindings {
   const names = new Set<string>();
   const collect = (frame: Frame | undefined): void => {
-    if (!frame) return;
+    if (!frame) {
+      return;
+    }
     const state = stateFor(frame);
     collect(state.parent);
     const own = collectOwnBindings(frame);
-    for (const name of own.keys()) names.add(name);
+    for (const name of own.keys()) {
+      names.add(name);
+    }
   };
   collect(environment.overlay ?? environment.frame);
   const bindings = [...names].map((name) => [name, lookupBinding(environment, name)] as const);
@@ -301,13 +313,19 @@ export function pushSubshellFrame(environment: Environment): Environment {
 export function returnFromFunctionFrame(environment: Environment): Environment {
   const frame = environment.overlay ?? environment.frame;
   const state = stateFor(frame);
-  if (state.kind !== "function") return environment;
-  if (!state.parent) throw new Error("Function frame has no caller frame");
+  if (state.kind !== "function") {
+    return environment;
+  }
+  if (!state.parent) {
+    throw new Error("Function frame has no caller frame");
+  }
   return createEnvironment(state.parent, undefined, environment.budgets, environment.missingBindings);
 }
 
 export function beginCommandOverlay(environment: Environment): Environment {
-  if (environment.overlay) return environment;
+  if (environment.overlay) {
+    return environment;
+  }
   return createEnvironment(
     environment.frame,
     createFrame(environment.frame, undefined, new Map(), undefined, new ImmutableSet(), undefined, "overlay"),
@@ -331,10 +349,16 @@ export function recordWrite(checkpoint: BranchCheckpoint, name: string): BranchC
 }
 
 export function mergeCheckpoint(checkpoint: BranchCheckpoint, branches: readonly EnvironmentPatch[]): Environment {
-  if (branches.length === 0) return checkpoint.base;
+  if (branches.length === 0) {
+    return checkpoint.base;
+  }
 
   const names = new Set<string>();
-  for (const branch of branches) for (const name of branch.writes) names.add(name);
+  for (const branch of branches) {
+    for (const name of branch.writes) {
+      names.add(name);
+    }
+  }
 
   const hasNewTaint = branches.some((branch) => hasTaintSince(branch.environment, checkpoint.base));
   let merged = hasNewTaint ? taintFrame(checkpoint.base) : checkpoint.base;
@@ -440,21 +464,29 @@ function replaceActiveFrame(environment: Environment, frame: Frame): Environment
 
 function findNearestBindingScope(frame: Frame, name: string): Frame | undefined {
   for (let current: Frame | undefined = frame; current; current = stateFor(current).parent) {
-    if (lookupOwnBinding(current, name)) return current;
+    if (lookupOwnBinding(current, name)) {
+      return current;
+    }
   }
   return undefined;
 }
 
 function outermostScope(frame: Frame): Frame {
   let current = frame;
-  while (stateFor(current).parent) current = stateFor(current).parent!;
+  while (stateFor(current).parent) {
+    current = stateFor(current).parent!;
+  }
   return current;
 }
 
 function replaceAncestorFrame(frame: Frame, target: Frame, replacement: Frame): Frame {
-  if (frame === target) return replacement;
+  if (frame === target) {
+    return replacement;
+  }
   const state = stateFor(frame);
-  if (!state.parent) throw new Error("Target frame is not a dynamic ancestor");
+  if (!state.parent) {
+    throw new Error("Target frame is not a dynamic ancestor");
+  }
   return copyFrameWithParent(frame, replaceAncestorFrame(state.parent, target, replacement));
 }
 
@@ -480,9 +512,13 @@ function lookupInFrame(frame: Frame, name: string): Binding | undefined {
       return createBinding(unknown(state.taint), false, false);
     }
     const binding = state.delta.get(name);
-    if (binding) return binding;
+    if (binding) {
+      return binding;
+    }
     if (!state.previous) {
-      if (state.positionalParametersLocal && isPositivePositionalParameter(name)) return undefined;
+      if (state.positionalParametersLocal && isPositivePositionalParameter(name)) {
+        return undefined;
+      }
       return state.parent ? lookupInFrame(state.parent, name) : undefined;
     }
   }
@@ -492,7 +528,9 @@ function lookupInFrame(frame: Frame, name: string): Binding | undefined {
 function lookupOwnBinding(frame: Frame, name: string): Binding | undefined {
   for (let current: Frame | undefined = frame; current; current = stateFor(current).previous) {
     const binding = stateFor(current).delta.get(name);
-    if (binding) return binding;
+    if (binding) {
+      return binding;
+    }
   }
   return undefined;
 }
@@ -527,12 +565,16 @@ function createFrame(
 
 function maybeCompact(frame: Frame): Frame {
   const state = stateFor(frame);
-  if (state.depth <= DELTA_COMPACTION_THRESHOLD) return frame;
+  if (state.depth <= DELTA_COMPACTION_THRESHOLD) {
+    return frame;
+  }
 
   const bindings = new Map<string, Binding>();
   for (let current: Frame | undefined = frame; current; current = stateFor(current).previous) {
     for (const [name, binding] of stateFor(current).delta) {
-      if (!bindings.has(name)) bindings.set(name, binding);
+      if (!bindings.has(name)) {
+        bindings.set(name, binding);
+      }
     }
   }
   return createFrame(
@@ -552,7 +594,9 @@ function collectOwnBindings(frame: Frame): ReadonlyMap<string, Binding> {
   const bindings = new Map<string, Binding>();
   for (let current: Frame | undefined = frame; current; current = stateFor(current).previous) {
     for (const [name, binding] of stateFor(current).delta) {
-      if (!bindings.has(name)) bindings.set(name, binding);
+      if (!bindings.has(name)) {
+        bindings.set(name, binding);
+      }
     }
   }
   return bindings;
@@ -565,9 +609,12 @@ function hasTaintSince(environment: Environment, base: Environment): boolean {
 }
 
 function normalizeBinding(value: string | Binding | BindingValue): Binding {
-  if (typeof value === "string") return createBinding(known(value), false, false, "inherited");
-  if ("exported" in value && "readonly" in value)
+  if (typeof value === "string") {
+    return createBinding(known(value), false, false, "inherited");
+  }
+  if ("exported" in value && "readonly" in value) {
     return createBinding(value.value, value.exported, value.readonly, value.origin);
+  }
   return createBinding(value, false, false, "inherited");
 }
 
@@ -581,8 +628,12 @@ function createBinding(
 }
 
 function freezeValue(value: BindingValue): BindingValue {
-  if (value.kind === "unknown") return unknown(value.reason);
-  if (value.kind === "known") return known(value.value);
+  if (value.kind === "unknown") {
+    return unknown(value.reason);
+  }
+  if (value.kind === "known") {
+    return known(value.value);
+  }
   return unset();
 }
 
@@ -608,8 +659,12 @@ function isPositivePositionalParameter(name: string): boolean {
 }
 
 function valuesEqual(left: BindingValue, right: BindingValue): boolean {
-  if (left.kind !== right.kind) return false;
-  if (left.kind === "known" && right.kind === "known") return left.value === right.value;
+  if (left.kind !== right.kind) {
+    return false;
+  }
+  if (left.kind === "known" && right.kind === "known") {
+    return left.value === right.value;
+  }
   if (left.kind === "unknown" && right.kind === "unknown") {
     return (
       left.reason.kind === right.reason.kind &&
@@ -622,7 +677,9 @@ function valuesEqual(left: BindingValue, right: BindingValue): boolean {
 
 function stateFor(frame: Frame): FrameState {
   const state = frameStates.get(frame);
-  if (!state) throw new Error("Unknown environment frame");
+  if (!state) {
+    throw new Error("Unknown environment frame");
+  }
   return state;
 }
 
@@ -631,7 +688,9 @@ class ImmutableSet<T> implements ReadonlySet<T> {
 
   constructor(values: Iterable<T> = [], extra?: T) {
     this.#values = new Set(values);
-    if (extra !== undefined) this.#values.add(extra);
+    if (extra !== undefined) {
+      this.#values.add(extra);
+    }
     Object.freeze(this);
   }
 

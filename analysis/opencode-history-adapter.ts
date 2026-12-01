@@ -38,8 +38,12 @@ export async function replayHistoricalBashEvent(event: HistoricalBashEvent): Pro
 export async function replayHistoricalBashEvents(
   events: readonly HistoricalBashEvent[],
 ): Promise<readonly HistoricalBashPolicyResult[]> {
-  if (events.length === 0) return Object.freeze([]);
-  for (const event of events) validateEvent(event);
+  if (events.length === 0) {
+    return Object.freeze([]);
+  }
+  for (const event of events) {
+    validateEvent(event);
+  }
 
   // Source checkouts keep the grammar under node_modules; packaged adapters
   // keep it at their root. Initialize before importing the production plugin.
@@ -52,11 +56,14 @@ export async function replayHistoricalBashEvents(
   const plugin = await loadPlugin();
   const before = plugin["tool.execute.before"];
   const permission = plugin["permission.ask"];
-  if (!before || !permission) throw new Error("OpenCode plugin did not register required Bash hooks");
+  if (!before || !permission) {
+    throw new Error("OpenCode plugin did not register required Bash hooks");
+  }
 
   const results: HistoricalBashPolicyResult[] = [];
-  for (const [index, event] of events.entries())
+  for (const [index, event] of events.entries()) {
     results.push(await replayWithPlugin(event, before, permission, plugin["tool.execute.after"], String(index)));
+  }
   return Object.freeze(results);
 }
 
@@ -104,7 +111,9 @@ async function replayWithPlugin(
 }
 
 function validateEvent(event: HistoricalBashEvent): void {
-  if (!event || typeof event.command !== "string") throw new Error("Historical Bash event command must be a string");
+  if (!event || typeof event.command !== "string") {
+    throw new Error("Historical Bash event command must be a string");
+  }
   if (event.nativePermission && !["allow", "ask", "deny"].includes(event.nativePermission)) {
     throw new Error(`Invalid native Bash permission status: ${event.nativePermission}`);
   }
@@ -114,7 +123,9 @@ async function loadPlugin(): Promise<OpenCodePlugin> {
   const keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"] as const;
   const original = new Map(keys.map((key) => [key, process.env[key]]));
   try {
-    for (const key of keys) delete process.env[key];
+    for (const key of keys) {
+      delete process.env[key];
+    }
     const plugin: OpenCodePlugin = await (await import("../adapters/opencode.ts")).createOpenCodePlugin({
       executableFilesystem: unavailableExecutableFilesystem,
     });
@@ -123,8 +134,11 @@ async function loadPlugin(): Promise<OpenCodePlugin> {
   } finally {
     for (const key of keys) {
       const value = original.get(key);
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
     }
   }
 }

@@ -50,16 +50,21 @@ export function resolveExecutableIdentity(
   filesystem: ExecutableFilesystem,
 ): ExecutableIdentity {
   const basename = pathBasename(spelling);
-  if (spelling.includes("/")) return resolveDirect(spelling, basename, cwd, filesystem);
+  if (spelling.includes("/")) {
+    return resolveDirect(spelling, basename, cwd, filesystem);
+  }
 
   const path = environment.PATH;
-  if (!path || path.kind !== "known") return incomplete(spelling, basename, [], { kind: "path-unavailable" });
+  if (!path || path.kind !== "known") {
+    return incomplete(spelling, basename, [], { kind: "path-unavailable" });
+  }
   let lastFailure: ExecutableIdentityFailure = { kind: "not-found" };
   for (const entry of path.value.split(":")) {
     const selectedPath = joinPath(entry === "" ? cwd : absoluteFrom(cwd, entry), spelling);
     const candidate = resolveCandidate(selectedPath, filesystem);
-    if (candidate.kind === "known")
+    if (candidate.kind === "known") {
       return known(spelling, basename, selectedPath, candidate.canonicalTarget, candidate.chain);
+    }
     if (candidate.failure.kind === "filesystem") {
       // An earlier unresolved candidate may be the command the shell reaches.
       return incomplete(
@@ -101,14 +106,18 @@ export function matchesExecutableSelector(
   const value = typeof selector.value === "string" ? selector.value : undefined;
   if (selector.kind === "executable") {
     const predicates: boolean[] = [];
-    if (typeof selector.basename === "string")
+    if (typeof selector.basename === "string") {
       predicates.push(identity.qualification !== "unknown" && identity.basename === selector.basename);
-    if (typeof selector.selectedPath === "string")
+    }
+    if (typeof selector.selectedPath === "string") {
       predicates.push(identity.qualification === "known" && identity.selectedPath === selector.selectedPath);
-    if (typeof selector.canonicalTarget === "string")
+    }
+    if (typeof selector.canonicalTarget === "string") {
       predicates.push(identity.qualification === "known" && identity.canonicalTarget === selector.canonicalTarget);
-    if (typeof selector.chainContains === "string")
+    }
+    if (typeof selector.chainContains === "string") {
       predicates.push(identity.qualification === "known" && identity.chain.includes(selector.chainContains));
+    }
     return predicates.length > 0 && predicates.every(Boolean);
   }
   if (selector.kind === "executable-basename") {
@@ -134,8 +143,9 @@ function resolveDirect(
 ): ExecutableIdentity {
   const selectedPath = absoluteFrom(cwd, spelling);
   const candidate = resolveCandidate(selectedPath, filesystem);
-  if (candidate.kind === "known")
+  if (candidate.kind === "known") {
     return known(spelling, basename, selectedPath, candidate.canonicalTarget, candidate.chain);
+  }
   return incomplete(spelling, basename, candidate.chain, candidate.failure, selectedPath);
 }
 
@@ -157,42 +167,67 @@ function resolveCandidate(selectedPath: string, filesystem: ExecutableFilesystem
 
   while (components.length > 0) {
     const component = components.shift()!;
-    if (component === "." || component === "") continue;
+    if (component === "." || component === "") {
+      continue;
+    }
     if (component === "..") {
       resolved.pop();
       continue;
     }
     const path = pathFromComponents([...resolved, component]);
     const lookup = lookupPath(filesystem, path);
-    if (lookup.kind === "missing")
+    if (lookup.kind === "missing") {
       return failure(chain, { kind: chain.length > 0 ? "broken-symlink" : "not-found", path });
-    if (lookup.kind === "incomplete") return failure(chain, { kind: "filesystem", path, failure: lookup.failure });
+    }
+    if (lookup.kind === "incomplete") {
+      return failure(chain, { kind: "filesystem", path, failure: lookup.failure });
+    }
     const isLast = !components.some((remaining) => remaining !== "" && remaining !== ".");
     if (lookup.entry.kind === "symlink") {
-      if (++symlinkCount > MAX_EXECUTABLE_SYMLINKS) return failure(chain, { kind: "symlink-depth", path });
-      if (seenSymlinks.has(path)) return failure(chain, { kind: "symlink-loop", path });
+      if (++symlinkCount > MAX_EXECUTABLE_SYMLINKS) {
+        return failure(chain, { kind: "symlink-depth", path });
+      }
+      if (seenSymlinks.has(path)) {
+        return failure(chain, { kind: "symlink-loop", path });
+      }
       seenSymlinks.add(path);
       chain.push(path);
       components = [...splitPath(lookup.entry.target), ...components];
-      if (lookup.entry.target.startsWith("/")) resolved = [];
+      if (lookup.entry.target.startsWith("/")) {
+        resolved = [];
+      }
       continue;
     }
     if (!isLast) {
-      if (lookup.entry.kind !== "directory") return failure(chain, { kind: "not-found" });
+      if (lookup.entry.kind !== "directory") {
+        return failure(chain, { kind: "not-found" });
+      }
       resolved.push(component);
       continue;
     }
-    if (lookup.entry.kind === "directory") return failure(chain, { kind: "directory", path });
-    if (requiresTerminalDirectory) return failure(chain, { kind: "not-found" });
-    if (!lookup.entry.executable) return failure(chain, { kind: "not-executable", path });
+    if (lookup.entry.kind === "directory") {
+      return failure(chain, { kind: "directory", path });
+    }
+    if (requiresTerminalDirectory) {
+      return failure(chain, { kind: "not-found" });
+    }
+    if (!lookup.entry.executable) {
+      return failure(chain, { kind: "not-executable", path });
+    }
     return Object.freeze({ kind: "known", canonicalTarget: path, chain: Object.freeze([...chain, path]) });
   }
   if (requiresTerminalDirectory) {
     const path = pathFromComponents(resolved);
     const lookup = lookupPath(filesystem, path);
-    if (lookup.kind === "missing") return failure(chain, { kind: "not-found" });
-    if (lookup.kind === "incomplete") return failure(chain, { kind: "filesystem", path, failure: lookup.failure });
-    if (lookup.entry.kind === "directory") return failure(chain, { kind: "directory", path });
+    if (lookup.kind === "missing") {
+      return failure(chain, { kind: "not-found" });
+    }
+    if (lookup.kind === "incomplete") {
+      return failure(chain, { kind: "filesystem", path, failure: lookup.failure });
+    }
+    if (lookup.entry.kind === "directory") {
+      return failure(chain, { kind: "directory", path });
+    }
     return failure(chain, { kind: "not-found" });
   }
   return failure(chain, { kind: "not-found" });

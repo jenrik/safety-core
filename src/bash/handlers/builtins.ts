@@ -46,7 +46,9 @@ export function transitionBuiltin(
   state: BashShellState,
   span: { readonly start: number; readonly end: number },
 ): BuiltinTransition {
-  if (command.executable?.kind !== "known") return unhandled(state);
+  if (command.executable?.kind !== "known") {
+    return unhandled(state);
+  }
 
   switch (command.executable.value) {
     case "local":
@@ -95,7 +97,9 @@ function exportFunctions(
       remove ||= argument.value.includes("n");
       continue;
     }
-    if (argument.kind === "known" && argument.value === "--") continue;
+    if (argument.kind === "known" && argument.value === "--") {
+      continue;
+    }
     if (
       argument.kind !== "known" ||
       !isName(argument.value) ||
@@ -135,10 +139,14 @@ function assignDeclaration(
   const writes: string[] = [];
 
   for (const argument of command.argv) {
-    if (argument.kind !== "known") continue;
+    if (argument.kind !== "known") {
+      continue;
+    }
     const assignment = splitAssignment(argument.value);
     const name = assignment?.name ?? argument.value;
-    if (!isName(name)) continue;
+    if (!isName(name)) {
+      continue;
+    }
 
     if (local && !assignment) {
       environment = assignLocalBinding(environment, name, unset());
@@ -151,11 +159,15 @@ function assignDeclaration(
     }
     if (exported) {
       environment = setExported(environment, name, true);
-      if (!writes.includes(name)) writes.push(name);
+      if (!writes.includes(name)) {
+        writes.push(name);
+      }
     }
     if (readonly) {
       environment = setReadonly(environment, name, true);
-      if (!writes.includes(name)) writes.push(name);
+      if (!writes.includes(name)) {
+        writes.push(name);
+      }
     }
   }
 
@@ -198,15 +210,20 @@ function unsetNames(
   const writes: string[] = [];
   for (const argument of command.argv.slice(parsed.operandIndex)) {
     if (argument.kind !== "known") {
-      if (ids.has("function")) state = invalidateShellFunctions(state);
-      else if (ids.has("variable")) {
+      if (ids.has("function")) {
+        state = invalidateShellFunctions(state);
+      } else if (ids.has("variable")) {
         state = withShellEnvironment(state, taintFrame(state.environment, { kind: "dynamic-unset-variable", span }));
-      } else state = taintShellState(state, { kind: "dynamic-unset-name", span });
+      } else {
+        state = taintShellState(state, { kind: "dynamic-unset-name", span });
+      }
       continue;
     }
 
     const name = argument.value;
-    if (!isName(name)) continue;
+    if (!isName(name)) {
+      continue;
+    }
     if (ids.has("function")) {
       state = removeShellFunction(state, name);
       continue;
@@ -244,7 +261,7 @@ function readName(
   span: { readonly start: number; readonly end: number },
 ): EnvironmentTransition {
   const name = command.argv.length === 1 ? command.argv[0] : undefined;
-  if (!name || name.kind !== "known" || !isName(name.value))
+  if (!name || name.kind !== "known" || !isName(name.value)) {
     return freeze({
       handled: true,
       environment: taintFrame(initial, { kind: "unsupported-read-target" }),
@@ -252,6 +269,7 @@ function readName(
       outcome: indeterminate(span),
       returned: false,
     });
+  }
   return freeze({
     handled: true,
     environment: assignBinding(initial, name.value, unknown({ kind: "read" })),
@@ -262,7 +280,9 @@ function readName(
 
 function splitAssignment(value: string): { readonly name: string; readonly value: string } | undefined {
   const index = value.indexOf("=");
-  if (index <= 0) return undefined;
+  if (index <= 0) {
+    return undefined;
+  }
   const name = value.slice(0, index);
   return isName(name) ? { name, value: value.slice(index + 1) } : undefined;
 }

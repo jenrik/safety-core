@@ -30,11 +30,17 @@ export interface HarnessFilePermissionCheck {
 export function shellFileAccesses(events: readonly BashPolicyEvent[]): readonly HarnessFileAccessRequest[] {
   const requests: HarnessFileAccessRequest[] = [];
   for (const event of events) {
-    if (event.kind !== "invocation") continue;
+    if (event.kind !== "invocation") {
+      continue;
+    }
     for (const redirect of event.ownRedirects ?? event.redirects) {
-      if (!["input", "output", "append", "read-write"].includes(redirect.kind)) continue;
+      if (!["input", "output", "append", "read-write"].includes(redirect.kind)) {
+        continue;
+      }
       // A process-substitution connection is not a user-file access request.
-      if (redirect.target?.kind === "unknown" && redirect.target.reason.kind === "process-substitution") continue;
+      if (redirect.target?.kind === "unknown" && redirect.target.reason.kind === "process-substitution") {
+        continue;
+      }
       const target = redirect.target?.kind === "known" ? redirect.target.value : null;
       const cwd = event.cwd ?? null;
       const path =
@@ -72,9 +78,12 @@ export function shellFileAccesses(events: readonly BashPolicyEvent[]): readonly 
             : redirect.kind === "read-write"
               ? "read-write"
               : "truncate";
-      if (redirect.kind === "input" || redirect.kind === "read-write")
+      if (redirect.kind === "input" || redirect.kind === "read-write") {
         requests.push(Object.freeze({ ...common, operation: "read", effect }));
-      if (redirect.kind !== "input") requests.push(Object.freeze({ ...common, operation: "write", effect }));
+      }
+      if (redirect.kind !== "input") {
+        requests.push(Object.freeze({ ...common, operation: "write", effect }));
+      }
     }
   }
   return Object.freeze(requests);
@@ -82,13 +91,16 @@ export function shellFileAccesses(events: readonly BashPolicyEvent[]): readonly 
 
 /** Omitted redirection semantics cannot be repaired by a broad command allow. */
 export function redirectIsUnmodeled(redirect: NormalizedRedirect): boolean {
-  if (redirect.descriptor === null || redirect.kind === "unsupported" || redirect.kind === "here-document") return true;
-  if (redirect.kind === "duplicate")
+  if (redirect.descriptor === null || redirect.kind === "unsupported" || redirect.kind === "here-document") {
+    return true;
+  }
+  if (redirect.kind === "duplicate") {
     return (
       redirect.target?.kind !== "known" ||
       !/^\d+$/.test(redirect.target.value) ||
       !Number.isSafeInteger(Number(redirect.target.value))
     );
+  }
   return redirect.kind === "here-string" && redirect.content === null;
 }
 
@@ -98,7 +110,9 @@ export async function checkBashFilePermissions(
   permissions?: HarnessFilePermissions,
 ): Promise<BashPolicyEvaluation> {
   const commandDecision = evaluation.commandDecision ?? evaluation.decision;
-  if (commandDecision === "deny") return evaluation;
+  if (commandDecision === "deny") {
+    return evaluation;
+  }
   const requests = evaluation.fileAccesses ?? shellFileAccesses(evaluation.events);
   const checks: HarnessFilePermissionCheck[] = [];
   for (const request of requests) {

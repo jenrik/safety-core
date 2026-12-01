@@ -56,7 +56,9 @@ describe("Git read-only policy", () => {
     const canary = "http.extraHeader=Authorization:credential-canary";
     const environment = policyInitialEnvironment({ GIT_CONFIG_PARAMETERS: canary });
     expect(environment.kind).toBe("filtered");
-    if (environment.kind !== "filtered") throw new Error("expected filtered environment");
+    if (environment.kind !== "filtered") {
+      throw new Error("expected filtered environment");
+    }
     expect(environment.values.GIT_CONFIG_PARAMETERS).not.toBe(canary);
     expect(environment.values.GIT_CONFIG_PARAMETERS).not.toBe("");
   });
@@ -66,7 +68,9 @@ describe("Git read-only policy", () => {
     for (let index = 0; index < 64; index++) {
       const canary = `http.extraHeader=credential-canary-${index}`;
       const environment = policyInitialEnvironment({ GIT_CONFIG_PARAMETERS: canary });
-      if (environment.kind !== "filtered") throw new Error("expected filtered environment");
+      if (environment.kind !== "filtered") {
+        throw new Error("expected filtered environment");
+      }
       expect(environment.values.GIT_CONFIG_PARAMETERS).not.toContain(canary);
       captured.add(environment.values.GIT_CONFIG_PARAMETERS!);
     }
@@ -96,8 +100,9 @@ describe("Git read-only policy", () => {
       ["show-ref", "--heads"],
       ["verify-commit", "HEAD"],
       ["verify-tag", "v1.0.0"],
-    ])
+    ]) {
       expect(decision(...args), args.join(" ")).toBe("allow");
+    }
   });
 
   test("allows only audited nested inspection forms", () => {
@@ -112,8 +117,9 @@ describe("Git read-only policy", () => {
       ["worktree", "list"],
       ["submodule", "status"],
       ["reflog", "show"],
-    ])
+    ]) {
       expect(decision(...args), args.join(" ")).toBe("allow");
+    }
   });
 
   test("defers writes, configuration, network, working-tree searches, and unreviewed forms", () => {
@@ -135,8 +141,9 @@ describe("Git read-only policy", () => {
       ["worktree", "prune"],
       ["submodule", "update"],
       ["reflog", "expire"],
-    ])
+    ]) {
       expect(decision(...args), args.join(" ")).toBe("defer");
+    }
   });
 
   test("property: unsafe options defer every reviewed command at every argument boundary", () => {

@@ -175,7 +175,9 @@ describe("stateful Bash statement walker", () => {
   test("builds and schedules typed invocation children without source depth", () => {
     let child: unknown;
     const result = analyzeWith("route", (request) => {
-      if (request.command.executable?.kind !== "known" || request.command.executable.value !== "route") return safe();
+      if (request.command.executable?.kind !== "known" || request.command.executable.value !== "route") {
+        return safe();
+      }
       const scheduled = request.continueWithInvocation(
         [
           { kind: "known", value: "child" },
@@ -209,7 +211,9 @@ describe("stateful Bash statement walker", () => {
   test("represents unsupported child execution with a redacted opaque reason", () => {
     let child: unknown;
     const result = analyzeWith("route opaque-canary", (request) => {
-      if (request.command.executable?.kind !== "known" || request.command.executable.value !== "route") return safe();
+      if (request.command.executable?.kind !== "known" || request.command.executable.value !== "route") {
+        return safe();
+      }
       const scheduled = request.continueWithOpaque("unsupported-execution");
       child = childrenOf(scheduled)[0];
       return scheduled;
@@ -409,7 +413,9 @@ describe("stateful Bash statement walker", () => {
   test("walks retained function redirect substitutions at call time, not definition time", () => {
     const parsed = parseBashProgram("f(){ outer; }");
     expect(parsed.kind).toBe("program");
-    if (parsed.kind !== "program") throw new Error(parsed.reason);
+    if (parsed.kind !== "program") {
+      throw new Error(parsed.reason);
+    }
     const functionStatement = parsed.statements[0] as BashFunction;
     const denied = {
       kind: "command" as const,
@@ -449,7 +455,9 @@ describe("stateful Bash statement walker", () => {
 
     expect(analyzeProgram(program, denyNamedCommand).completed.verdict).toMatchObject({ kind: "allow" });
     const call = parseBashProgram("f");
-    if (call.kind !== "program") throw new Error(call.reason);
+    if (call.kind !== "program") {
+      throw new Error(call.reason);
+    }
     expect(
       analyzeProgram({ ...program, statements: [...program.statements, ...call.statements] }, denyNamedCommand)
         .completed.verdict,
@@ -471,7 +479,9 @@ describe("stateful Bash statement walker", () => {
     ]) {
       const result = analyzeWith(source, (request) => {
         const executable = request.command.executable;
-        if (executable?.kind === "known" && executable.value === "denied-command") return denyAt(request);
+        if (executable?.kind === "known" && executable.value === "denied-command") {
+          return denyAt(request);
+        }
         const script = knownArgument(
           request.command,
           executable?.kind === "known"
@@ -620,7 +630,9 @@ describe("stateful Bash statement walker", () => {
           }
           if (executable?.kind === "known" && executable.value === "branch") {
             const label = knownArgument(request.command, 0);
-            if (label) processed.push(label);
+            if (label) {
+              processed.push(label);
+            }
           }
           return safe();
         });
@@ -658,7 +670,9 @@ describe("stateful Bash statement walker", () => {
         }
         if (executable?.kind === "known" && executable.value === "replacement-branch") {
           const label = knownArgument(request.command, 0);
-          if (label) processed.push(label);
+          if (label) {
+            processed.push(label);
+          }
         }
         return safe();
       });
@@ -891,7 +905,9 @@ function analyzeWith(
 ) {
   const program = parseBashProgram(source);
   expect(program.kind).toBe("program");
-  if (program.kind !== "program") throw new Error(program.reason);
+  if (program.kind !== "program") {
+    throw new Error(program.reason);
+  }
 
   return analyzeProgram(program, dispatch, environment, limits);
 }
@@ -903,7 +919,9 @@ function analyzeInDirectory(
 ) {
   const program = parseBashProgram(source);
   expect(program.kind).toBe("program");
-  if (program.kind !== "program") throw new Error(program.reason);
+  if (program.kind !== "program") {
+    throw new Error(program.reason);
+  }
 
   return analyzeProgram(program, () => safe(), environment, {}, cwd);
 }
@@ -924,7 +942,9 @@ function analyzeProgram(
     preflightCommand,
     ...(cwd !== undefined ? { cwd } : {}),
     recordPolicyEvent: (event) => {
-      if (event.kind === "invocation") policyInvocations.push(event);
+      if (event.kind === "invocation") {
+        policyInvocations.push(event);
+      }
     },
     dispatchCommand: (request) => {
       const candidate = request as unknown as DispatchRequestLike;
@@ -960,13 +980,17 @@ function denyAt(_request: DispatchRequestLike) {
 }
 
 function knownArgument(command: NormalizedCommand, index: number | false): string | undefined {
-  if (index === false) return undefined;
+  if (index === false) {
+    return undefined;
+  }
   const argument = command.argv[index];
   return argument?.kind === "known" ? argument.value : undefined;
 }
 
 function childrenOf(result: unknown): readonly unknown[] {
-  if (!result || typeof result !== "object" || !("children" in result)) return [];
+  if (!result || typeof result !== "object" || !("children" in result)) {
+    return [];
+  }
   const children = (result as { children?: unknown }).children;
   return Array.isArray(children) ? children : [];
 }

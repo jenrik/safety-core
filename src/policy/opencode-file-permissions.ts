@@ -47,7 +47,9 @@ function nativeWildcard(input: string, pattern: string): boolean {
     .replace(/[.+^${}()|[\]\\]/g, "\\$&")
     .replace(/\*/g, ".*")
     .replace(/\?/g, ".");
-  if (escaped.endsWith(" .*")) escaped = escaped.slice(0, -3) + "( .*)?";
+  if (escaped.endsWith(" .*")) {
+    escaped = escaped.slice(0, -3) + "( .*)?";
+  }
   return new RegExp(`^${escaped}$`, process.platform === "win32" ? "si" : "s").test(input.replaceAll("\\", "/"));
 }
 
@@ -63,11 +65,14 @@ export function createOpenCodeFilePermissions(
         !absoluteLexicalPath(request.path) ||
         !absoluteLexicalPath(context.directory) ||
         (context.worktree !== undefined && !absoluteLexicalPath(context.worktree))
-      )
+      ) {
         return "defer";
+      }
       rules ??= nativeRules(client, context);
       const resolvedRules = await rules;
-      if (!resolvedRules) return "defer";
+      if (!resolvedRules) {
+        return "defer";
+      }
       // File rules authorize lexical path identities, just as native tool
       // resources do. Resolving symlinks here would observe only a snapshot,
       // not bind the later shell open to the observed target.
@@ -97,7 +102,9 @@ async function nativeRules(
   client: OpenCodePermissionClient | undefined,
   context: OpenCodeFilePermissionContext,
 ): Promise<readonly OpenCodePermissionRule[] | undefined> {
-  if (!client?.app || !client.session || !context.sessionID || !context.callID) return undefined;
+  if (!client?.app || !client.session || !context.sessionID || !context.callID) {
+    return undefined;
+  }
   const options = {
     path: { id: context.sessionID },
     query: { directory: context.directory },
@@ -113,7 +120,9 @@ async function nativeRules(
     const agentList = responseData(agents);
     const messageList = responseData(messages);
     const sessionInfo = responseData(session);
-    if (!Array.isArray(agentList) || !Array.isArray(messageList) || !isRecord(sessionInfo)) return undefined;
+    if (!Array.isArray(agentList) || !Array.isArray(messageList) || !isRecord(sessionInfo)) {
+      return undefined;
+    }
     const matches = messageList.filter(
       (message) =>
         isRecord(message) &&
@@ -122,13 +131,19 @@ async function nativeRules(
         Array.isArray(message.parts) &&
         message.parts.some((part: unknown) => isRecord(part) && part.type === "tool" && part.callID === context.callID),
     );
-    if (matches.length !== 1) return undefined;
+    if (matches.length !== 1) {
+      return undefined;
+    }
     const info = matches[0].info;
     const agent = agentList.find((candidate) => isRecord(candidate) && candidate.name === info.agent);
-    if (!isRecord(agent) || !isRuleset(agent.permission)) return undefined;
+    if (!isRecord(agent) || !isRuleset(agent.permission)) {
+      return undefined;
+    }
     // A session-specific ruleset is appended by native OpenCode. If the host
     // exposes an unrecognized shape, its effect is unknown, not absent.
-    if (sessionInfo.permission !== undefined && !isRuleset(sessionInfo.permission)) return undefined;
+    if (sessionInfo.permission !== undefined && !isRuleset(sessionInfo.permission)) {
+      return undefined;
+    }
     return Object.freeze([...agent.permission, ...(sessionInfo.permission ?? [])]);
   } catch {
     return undefined;

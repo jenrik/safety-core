@@ -12,15 +12,17 @@ policyTest.test("accepts only declared branch-list flags at the inherited parent
     "tea b list --fields name",
     "tea branches list --repo owner/repo",
     "tea branches list --comments",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
   for (const command of [
     "tea --page 2 branches list",
     "tea branches list topic",
     "tea branches --state open list",
     "tea branches -p2 list",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.test("uses the pinned source grammar for corrected list routes", profile, ({ evaluate }) => {
@@ -44,8 +46,9 @@ policyTest.test("uses the pinned source grammar for corrected list routes", prof
     "tea repos search safety --starred",
     "tea webhooks list --org team",
     "tea webhooks ls --global",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
   for (const command of [
     "tea admin --page 2 users list",
     "tea comments --page 2 list 7",
@@ -53,8 +56,9 @@ policyTest.test("uses the pinned source grammar for corrected list routes", prof
     "tea labels --save list",
     "tea repos list operand",
     "tea times list alice extra",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.property(

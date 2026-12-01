@@ -74,8 +74,9 @@ policyTest.test("direct actions parent allows its pinned flags at EOF and defers
     ["actions", "workflows"],
     ["actions", "--unknown"],
     ...rejectedInheritedOptions.map((option) => ["actions", ...option]),
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test("all Actions parent/default routes accept only inherited flags at EOF", profile, ({ evaluate }) => {
@@ -153,8 +154,9 @@ policyTest.test(
       "tea actions secrets list -l work",
       "tea action run show -r owner/repo 17",
       "tea actions workflow get --remote=origin deploy",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
   },
 );
 
@@ -222,8 +224,9 @@ policyTest.test(
       "tea actions workflows -Rorigin list",
       "tea actions -rR owner/repo workflows list",
       "tea actions workflows -rlo owner/repo list",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 
@@ -241,8 +244,9 @@ policyTest.test(
       "tea actions runs view",
       "tea actions runs logs",
       "tea actions workflows get",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 
@@ -251,8 +255,9 @@ policyTest.test("aggregate profile defers unsafe actions invocation forms", prof
     "FOO=bar tea actions secrets list",
     "tea actions secrets list > out",
     "/usr/bin/tea actions secrets list",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.property(
