@@ -5,8 +5,6 @@ metadata:
   annotations:
     pipelinesascode.tekton.dev/on-event: "[pull_request, push]"
     pipelinesascode.tekton.dev/on-target-branch: "[main, refs/heads/main]"
-    # Artifact Hub git-clone 1.7.1, pinned to its source commit.
-    pipelinesascode.tekton.dev/task: "https://raw.githubusercontent.com/tektoncd-catalog/git-clone/b12502b20a672614dbbe0123c072fecc067ccb82/task/git-clone/git-clone.yaml"
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "10"
 spec:
@@ -48,8 +46,16 @@ spec:
       - name: basic-auth
     tasks:
       - name: checkout
+        # Resolve through the registry; the cluster cannot fetch raw GitHub manifests.
         taskRef:
-          name: git-clone
+          resolver: bundles
+          params:
+            - name: bundle
+              value: ghcr.io/tektoncd-catalog/git-clone/bundle:v1.7.1
+            - name: name
+              value: git-clone
+            - name: kind
+              value: task
         params:
           - name: url
             value: $(params.repo-url)
