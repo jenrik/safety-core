@@ -15,25 +15,22 @@ describe("Tekton lint pipeline", () => {
     expect(new Set(matrixHookIds).size).toBe(matrixHookIds.length);
   });
 
-  test("reports the pending and terminal Forgejo status for each lint", () => {
-    expect(pipeline).toContain("/api/v1/repos/$(params.repo-owner)/$(params.repo-name)/statuses/$(params.revision)");
-    expect(pipeline).not.toContain("api.github.com");
-    expect(pipeline).toContain("Authorization: token $FORGEJO_TOKEN");
-    expect(pipeline).toContain('post_status pending "Running $lint_id"');
-    expect(pipeline).toContain('post_status success "Passed $lint_id"');
-    expect(pipeline).toContain('post_status failure "Failed $lint_id"');
-    expect(pipeline).toContain('post_status error "Could not run $lint_id"');
-    expect(pipeline).toContain('post_status success "Skipped: no matching files"');
-    expect(pipeline).toContain('\\"context\\":\\"lint/$lint_id\\"');
+  test("uses Pipelines as Code status reporting without exposing a write token to lint code", () => {
+    expect(pipeline).toContain('pipelinesascode.tekton.dev/on-event: "[pull_request, push]"');
+    expect(pipeline).not.toContain("FORGEJO_TOKEN");
+    expect(pipeline).not.toContain("Authorization: token");
+    expect(pipeline).not.toContain("secretKeyRef");
+    expect(pipeline).not.toContain("/statuses/");
+    expect(pipeline).toContain('pre-commit run "$lint_id" --all-files');
   });
 
-  test("property: every matrix context remains unique for arbitrary hook order", () => {
-    for (let seed = 0; seed < 1_024; seed++) {
-      const ordered = [...matrixHookIds].sort(
-        (left, right) => ((left.length * 31 + seed) % 17) - ((right.length * 31 + seed) % 17),
-      );
-      const contexts = ordered.map((id) => `lint/${id}`);
-      expect(new Set(contexts).size, `seed ${seed}`).toBe(matrixHookIds.length);
+  test("property: every configured hook runs in the token-free lint matrix", () => {
+    for (const lintId of configuredHookIds) {
+      const task = pipeline.replaceAll("$(params.lint-id)", lintId);
+      expect(matrixHookIds).toContain(lintId);
+      expect(task).toContain(`lint_id='${lintId}'`);
+      expect(task).toContain('pre-commit run "$lint_id" --all-files');
+      expect(task).not.toContain("FORGEJO_TOKEN");
     }
   });
 });
