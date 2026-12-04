@@ -37,6 +37,14 @@ describe("Tekton lint pipeline", () => {
     expect(pipeline).toContain("workspace: basic-auth");
   });
 
+  test("property: checkout and lint share the PVC-backed source workspace", () => {
+    expect(pipeline).toContain("volumeClaimTemplate:");
+    expect(pipeline).not.toContain("emptyDir: {}");
+    for (const taskName of ["checkout", "lint"]) {
+      expect(pipeline.slice(pipeline.indexOf(`- name: ${taskName}\n`))).toContain("workspace: source");
+    }
+  });
+
   test("property: every configured hook runs in the token-free lint matrix", () => {
     for (const lintId of configuredHookIds) {
       const task = pipeline.replaceAll("$(params.lint-id)", lintId);
