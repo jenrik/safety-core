@@ -11,6 +11,7 @@ const configuredHookIds = [...preCommit.matchAll(/^\s+- id: ([\w-]+)$/gm)].map((
 describe("Tekton lint pipeline", () => {
   test("installs project dependencies before running all pre-commit hooks", () => {
     expect(configuredHookIds.length).toBeGreaterThan(0);
+    expect(pipeline).toContain('NIX_CONFIG="experimental-features = nix-command flakes"');
     expect(pipeline).toContain("bun install --no-save");
     expect(pipeline).toContain("pre-commit run --all-files");
     expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(pipeline.indexOf("pre-commit run --all-files"));

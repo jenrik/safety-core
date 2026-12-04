@@ -6,17 +6,7 @@ import type { ValidatedBashPolicy } from "../../src/policy/types.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 
-const DEFERRED = [
-  "-exec",
-  "-execdir",
-  "-ok",
-  "-okdir",
-  "-delete",
-  "-fprint",
-  "-fprint0",
-  "-fprintf",
-  "-fls",
-] as const;
+const DEFERRED = ["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"] as const;
 
 const SAFE_WORDS = [
   ".",
@@ -200,14 +190,18 @@ policyTest.test("denies shell-function shadowing and permits command to bypass i
   expect(policy.evaluate(externalFind!).kind).toBe("allow");
 });
 
-policyTest.property("read-only find permutations always allow", { cases: 256, seed: 1 }, ({ policy, random, index }) => {
-  const length = random.integer(0, 10);
-  const argv = Array.from({ length }, () => random.pick(SAFE_WORDS));
-  expect(
-    decision(policy, index % 2 === 0 ? "find" : "/nix/store/abc-findutils-4.11.0/bin/find", "external-path", argv),
-    `case ${index}: ${argv.join(" ")}`,
-  ).toBe("allow");
-});
+policyTest.property(
+  "read-only find permutations always allow",
+  { cases: 256, seed: 1 },
+  ({ policy, random, index }) => {
+    const length = random.integer(0, 10);
+    const argv = Array.from({ length }, () => random.pick(SAFE_WORDS));
+    expect(
+      decision(policy, index % 2 === 0 ? "find" : "/nix/store/abc-findutils-4.11.0/bin/find", "external-path", argv),
+      `case ${index}: ${argv.join(" ")}`,
+    ).toBe("allow");
+  },
+);
 
 policyTest.property("a deferred action anywhere always defers", { cases: 256, seed: 7 }, ({ policy, random }) => {
   const length = random.integer(0, 8);

@@ -54,6 +54,7 @@ test("the native build stages the checksum-verified, version-pinned core grammar
   const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   expect(manifest.dependencies["tree-sitter-bash"]).toBe(treeSitterBashVersion);
   expect(manifest.devDependencies["tree-sitter-cli"]).toBe(treeSitterCliVersion);
+  expect(manifest.trustedDependencies).toContain("tree-sitter-cli");
   const grammar = join(root, "packages", "core", "tree-sitter-bash.wasm");
   expect(existsSync(grammar)).toBe(true);
   expect(createHash("sha256").update(readFileSync(grammar)).digest("hex")).toBe(patchedGrammarSha256);

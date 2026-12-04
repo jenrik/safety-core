@@ -66,7 +66,9 @@ policyTest.test("denies shell-function shadowing and permits command to bypass i
     }),
   );
 
-  const imported = evaluate("cat README.md", { initialEnvironment: { kind: "verified", values: { "BASH_FUNC_cat%%": "() { :; }" } } });
+  const imported = evaluate("cat README.md", {
+    initialEnvironment: { kind: "verified", values: { "BASH_FUNC_cat%%": "() { :; }" } },
+  });
   expect(imported.decision).toBe("deny");
 
   const bypassed = evaluate("cat() { :; }; command cat README.md");
@@ -81,8 +83,15 @@ policyTest.test("denies shell-function shadowing and permits command to bypass i
   expect(policy.evaluate(externalCat!).kind).toBe("allow");
 });
 
-policyTest.property("arbitrary argument sequences do not change an external cat decision", { cases: 256, seed: 1 }, ({ policy, random, index }) => {
-  const words = ["", "--", "-A", "README.md", ".env", "credentials.json", "$(unknown)"];
-  const argv = Array.from({ length: random.integer(0, 7) }, () => random.pick(words));
-  expect(decision(policy, index % 2 === 0 ? "cat" : "/nix/store/coreutils/bin/cat", "external-path", argv), `case ${index}`).toBe("allow");
-});
+policyTest.property(
+  "arbitrary argument sequences do not change an external cat decision",
+  { cases: 256, seed: 1 },
+  ({ policy, random, index }) => {
+    const words = ["", "--", "-A", "README.md", ".env", "credentials.json", "$(unknown)"];
+    const argv = Array.from({ length: random.integer(0, 7) }, () => random.pick(words));
+    expect(
+      decision(policy, index % 2 === 0 ? "cat" : "/nix/store/coreutils/bin/cat", "external-path", argv),
+      `case ${index}`,
+    ).toBe("allow");
+  },
+);

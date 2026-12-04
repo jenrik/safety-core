@@ -62,7 +62,8 @@ spec:
                 set -eu
 
                 git config --global --add safe.directory "$PWD"
-                nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
+                NIX_CONFIG="experimental-features = nix-command flakes" \
+                  nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
                   set -eu
                   bun install --no-save
                   pre-commit run --all-files
