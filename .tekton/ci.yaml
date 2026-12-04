@@ -92,6 +92,7 @@ spec:
                 set -eu
 
                 lint_id='$(params.lint-id)'
+                git config --global --add safe.directory "$PWD"
                 nix --extra-experimental-features 'nix-command flakes' develop .#default --command \
                   pre-commit run "$lint_id" --all-files
         workspaces:

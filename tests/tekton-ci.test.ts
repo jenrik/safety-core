@@ -25,6 +25,7 @@ describe("Tekton lint pipeline", () => {
     expect(pipeline).not.toContain("Authorization: token");
     expect(pipeline).not.toContain("secretKeyRef");
     expect(pipeline).not.toContain("/statuses/");
+    expect(pipeline).toContain('git config --global --add safe.directory "$PWD"');
     expect(pipeline).toContain('pre-commit run "$lint_id" --all-files');
   });
 
