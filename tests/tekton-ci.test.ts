@@ -7,16 +7,13 @@ const pipeline = readFileSync(resolve(root, ".tekton/ci.yaml"), "utf8");
 const preCommit = readFileSync(resolve(root, ".pre-commit-config.yaml"), "utf8");
 
 const configuredHookIds = [...preCommit.matchAll(/^\s+- id: ([\w-]+)$/gm)].map((match) => match[1]!);
-const matrixHookIds = [...pipeline.matchAll(/^          - ([\w-]+)$/gm)].map((match) => match[1]!);
 
 describe("Tekton lint pipeline", () => {
-  test("runs every configured pre-commit hook in its parallel matrix", () => {
-    expect(matrixHookIds).toEqual(configuredHookIds);
-    expect(new Set(matrixHookIds).size).toBe(matrixHookIds.length);
-  });
-
-  test("does not pass the matrix parameter twice", () => {
-    expect(pipeline).not.toContain("value: $(params.lint-id)\n        taskSpec:");
+  test("installs project dependencies before running all pre-commit hooks", () => {
+    expect(configuredHookIds.length).toBeGreaterThan(0);
+    expect(pipeline).toContain("bun install --no-save");
+    expect(pipeline).toContain("pre-commit run --all-files");
+    expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(pipeline.indexOf("pre-commit run --all-files"));
   });
 
   test("uses Pipelines as Code status reporting without exposing a write token to lint code", () => {
@@ -26,7 +23,7 @@ describe("Tekton lint pipeline", () => {
     expect(pipeline).not.toContain("secretKeyRef");
     expect(pipeline).not.toContain("/statuses/");
     expect(pipeline).toContain('git config --global --add safe.directory "$PWD"');
-    expect(pipeline).toContain('pre-commit run "$lint_id" --all-files');
+    expect(pipeline).toContain("pre-commit run --all-files");
   });
 
   test("resolves Artifact Hub git-clone 1.7.1 from its bundle", () => {
@@ -47,13 +44,11 @@ describe("Tekton lint pipeline", () => {
     }
   });
 
-  test("property: every configured hook runs in the token-free lint matrix", () => {
+  test("property: every configured hook is covered by the all-files invocation", () => {
     for (const lintId of configuredHookIds) {
-      const task = pipeline.replaceAll("$(params.lint-id)", lintId);
-      expect(matrixHookIds).toContain(lintId);
-      expect(task).toContain(`lint_id='${lintId}'`);
-      expect(task).toContain('pre-commit run "$lint_id" --all-files');
-      expect(task).not.toContain("FORGEJO_TOKEN");
+      expect(preCommit).toContain(`- id: ${lintId}`);
+      expect(pipeline).toContain("pre-commit run --all-files");
+      expect(pipeline).not.toContain("FORGEJO_TOKEN");
     }
   });
 });

@@ -21,30 +21,6 @@ spec:
     params:
       - name: repo-url
       - name: revision
-      - name: lint-ids
-        type: array
-        default:
-          - check-added-large-files
-          - check-case-conflict
-          - check-json
-          - check-merge-conflict
-          - check-symlinks
-          - check-yaml
-          - check-toml
-          - detect-private-key
-          - end-of-file-fixer
-          - mixed-line-ending
-          - trailing-whitespace
-          - safety-core-lint-policy-collection
-          - typescript-typescheck
-          - typescript-test
-          - nix-flake-check
-          - biome-format
-          - biome-lint
-          - nixfmt
-          - markdownlint
-          - ruff-check
-          - ruff-format
     workspaces:
       - name: source
       - name: basic-auth
@@ -71,16 +47,10 @@ spec:
           - name: basic-auth
             workspace: basic-auth
       # Pipelines as Code reports the run status; lint code needs no API token.
-      # A matrix runs every hook in parallel.
+      # Use one Nix environment and install JS dependencies once before all hooks.
       - name: lint
         runAfter: [checkout]
-        matrix:
-          params:
-            - name: lint-id
-              value: $(params.lint-ids[*])
         taskSpec:
-          params:
-            - name: lint-id
           workspaces:
             - name: source
           steps:
@@ -91,10 +61,12 @@ spec:
                 #!/usr/bin/env sh
                 set -eu
 
-                lint_id='$(params.lint-id)'
                 git config --global --add safe.directory "$PWD"
-                nix --extra-experimental-features 'nix-command flakes' develop .#default --command \
-                  pre-commit run "$lint_id" --all-files
+                nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
+                  set -eu
+                  bun install --no-save
+                  pre-commit run --all-files
+                '
         workspaces:
           - name: source
             workspace: source
