@@ -46,9 +46,13 @@ export function readOnlyHandler(
     name,
     observe(cursor, context) {
       const args = knownArguments(cursor);
-      if (!args) return observePolicy(policyIndeterminate(context.span, defer(policy, name).evidence));
+      if (!args) {
+        return observePolicy(policyIndeterminate(context.span, defer(policy, name).evidence));
+      }
       const decision = analyze(args);
-      if (decision.kind === "ignore") return ignorePolicy();
+      if (decision.kind === "ignore") {
+        return ignorePolicy();
+      }
       const executable = cursor.invocation.executable;
       if (executable?.kind === "known" && executable.value.includes("/")) {
         return observePolicy(policyIndeterminate(context.span, defer(policy, name).evidence));
@@ -93,28 +97,38 @@ export function parseAllowedFlags(args: readonly string[], specs: readonly Allow
   const positionals: string[] = [];
   for (let index = 0; index < args.length; index++) {
     const argument = args[index]!;
-    if (argument === "--") return undefined;
+    if (argument === "--") {
+      return undefined;
+    }
     if (!argument.startsWith("-") || argument === "-") {
       positionals.push(argument);
       continue;
     }
     const exact = specs.find((spec) => argument === spec.long || argument === spec.short);
     if (exact) {
-      if (!exact.takesValue) continue;
+      if (!exact.takesValue) {
+        continue;
+      }
       const value = args[++index];
-      if (!value || value.startsWith("-")) return undefined;
+      if (!value || value.startsWith("-")) {
+        return undefined;
+      }
       continue;
     }
     const long = specs.find((spec) => spec.takesValue && spec.long && argument.startsWith(`${spec.long}=`));
     if (long) {
-      if (!argument.slice(argument.indexOf("=") + 1)) return undefined;
+      if (!argument.slice(argument.indexOf("=") + 1)) {
+        return undefined;
+      }
       continue;
     }
     const short = specs.find(
       (spec) => spec.takesValue && spec.short && argument.startsWith(spec.short) && argument.length > spec.short.length,
     );
     if (short) {
-      if (!argument.slice(short.short!.length).replace(/^=/, "")) return undefined;
+      if (!argument.slice(short.short!.length).replace(/^=/, "")) {
+        return undefined;
+      }
       continue;
     }
     return undefined;
@@ -126,7 +140,9 @@ export function commandTokens(args: readonly string[], valueFlags: ReadonlySet<s
   const tokens: string[] = [];
   for (let index = 0; index < args.length; index++) {
     const argument = args[index]!;
-    if (argument === "--") return [...tokens, ...args.slice(index + 1)];
+    if (argument === "--") {
+      return [...tokens, ...args.slice(index + 1)];
+    }
     if (valueFlags.has(argument)) {
       index++;
       continue;
@@ -136,9 +152,12 @@ export function commandTokens(args: readonly string[], valueFlags: ReadonlySet<s
         (flag) =>
           argument.startsWith(`${flag}=`) || (flag.length === 2 && argument.startsWith(flag) && argument.length > 2),
       )
-    )
+    ) {
       continue;
-    if (!argument.startsWith("-")) tokens.push(argument);
+    }
+    if (!argument.startsWith("-")) {
+      tokens.push(argument);
+    }
   }
   return tokens;
 }
@@ -155,7 +174,9 @@ export function hasUnsafeGhEnvironmentBinding(
 /** An explicit empty or `cat` GH_PAGER overrides both mutable config and PAGER. */
 export function hasDisabledGhPager(cursor: InvocationCursor): boolean {
   const environment = cursor.invocation.environment;
-  if (!hasBinding(environment, "GH_PAGER")) return false;
+  if (!hasBinding(environment, "GH_PAGER")) {
+    return false;
+  }
   const binding = lookupBinding(environment, "GH_PAGER");
   return (
     binding.exported && binding.value.kind === "known" && (binding.value.value === "" || binding.value.value === "cat")
@@ -165,7 +186,9 @@ export function hasDisabledGhPager(cursor: InvocationCursor): boolean {
 /** GitHub CLI treats any present GH_PROMPT_DISABLED value as disabling prompts. */
 export function hasDisabledGhPrompts(cursor: InvocationCursor): boolean {
   const environment = cursor.invocation.environment;
-  if (!hasBinding(environment, "GH_PROMPT_DISABLED")) return false;
+  if (!hasBinding(environment, "GH_PROMPT_DISABLED")) {
+    return false;
+  }
   const binding = lookupBinding(environment, "GH_PROMPT_DISABLED");
   return binding.exported && binding.value.kind === "known";
 }
@@ -180,8 +203,12 @@ export function readOnlyStraceObservation(
 /** Imported Bash functions can replace an audited executable before process lookup. */
 export function hasInheritedExecutableFunction(cursor: InvocationCursor, executable: string): boolean {
   const environment = cursor.invocation.environment;
-  if (hasBinding(environment, inheritedBashFunctionFact(executable))) return true;
-  if (!hasBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT)) return environment.missingBindings === "unknown";
+  if (hasBinding(environment, inheritedBashFunctionFact(executable))) {
+    return true;
+  }
+  if (!hasBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT)) {
+    return environment.missingBindings === "unknown";
+  }
   const captured = lookupBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT);
   return !captured.exported || captured.value.kind !== "known";
 }
@@ -193,8 +220,12 @@ function hasUnsafeConfigurationBinding(cursor: InvocationCursor, executable: str
 }
 
 function bindingIsUnsafe(environment: Environment, name: string): boolean {
-  if (!hasBinding(environment, name)) return environment.missingBindings === "unknown";
+  if (!hasBinding(environment, name)) {
+    return environment.missingBindings === "unknown";
+  }
   const binding = lookupBinding(environment, name);
-  if (binding.value.kind === "unknown") return true;
+  if (binding.value.kind === "unknown") {
+    return true;
+  }
   return binding.value.kind === "known" && binding.value.value.length > 0 && binding.origin !== "inherited";
 }

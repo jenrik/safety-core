@@ -8,7 +8,9 @@ const config = readFileSync(resolve(import.meta.dir, "../.pre-commit-config.yaml
 
 function hookBlock(id: string): string {
   const block = manifest.split(/(?=^- id: )/m).find((candidate) => candidate.startsWith(`- id: ${id}\n`));
-  if (block === undefined) throw new Error(`missing pre-commit hook: ${id}`);
+  if (block === undefined) {
+    throw new Error(`missing pre-commit hook: ${id}`);
+  }
   return block;
 }
 

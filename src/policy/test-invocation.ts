@@ -98,13 +98,14 @@ function policyCandidateNames(base: string): readonly string[] {
 function uniquePolicy(base: string, requested: string, filesystem: PolicyTestFilesystem): string {
   const names = policyCandidateNames(base);
   const candidates = names.filter((path) => filesystem.exists(path));
-  if (candidates.length !== 1)
+  if (candidates.length !== 1) {
     throw new PolicyStartupError(
       requested,
       candidates.length === 0
         ? `cannot find policy under test; expected ${names[0]} or ${names[1]}`
         : "policy test is ambiguous; multiple colocated policies exist",
     );
+  }
   return canonical(candidates[0]!, filesystem);
 }
 
@@ -117,12 +118,13 @@ function testCandidateNames(stem: string): readonly string[] {
 function uniqueTest(stem: string, requested: string, filesystem: PolicyTestFilesystem): string {
   const names = testCandidateNames(stem);
   const candidates = names.filter((path) => filesystem.exists(path));
-  if (candidates.length !== 1)
+  if (candidates.length !== 1) {
     throw new PolicyStartupError(
       requested,
       candidates.length === 0
         ? `cannot find colocated policy test; expected ${names.join(" or ")}`
         : "policy test is ambiguous; multiple colocated test suites exist",
     );
+  }
   return canonical(candidates[0]!, filesystem);
 }

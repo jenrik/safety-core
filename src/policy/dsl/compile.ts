@@ -107,12 +107,16 @@ export function compilePolicyDocument(ast: PolicyDocument): CompiledPolicyProgra
     for (const fragmentName of state.fragments) {
       for (const entry of expandFragment(ast, fragmentName)) {
         lowered.push(lowerCase(entry.policyCase, `fragment:${entry.origin}`, entry.source));
-        if (entry.policyCase.action.kind === "transition") transitions++;
+        if (entry.policyCase.action.kind === "transition") {
+          transitions++;
+        }
       }
     }
     for (const [index, entry] of state.cases.entries()) {
       lowered.push(lowerCase(entry, `state:${stateName}`, `$.states.${stateName}.cases[${index}]`));
-      if (entry.action.kind === "transition") transitions++;
+      if (entry.action.kind === "transition") {
+        transitions++;
+      }
     }
     cases += lowered.length;
     states[stateName] = Object.freeze({ cases: Object.freeze(lowered), default: state.default, end: state.end });
@@ -172,7 +176,9 @@ function expandFragment(
   name: string,
 ): readonly { readonly policyCase: PolicyCase; readonly origin: string; readonly source: string }[] {
   const fragment = ast.fragments[name];
-  if (!fragment) throw new TypeError(`cannot compile unknown fragment ${name}`);
+  if (!fragment) {
+    throw new TypeError(`cannot compile unknown fragment ${name}`);
+  }
   return Object.freeze([
     ...fragment.uses.flatMap((used) => expandFragment(ast, used)),
     ...fragment.cases.map((policyCase, index) =>
@@ -187,10 +193,16 @@ function planFragments(ast: PolicyDocument): FragmentPlan {
   const transitions = new Map<string, number>();
   const visiting = new Set<string>();
   const visit = (name: string): void => {
-    if (cases.has(name)) return;
-    if (visiting.has(name)) throw new TypeError(`cannot compile cyclic fragment ${name}`);
+    if (cases.has(name)) {
+      return;
+    }
+    if (visiting.has(name)) {
+      throw new TypeError(`cannot compile cyclic fragment ${name}`);
+    }
     const fragment = ast.fragments[name];
-    if (!fragment) throw new TypeError(`cannot compile unknown fragment ${name}`);
+    if (!fragment) {
+      throw new TypeError(`cannot compile unknown fragment ${name}`);
+    }
     visiting.add(name);
     let caseCount = fragment.cases.length;
     let transitionCount = fragment.cases.filter((entry) => entry.action.kind === "transition").length;
@@ -203,7 +215,9 @@ function planFragments(ast: PolicyDocument): FragmentPlan {
     cases.set(name, caseCount);
     transitions.set(name, transitionCount);
   };
-  for (const name of Object.keys(ast.fragments)) visit(name);
+  for (const name of Object.keys(ast.fragments)) {
+    visit(name);
+  }
   return { cases, transitions };
 }
 
@@ -224,7 +238,9 @@ function indexOptions(ast: PolicyDocument): OptionIndex {
     }
   }
   let totalInstances = machineWide.length * Object.keys(ast.states).length;
-  for (const entries of local.values()) totalInstances += entries.length;
+  for (const entries of local.values()) {
+    totalInstances += entries.length;
+  }
   return { machineWide, local, totalInstances };
 }
 
@@ -273,13 +289,16 @@ function saturatingAdd(left: number, right: number): number {
 
 function assertCompiledProgress(program: CompiledPolicyProgram): void {
   for (const [stateName, state] of Object.entries(program.states)) {
-    if (state.default.kind !== "terminal" || state.end.kind !== "terminal")
+    if (state.default.kind !== "terminal" || state.end.kind !== "terminal") {
       throw new TypeError(`compiled state ${stateName} lacks terminal default/end behavior`);
+    }
     for (const [index, entry] of state.cases.entries()) {
-      if (entry.action.kind === "transition" && entry.action.progress !== 1)
+      if (entry.action.kind === "transition" && entry.action.progress !== 1) {
         throw new TypeError(`compiled transition ${stateName}.cases[${index}] does not consume input`);
-      if (entry.action.kind === "option" && entry.action.minProgress !== 1)
+      }
+      if (entry.action.kind === "option" && entry.action.minProgress !== 1) {
         throw new TypeError(`compiled option ${stateName}.cases[${index}] does not consume input`);
+      }
       if (
         entry.action.kind === "option" &&
         entry.action.forms.includes("cluster") &&

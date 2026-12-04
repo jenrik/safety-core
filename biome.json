@@ -43,6 +43,7 @@
       "preset": "recommended",
       "style": {
         "noNonNullAssertion": "off",
+        "useBlockStatements": "error",
         "useImportType": "off",
         "useTemplate": "off"
       },

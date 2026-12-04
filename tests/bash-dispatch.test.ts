@@ -295,8 +295,9 @@ describe("named Bash command dispatch", () => {
       ["eval", "eval 'gh pr create'"],
       ["shell", "bash -c 'gh pr create'"],
       ["binding", `SCRIPT='gh pr create ${marker}'; bash -c "$SCRIPT"`],
-    ] as const)
+    ] as const) {
       analyze(source, [observeRoute(name)]);
+    }
 
     expect(routes).toEqual({
       direct: { route: ["direct"] },
@@ -970,7 +971,9 @@ describe("named Bash command dispatch", () => {
         ]);
         const expected = executable === "find" || (executable === "sh" && boundary === 1) ? "safe" : "indeterminate";
         expect(dispatchOutcome(result.result), `${executable}:${boundary}`).toMatchObject({ kind: expected });
-        if (expected === "safe") expect(result.targets).toContain("opaque");
+        if (expected === "safe") {
+          expect(result.targets).toContain("opaque");
+        }
       }
     }
   });
@@ -996,7 +999,9 @@ describe("named Bash command dispatch", () => {
     const invocations: InvocationCursor[] = [];
     const handlers = names.map((name) => recordingHandler(name, invocations));
 
-    for (const name of names) analyze(name, handlers);
+    for (const name of names) {
+      analyze(name, handlers);
+    }
 
     expect(invocations.map((cursor) => cursor.invocation.executable)).toEqual(
       names.map((name) => ({ kind: "known", value: name })),
@@ -1013,7 +1018,9 @@ describe("named Bash command dispatch", () => {
 function analyze(source: string, handlers: readonly PolicyObserver[], environment = fromInitialEnvironment()) {
   const program = parseBashProgram(source);
   expect(program.kind).toBe("program");
-  if (program.kind !== "program") throw new Error(program.reason);
+  if (program.kind !== "program") {
+    throw new Error(program.reason);
+  }
 
   const registry = createCommandRegistry(handlers);
   const initial = walkProgram(program, {
@@ -1123,11 +1130,15 @@ function dispatchOutcome(result: BashDispatchResult) {
 
 function renderInvocation(cursor: InvocationCursor): string[] {
   const executable = cursor.invocation.executable;
-  if (executable?.kind !== "known") throw new Error("expected known invocation executable");
+  if (executable?.kind !== "known") {
+    throw new Error("expected known invocation executable");
+  }
   return [
     executable.value,
     ...cursor.invocation.argv.map((argument) => {
-      if (argument.kind !== "known") throw new Error("expected known invocation argument");
+      if (argument.kind !== "known") {
+        throw new Error("expected known invocation argument");
+      }
       return argument.value;
     }),
   ];

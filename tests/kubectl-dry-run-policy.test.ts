@@ -39,8 +39,12 @@ function strictDryRunDecision(args: readonly string[], overrides: Record<string,
 }
 
 function builtinCalls(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(builtinCalls);
-  if (!value || typeof value !== "object") return [];
+  if (Array.isArray(value)) {
+    return value.flatMap(builtinCalls);
+  }
+  if (!value || typeof value !== "object") {
+    return [];
+  }
   const record = value as Record<string, unknown>;
   return [...(typeof record.call === "string" ? [record.call] : []), ...Object.values(record).flatMap(builtinCalls)];
 }
@@ -92,8 +96,9 @@ describe("declarative kubectl apply dry-run policy", () => {
         "-f",
         "manifest.yaml",
       ],
-    ])
+    ]) {
       expect(strictDryRunDecision(args), args.join(" ")).toBe("allow");
+    }
   });
 
   test("property: every declared non-dry-run value option consumes a dry-run-looking value instead of establishing dry-run", () => {
@@ -114,16 +119,18 @@ describe("declarative kubectl apply dry-run policy", () => {
       ["--filename", "manifest.yaml"],
       ["-k", "plugin-overlay"],
     ] as const;
-    for (const mode of modes)
+    for (const mode of modes) {
       for (const input of inputs) {
         for (const args of [
           ["apply", ...mode, ...input],
           [...mode, "apply", ...input],
           [...input, "apply", ...mode],
           ["apply", ...input, ...mode],
-        ])
+        ]) {
           expect(strictDryRunDecision(args), args.join(" ")).toBe("allow");
+        }
       }
+    }
   });
 
   test("property: every approved boolean is bare and every explicit value defers", () => {
@@ -140,11 +147,12 @@ describe("declarative kubectl apply dry-run policy", () => {
       .map(([, option]) => option.names[0]!);
     for (const option of booleans) {
       expect(strictDryRunDecision(["apply", "--dry-run=client", option, "-f", "manifest.yaml"]), option).toBe("allow");
-      if (option.startsWith("--"))
+      if (option.startsWith("--")) {
         expect(
           strictDryRunDecision(["apply", "--dry-run=client", `${option}=maybe`, "-f", "manifest.yaml"]),
           option,
         ).toBe("defer");
+      }
     }
   });
 
@@ -154,15 +162,17 @@ describe("declarative kubectl apply dry-run policy", () => {
       ["--filename", "manifest.yaml", "apply", "--dry-run=client"],
       ["--cascade=foreground", "apply", "--dry-run=client", "-f", "manifest.yaml"],
       ["--context=dev", "apply", "--dry-run=client", "-f", "manifest.yaml"],
-    ])
+    ]) {
       expect(strictDryRunDecision(args), args.join(" ")).toBe("allow");
+    }
 
     for (const args of [
       ["--force", "apply", "--dry-run=client", "-f", "manifest.yaml"],
       ["--validate", "apply", "--dry-run=client", "-f", "manifest.yaml"],
       ["-R", "apply", "--dry-run=client", "-f", "manifest.yaml"],
-    ])
+    ]) {
       expect(strictDryRunDecision(args), args.join(" ")).toBe("defer");
+    }
   });
 
   test("property: every apply-local bare option is post-apply only", () => {
@@ -205,8 +215,9 @@ describe("declarative kubectl apply dry-run policy", () => {
       ["apply", "--dry-run=client", "--validate=warn", "-f", "manifest.yaml"],
       ["apply", "--dry-run=client", "--output=json", "-f", "manifest.yaml"],
       ["apply", "--dry-run=client", "--unknown", "-f", "manifest.yaml"],
-    ])
+    ]) {
       expect(strictDryRunDecision(args), args.join(" ")).toBe("defer");
+    }
   });
 
   test("defers unsafe routes even where the native strict profile separately remains conservative", () => {

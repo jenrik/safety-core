@@ -26,7 +26,9 @@ export function importBashFunctions(environment: Environment, parent?: BashShell
   let invalid = false;
   for (const [key, binding] of Object.entries(modeledBindings(environment).values)) {
     const name = exportedBashFunctionName(key);
-    if (!name || binding.kind === "unset") continue;
+    if (!name || binding.kind === "unset") {
+      continue;
+    }
     if (parent?.missingFunctions.has(name)) {
       invalid = true;
       definitions.push(...(parent.functionCandidates.get(name) ?? []));

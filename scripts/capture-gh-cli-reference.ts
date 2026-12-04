@@ -52,7 +52,9 @@ interface MutableEntry {
 
 const args = parseArguments(process.argv.slice(2));
 const binaryInput = args.gh ?? Bun.which("gh");
-if (!binaryInput) fail("gh was not found; pass --gh /path/to/gh");
+if (!binaryInput) {
+  fail("gh was not found; pass --gh /path/to/gh");
+}
 const binary = resolve(binaryInput);
 
 const temporary = mkdtempSync(`${tmpdir()}/safety-core-gh-reference-`);
@@ -105,7 +107,9 @@ try {
   const documentedEnvironment = parseEnvironmentRoutes(environmentHelp);
   const visiblePaths = new Set(visible.map((entry) => entry.path.join(" ")));
   for (const hidden of HIDDEN_COMMANDS) {
-    if (visiblePaths.has(hidden)) fail(`hidden command unexpectedly appeared in help reference: gh ${hidden}`);
+    if (visiblePaths.has(hidden)) {
+      fail(`hidden command unexpectedly appeared in help reference: gh ${hidden}`);
+    }
   }
 
   const hidden = HIDDEN_COMMANDS.map(
@@ -176,11 +180,18 @@ function parseArguments(values: readonly string[]): { gh?: string; output?: stri
   const parsed: { gh?: string; output?: string } = {};
   for (let index = 0; index < values.length; index++) {
     const name = values[index]!;
-    if (name !== "--gh" && name !== "--output") fail(`unknown argument: ${name}`);
+    if (name !== "--gh" && name !== "--output") {
+      fail(`unknown argument: ${name}`);
+    }
     const value = values[++index];
-    if (!value) fail(`missing value for ${name}`);
-    if (name === "--gh") parsed.gh = value;
-    else parsed.output = value;
+    if (!value) {
+      fail(`missing value for ${name}`);
+    }
+    if (name === "--gh") {
+      parsed.gh = value;
+    } else {
+      parsed.output = value;
+    }
   }
   return parsed;
 }
@@ -192,7 +203,9 @@ async function stableCapture(
 ): Promise<string> {
   const first = await capture(binary, command, environment);
   const second = await capture(binary, command, environment);
-  if (first !== second) fail(`non-deterministic output from ${binary} ${command.join(" ")}`);
+  if (first !== second) {
+    fail(`non-deterministic output from ${binary} ${command.join(" ")}`);
+  }
   return first;
 }
 
@@ -224,8 +237,12 @@ function parseReference(reference: string): ReferenceEntry[] {
       const depth = heading[1]!.length;
       const usage = heading[2]!;
       const words = usage.split(/\s+/);
-      if (words[0] !== "gh" || words.length < depth) fail(`malformed reference heading: ${line}`);
-      if (entries.at(-1) && depth > entries.at(-1)!.depth + 1) fail(`reference heading depth jumped at: ${line}`);
+      if (words[0] !== "gh" || words.length < depth) {
+        fail(`malformed reference heading: ${line}`);
+      }
+      if (entries.at(-1) && depth > entries.at(-1)!.depth + 1) {
+        fail(`reference heading depth jumped at: ${line}`);
+      }
       current = {
         path: words.slice(1, depth),
         usage,
@@ -238,7 +255,9 @@ function parseReference(reference: string): ReferenceEntry[] {
       aliases = false;
       continue;
     }
-    if (!current) continue;
+    if (!current) {
+      continue;
+    }
     if (line === "Aliases") {
       aliases = true;
       continue;
@@ -274,15 +293,21 @@ function parseHelpTopics(
 ): readonly { readonly name: string; readonly summary: string; readonly executable: true }[] {
   const lines = help.split("\n");
   const start = lines.indexOf("HELP TOPICS");
-  if (start === -1) fail("gh help did not contain HELP TOPICS");
+  if (start === -1) {
+    fail("gh help did not contain HELP TOPICS");
+  }
   const topics = [];
   for (const line of lines.slice(start + 1)) {
     if (line.length === 0) {
-      if (topics.length > 0) break;
+      if (topics.length > 0) {
+        break;
+      }
       continue;
     }
     const match = /^  ([a-z0-9-]+):\s+(.+)$/.exec(line);
-    if (!match) fail(`malformed help topic: ${line}`);
+    if (!match) {
+      fail(`malformed help topic: ${line}`);
+    }
     if (!EXECUTABLE_HELP_SECTION_ENTRIES.has(match[1]!)) {
       topics.push(Object.freeze({ name: match[1]!, summary: match[2]!, executable: true as const }));
     }
@@ -295,9 +320,13 @@ function parseEnvironmentRoutes(help: string): readonly { readonly name: string 
   for (const line of help.split("\n")) {
     const leadingNames = /^((?:`[A-Za-z_][A-Za-z0-9_]*`(?:,\s*)?)+)(?: \([^)]*\))?:/.exec(line);
     if (leadingNames) {
-      for (const match of leadingNames[1]!.matchAll(/`([A-Za-z_][A-Za-z0-9_]*)`/g)) names.add(match[1]!);
+      for (const match of leadingNames[1]!.matchAll(/`([A-Za-z_][A-Za-z0-9_]*)`/g)) {
+        names.add(match[1]!);
+      }
     }
-    for (const match of line.matchAll(/\$(AppData|[A-Z][A-Z0-9_]*)\b/g)) names.add(match[1]!);
+    for (const match of line.matchAll(/\$(AppData|[A-Z][A-Z0-9_]*)\b/g)) {
+      names.add(match[1]!);
+    }
   }
   return Object.freeze([...names].sort(compareText).map((name) => Object.freeze({ name })));
 }
@@ -307,15 +336,23 @@ function validateCommands(commands: readonly ReferenceEntry[]): void {
   const aliases = new Set<string>();
   for (const command of commands) {
     const path = command.path.join(" ");
-    if (paths.has(path)) fail(`duplicate command path: gh ${path}`);
+    if (paths.has(path)) {
+      fail(`duplicate command path: gh ${path}`);
+    }
     paths.add(path);
     for (const aliasParts of command.aliases) {
       const alias = aliasParts.join(" ");
-      if (aliases.has(alias)) fail(`duplicate native alias: gh ${alias}`);
+      if (aliases.has(alias)) {
+        fail(`duplicate native alias: gh ${alias}`);
+      }
       aliases.add(alias);
     }
   }
-  for (const alias of aliases) if (paths.has(alias)) fail(`native alias collides with canonical path: gh ${alias}`);
+  for (const alias of aliases) {
+    if (paths.has(alias)) {
+      fail(`native alias collides with canonical path: gh ${alias}`);
+    }
+  }
 }
 
 function compareEntries(left: ReferenceEntry, right: ReferenceEntry): number {

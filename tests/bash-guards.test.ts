@@ -210,7 +210,9 @@ describe("single-pass Bash guards", () => {
 
     for (let first = 0; first < violations.length; first++) {
       for (let second = 0; second < violations.length; second++) {
-        if (first === second) continue;
+        if (first === second) {
+          continue;
+        }
         const [firstCommand, firstPolicy] = violations[first]!;
         const [secondCommand] = violations[second]!;
         expect(evaluateBashGuards({ source: `${firstCommand}; ${secondCommand}` })).toMatchObject({

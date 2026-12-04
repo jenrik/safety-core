@@ -95,7 +95,9 @@ export function emptyOutcomeSummary(): OutcomeSummary {
 export function appendOutcomeSummary(summary: OutcomeSummary, outcome: Outcome): OutcomeSummary {
   const candidate = redactOutcome(outcome);
   const strongest = selectStrongest(summary.strongest, candidate);
-  if (strongest === summary.strongest && (candidate.policies?.length ?? 0) === 0) return summary;
+  if (strongest === summary.strongest && (candidate.policies?.length ?? 0) === 0) {
+    return summary;
+  }
   return freeze({
     strongest,
     events: freeze({ kind: "append", previous: summary.events, outcome: candidate }),
@@ -108,9 +110,13 @@ export function mergeOutcomeSummaries(summaries: Iterable<OutcomeSummary>): Outc
   const events: OutcomeLog[] = [];
   for (const summary of summaries) {
     strongest = selectStrongest(strongest, summary.strongest);
-    if (summary.events.kind !== "empty") events.push(summary.events);
+    if (summary.events.kind !== "empty") {
+      events.push(summary.events);
+    }
   }
-  if (strongest === SAFE && events.length === 0) return EMPTY_OUTCOME_SUMMARY;
+  if (strongest === SAFE && events.length === 0) {
+    return EMPTY_OUTCOME_SUMMARY;
+  }
   return freeze({
     strongest,
     events:
@@ -176,7 +182,9 @@ export function policyDeny(span: SourceSpan, policy: PolicyEvidence): DenyOutcom
 export function withPolicySpan(outcome: Outcome, span: SourceSpan): Outcome {
   const policy = outcomePolicy(outcome);
   const policies = outcome.policies ?? (policy ? [policy] : []);
-  if (policies.length === 0) return outcome;
+  if (policies.length === 0) {
+    return outcome;
+  }
   const annotated = Object.freeze(policies.map((policy) => freeze({ ...policy, span: copySpan(span) })));
   return freeze({
     ...outcome,
@@ -216,15 +224,18 @@ export function strongestOutcome(outcomes: Iterable<Outcome>): Outcome {
     if (
       rank(redacted) > rank(strongest) ||
       (rank(redacted) === rank(strongest) && "policy" in redacted && redacted.policy)
-    )
+    ) {
       strongest = redacted;
+    }
   }
   return withPolicies(strongest, policies);
 }
 
 export function finalize(outcomes: Iterable<Outcome>): AuthorizationVerdict {
   const outcome = strongestOutcome(outcomes);
-  if (outcome.kind === "deny") return freeze({ kind: "deny", span: outcome.span });
+  if (outcome.kind === "deny") {
+    return freeze({ kind: "deny", span: outcome.span });
+  }
   return outcome.kind === "safe" ? ALLOW : NEUTRAL;
 }
 
@@ -242,7 +253,9 @@ function rank(outcome: Outcome): number {
 }
 
 function selectStrongest(current: Outcome, candidate: Outcome): Outcome {
-  if (candidate.kind === "deny") return candidate;
+  if (candidate.kind === "deny") {
+    return candidate;
+  }
   return rank(candidate) > rank(current) ||
     (rank(candidate) === rank(current) && "policy" in candidate && candidate.policy)
     ? candidate
@@ -259,7 +272,9 @@ function materializeOutcomes(root: OutcomeLog): readonly Outcome[] {
       outcomes.push(item.outcome);
       continue;
     }
-    if (visited.has(item)) continue;
+    if (visited.has(item)) {
+      continue;
+    }
     visited.add(item);
     switch (item.kind) {
       case "empty":
@@ -268,7 +283,9 @@ function materializeOutcomes(root: OutcomeLog): readonly Outcome[] {
         agenda.push({ kind: "emit", outcome: item.outcome }, item.previous);
         break;
       case "concat":
-        for (let index = item.parts.length - 1; index >= 0; index--) agenda.push(item.parts[index]!);
+        for (let index = item.parts.length - 1; index >= 0; index--) {
+          agenda.push(item.parts[index]!);
+        }
         break;
     }
   }

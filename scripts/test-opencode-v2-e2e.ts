@@ -12,12 +12,16 @@ async function run(command: string[], cwd: string, env: Record<string, string | 
   });
   const output = await new Response(child.stdout).text();
   const status = await child.exited;
-  if (status !== 0) throw new Error(`${command.join(" ")} failed with status ${status}`);
+  if (status !== 0) {
+    throw new Error(`${command.join(" ")} failed with status ${status}`);
+  }
   return output;
 }
 
 const plugin = (await run(["nix", "build", ".#opencodeV2Plugin", "--no-link", "--print-out-paths"], root)).trim();
-if (!plugin.startsWith("/nix/store/")) throw new Error("Nix did not produce an OpenCode V2 plugin path");
+if (!plugin.startsWith("/nix/store/")) {
+  throw new Error("Nix did not produce an OpenCode V2 plugin path");
+}
 
 await run([process.execPath, "install", "--frozen-lockfile"], e2e);
 
@@ -26,5 +30,6 @@ const environment = {
   SAFETY_CORE_E2E_ROOT: root,
   SAFETY_CORE_OPENCODE_V2_PLUGIN: plugin,
 };
-for (const scenario of ["secret-read", "judge-model-selection", "permission-prompt", "policy-reload"])
+for (const scenario of ["secret-read", "judge-model-selection", "permission-prompt", "policy-reload"]) {
   await run([drive, "run", `./${scenario}.ts`], e2e, environment);
+}

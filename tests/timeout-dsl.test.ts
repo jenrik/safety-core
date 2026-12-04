@@ -68,7 +68,9 @@ function timeoutEvent(result: ReturnType<typeof analyze>): InvocationView {
       candidate.executable?.kind === "known" &&
       candidate.executable.value === "timeout",
   );
-  if (!event) throw new Error("missing timeout invocation");
+  if (!event) {
+    throw new Error("missing timeout invocation");
+  }
   return event;
 }
 
@@ -147,9 +149,12 @@ describe("timeout DSL policy", () => {
   test("property: documented short clusters and value forms preserve the wrapper boundary", () => {
     const clusters = new Set<string>();
     const visit = (prefix: string, remaining: readonly string[]) => {
-      if (prefix) clusters.add(prefix);
-      for (let index = 0; index < remaining.length; index++)
+      if (prefix) {
+        clusters.add(prefix);
+      }
+      for (let index = 0; index < remaining.length; index++) {
         visit(`${prefix}${remaining[index]!}`, [...remaining.slice(0, index), ...remaining.slice(index + 1)]);
+      }
     };
     visit("", ["f", "p", "v"]);
 

@@ -648,7 +648,7 @@ function makeRule(path: string): GhCommandRule {
 
 function exclusion(path: string): { reason: GhExclusionReason; rationale: string; outputTrust: string } {
   const leaf = path.split(" ").at(-1)!;
-  if (["accessibility", "actions", "version"].includes(path))
+  if (["accessibility", "actions", "version"].includes(path)) {
     return {
       reason: "external-execution",
       rationale:
@@ -656,20 +656,23 @@ function exclusion(path: string): { reason: GhExclusionReason; rationale: string
       outputTrust:
         "Static command output is not enough to trust the preceding configuration, network, and external-execution routes.",
     };
-  if (GROUP_PATHS.has(path))
+  }
+  if (GROUP_PATHS.has(path)) {
     return {
       reason: "interaction",
       rationale:
         "A command group without a reviewed leaf may print configuration-dependent help or trigger context-dependent selection.",
       outputTrust: "Group behavior is context-dependent and not trusted.",
     };
-  if (MUTATING_VERBS.has(leaf))
+  }
+  if (MUTATING_VERBS.has(leaf)) {
     return {
       reason: "mutation",
       rationale: "This command can change GitHub, repository, account, workflow, project, or local state.",
       outputTrust: "Mutation output and prompts are not trusted.",
     };
-  if (LOCAL_OR_EXTERNAL_PATHS.has(path))
+  }
+  if (LOCAL_OR_EXTERNAL_PATHS.has(path)) {
     return {
       reason:
         path.includes("download") || path.includes("read-file") || path.endsWith(" clone")
@@ -679,29 +682,33 @@ function exclusion(path: string): { reason: GhExclusionReason; rationale: string
         "This command can read or write local paths, download data, or invoke an external browser, editor, pager, helper, or program.",
       outputTrust: "Local I/O and external-program output are not trusted.",
     };
-  if (CREDENTIAL_PATHS.has(path))
+  }
+  if (CREDENTIAL_PATHS.has(path)) {
     return {
       reason: "arbitrary-content",
       rationale:
         "This command can display authentication, configuration, key, secret, variable, alias, or extension information.",
       outputTrust: "Credential-adjacent configuration output is not trusted.",
     };
-  if (HIDDEN_COMMANDS.has(path) || PREVIEW_COMMANDS.has(path))
+  }
+  if (HIDDEN_COMMANDS.has(path) || PREVIEW_COMMANDS.has(path)) {
     return {
       reason: "unreviewed-behavior",
       rationale:
         "This hidden or preview route is not a stable credential-safe interface and requires review after upstream changes.",
       outputTrust: "Hidden or preview behavior is not trusted.",
     };
+  }
   if (
     ["list", "ls", "view", "status", "search", "checks", "check", "diff", "logs", "ports", "get", "code"].includes(leaf)
-  )
+  ) {
     return {
       reason: "arbitrary-content",
       rationale:
         "Successful or failure output can contain unrestricted remote content and may use a configured pager or renderer.",
       outputTrust: "Remote content, server error text, and pager output are not trusted.",
     };
+  }
   return {
     reason: "unreviewed-behavior",
     rationale:

@@ -144,13 +144,14 @@ export function evaluateBashGuards(options: BashGuardOptions): BashGuardEvaluati
       candidate.decision === "deny" &&
       ["secret-read", "kubectl", "unsupported-shell-source", "gh-pr-create"].includes(candidate.name),
   );
-  if (policy)
+  if (policy) {
     return Object.freeze({
       kind: "block",
       reason: policy.reason ?? `${policy.name} is blocked`,
       policy,
       policies: analysis.policies,
     });
+  }
   return Object.freeze({
     kind: "pass",
     status:
@@ -197,12 +198,20 @@ export function evaluateConfiguredBash(options: BashConfiguredOptions) {
 
 function configuredHandlers(snapshot: BashProfileSnapshot): readonly PolicyObserver[] {
   const handlers: PolicyObserver[] = [...baseHandlers];
-  if (snapshot.readOnlyBash) handlers.push(...genericReadOnlyHandlers);
-  for (const [profile, executable] of STRICT_BASH_PROFILE_EXECUTABLES)
-    if (snapshot.strictProfiles[profile]) handlers.push(...strictReadOnlyHandlers(executable));
-  if (snapshot.ghApiReadOnly) handlers.push(ghApiHandler);
-  if (snapshot.ghPrCreate.enabled)
+  if (snapshot.readOnlyBash) {
+    handlers.push(...genericReadOnlyHandlers);
+  }
+  for (const [profile, executable] of STRICT_BASH_PROFILE_EXECUTABLES) {
+    if (snapshot.strictProfiles[profile]) {
+      handlers.push(...strictReadOnlyHandlers(executable));
+    }
+  }
+  if (snapshot.ghApiReadOnly) {
+    handlers.push(ghApiHandler);
+  }
+  if (snapshot.ghPrCreate.enabled) {
     handlers.push(ghPrCreateHandler(snapshot.ghPrCreate), ...ghPrCreateInterpreterObservers);
+  }
   return Object.freeze([...new Set(handlers)]);
 }
 
@@ -225,20 +234,28 @@ function profileDecision(
       policy.decision === "defer" &&
       (policy.readOnly?.tool === "strace" || policy.readOnly?.tool === "dynamic-executable"),
   );
-  if (own.length === 0)
+  if (own.length === 0) {
     return sharedDefer || analysis.outcome.kind === "failure"
       ? Object.freeze({ kind: "defer" })
       : Object.freeze({ kind: "ignore" });
+  }
   const denied = own.find((policy) => policy.decision === "deny");
-  if (denied)
+  if (denied) {
     return Object.freeze({ kind: "deny", profile, reason: denied.reason ?? `${profile} denied the Bash command` });
+  }
   const ownSpans = new Set(own.map(policySpan));
   const foreign = analysis.policies.some(
     (policy) =>
       !belongsToProfile(policy, profile) && (!isBaselineEvidence(policy) || !ownSpans.has(policySpan(policy))),
   );
-  if (sharedDefer || foreign || own.some((policy) => policy.decision !== "allow") || analysis.verdict.kind !== "allow")
+  if (
+    sharedDefer ||
+    foreign ||
+    own.some((policy) => policy.decision !== "allow") ||
+    analysis.verdict.kind !== "allow"
+  ) {
     return Object.freeze({ kind: "defer" });
+  }
   return Object.freeze({
     kind: "allow",
     profile,
@@ -247,25 +264,48 @@ function profileDecision(
 }
 function enabledProfiles(snapshot: BashProfileSnapshot): BashPermissionProfile[] {
   const profiles: BashPermissionProfile[] = [];
-  if (snapshot.ghPrCreate.enabled) profiles.push("ghPrCreate");
-  if (snapshot.ghApiReadOnly) profiles.push("ghApiReadOnly");
-  if (snapshot.readOnlyBash) profiles.push("readOnlyBash");
-  for (const [profile] of STRICT_BASH_PROFILE_EXECUTABLES) if (snapshot.strictProfiles[profile]) profiles.push(profile);
+  if (snapshot.ghPrCreate.enabled) {
+    profiles.push("ghPrCreate");
+  }
+  if (snapshot.ghApiReadOnly) {
+    profiles.push("ghApiReadOnly");
+  }
+  if (snapshot.readOnlyBash) {
+    profiles.push("readOnlyBash");
+  }
+  for (const [profile] of STRICT_BASH_PROFILE_EXECUTABLES) {
+    if (snapshot.strictProfiles[profile]) {
+      profiles.push(profile);
+    }
+  }
   return profiles;
 }
 function selectPermission(
   snapshot: BashProfileSnapshot,
   profiles: Readonly<Record<BashPermissionProfile, BashConfiguredPermissionDecision>>,
 ): BashConfiguredPermissionDecision {
-  for (const profile of enabledProfiles(snapshot)) if (profiles[profile]?.kind === "deny") return profiles[profile]!;
-  for (const profile of enabledProfiles(snapshot))
-    if (profiles[profile] && profiles[profile]!.kind !== "ignore") return profiles[profile]!;
+  for (const profile of enabledProfiles(snapshot)) {
+    if (profiles[profile]?.kind === "deny") {
+      return profiles[profile]!;
+    }
+  }
+  for (const profile of enabledProfiles(snapshot)) {
+    if (profiles[profile] && profiles[profile]!.kind !== "ignore") {
+      return profiles[profile]!;
+    }
+  }
   return Object.freeze({ kind: "ignore" });
 }
 function belongsToProfile(policy: PolicyEvidence, profile: BashPermissionProfile): boolean {
-  if (profile === "ghPrCreate") return policy.name === "gh-pr-create";
-  if (profile === "ghApiReadOnly") return policy.name === "gh-api";
-  if (profile === "readOnlyBash") return policy.name === "generic-read-only";
+  if (profile === "ghPrCreate") {
+    return policy.name === "gh-pr-create";
+  }
+  if (profile === "ghApiReadOnly") {
+    return policy.name === "gh-api";
+  }
+  if (profile === "readOnlyBash") {
+    return policy.name === "generic-read-only";
+  }
   return (
     policy.name === "strict-read-only" &&
     STRICT_BASH_PROFILE_EXECUTABLES.some(
@@ -371,7 +411,11 @@ function initialEnvironment(initial: BashInitialEnvironment | undefined, limits:
     steps: limits.maxSteps,
     workItems: limits.maxWorkItems,
   });
-  if (initial?.kind === "verified") return fromVerifiedInitialEnvironment(initial.values, budgets);
-  if (initial?.kind === "filtered") return fromFilteredInitialEnvironment(initial.values, initial.unset, budgets);
+  if (initial?.kind === "verified") {
+    return fromVerifiedInitialEnvironment(initial.values, budgets);
+  }
+  if (initial?.kind === "filtered") {
+    return fromFilteredInitialEnvironment(initial.values, initial.unset, budgets);
+  }
   return fromInitialEnvironment({}, budgets);
 }

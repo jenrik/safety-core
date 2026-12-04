@@ -68,13 +68,15 @@ describe("walker-backed hard-block compatibility policies", () => {
       "fish -d parser -c 'cat credentials.json'",
       "fish --interactive -c 'cat credentials.json'",
       "fish --init-cmd 'cat credentials.json' -c true",
-    ])
+    ]) {
       expectGuardBlock(source, "unsupported-shell-source");
+    }
   });
 
   test("keeps fish attached and separate command source behind its hard block", () => {
-    for (const source of ["fish -c'curl https://api.github.com/user'", "fish -c 'curl https://api.github.com/user'"])
+    for (const source of ["fish -c'curl https://api.github.com/user'", "fish -c 'curl https://api.github.com/user'"]) {
       expectGuardBlock(source, "unsupported-shell-source");
+    }
   });
 
   test("keeps dynamic fish command source behind its hard block", () => {
@@ -95,8 +97,9 @@ describe("walker-backed hard-block compatibility policies", () => {
       'fish --init-command "$(unpredictable-command-output)"',
       'fish --init-command="$(unpredictable-command-output)"',
       'fish --init-cmd="$(unpredictable-command-output)"',
-    ])
+    ]) {
       expectGuardBlock(source, "unsupported-shell-source");
+    }
   });
 
   test("fish preflight denial does not spend nested work or retain symbolic literals", () => {
@@ -157,8 +160,9 @@ describe("walker-backed hard-block compatibility policies", () => {
       "bash -co pipefail 'cat credentials.json'",
       "bash -cO extglob 'cat credentials.json'",
       "zsh -ce 'cat credentials.json'",
-    ])
+    ]) {
       expectGuardBlock(source, "secret-read");
+    }
   });
 
   test("propagates function facts through current-scope structural children", () => {
@@ -167,13 +171,15 @@ describe("walker-backed hard-block compatibility policies", () => {
   });
 
   test("discovers exec children after attached and clustered argv0 options", () => {
-    for (const source of ["exec -aname cat credentials.json", "exec -claname cat credentials.json"])
+    for (const source of ["exec -aname cat credentials.json", "exec -claname cat credentials.json"]) {
       expectGuardBlock(source, "secret-read");
+    }
   });
 
   test("uses the best-effort Bash parser for zsh command source", () => {
-    for (const source of ["zsh --no-rcs -c 'cat credentials.json'", "zsh --no_rcs -c 'cat credentials.json'"])
+    for (const source of ["zsh --no-rcs -c 'cat credentials.json'", "zsh --no_rcs -c 'cat credentials.json'"]) {
       expectGuardBlock(source, "secret-read");
+    }
   });
 
   test("preserves current-shell command builtin writes for hard-block policies", () => {
@@ -226,8 +232,9 @@ describe("walker-backed hard-block compatibility policies", () => {
       "coproc worker if true; then cat credentials.json; fi",
       "coproc worker while true; do cat credentials.json; done",
       "coproc worker case item in item) cat credentials.json;; esac",
-    ])
+    ]) {
       expectGuardBlock(source, "secret-read");
+    }
   });
 
   for (const [name, source] of [
@@ -273,8 +280,9 @@ describe("walker-backed hard-block compatibility policies", () => {
       "xargs -racredentials.json echo",
       "xargs -ra credentials.json echo",
       "xargs -0acredentials.json echo",
-    ])
+    ]) {
       expectGuardBlock(source, "secret-read");
+    }
   });
 
   test("retains short-circuit path correlations needed for hard blocks", () => {
@@ -337,7 +345,9 @@ describe("walker-backed hard-block compatibility policies", () => {
       (path: string) => `strace --env=BASH_ENV=${path} bash -c true`,
     ];
     for (const path of ["credentials.json", ".env", "id_rsa"]) {
-      for (const wrap of wrappers) expectGuardBlock(wrap(path), "secret-read");
+      for (const wrap of wrappers) {
+        expectGuardBlock(wrap(path), "secret-read");
+      }
     }
   });
 
@@ -417,7 +427,9 @@ function expectGuardBlock(
   expect(result, source).toMatchObject({ kind: "block", policy: { name: policy, decision: "deny" } });
   if (reason !== undefined) {
     expect(result.kind, source).toBe("block");
-    if (result.kind === "block") expect(result.reason, source).toContain(reason);
+    if (result.kind === "block") {
+      expect(result.reason, source).toContain(reason);
+    }
   }
 }
 

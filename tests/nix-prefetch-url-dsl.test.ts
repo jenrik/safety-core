@@ -34,7 +34,9 @@ function decision(args: readonly string[], overrides: Record<string, unknown> = 
 }
 
 function permutations<T>(values: readonly T[]): T[][] {
-  if (values.length < 2) return [[...values]];
+  if (values.length < 2) {
+    return [[...values]];
+  }
   return values.flatMap((value, index) =>
     permutations([...values.slice(0, index), ...values.slice(index + 1)]).map((tail) => [value, ...tail]),
   );
@@ -65,8 +67,9 @@ describe("nix-prefetch-url read-only DSL policy", () => {
           [...options, url, "sha256-deadbeef"],
           [url, ...options, "sha256-deadbeef"],
           [url, "sha256-deadbeef", ...options],
-        ])
+        ]) {
           expect(decision(args), args.join(" ")).toBe("allow");
+        }
       }
     }
   });
@@ -89,8 +92,9 @@ describe("nix-prefetch-url read-only DSL policy", () => {
       ["https://example.test/source", "--unknown"],
       ["--help"],
       ["--version"],
-    ])
+    ]) {
       expect(decision(args), args.join(" ")).toBe("defer");
+    }
 
     const unknown = { kind: "unknown", reason: { kind: "expansion" } };
     expect(decision([], { argv: [unknown] })).toBe("defer");

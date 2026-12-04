@@ -209,7 +209,9 @@ describe("open Bash policy decision algebra", () => {
     const trace = result.traces[0]!;
 
     expect(trace.event).toBe(event);
-    if (event.kind !== "invocation") throw new Error("Expected an invocation event");
+    if (event.kind !== "invocation") {
+      throw new Error("Expected an invocation event");
+    }
     expect(trace.event.kind === "invocation" && trace.event.argv).toBe(event.argv);
     expect(trace.event.environment).toBe(event.environment);
     expect(Object.isFrozen(result)).toBeTrue();

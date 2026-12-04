@@ -94,8 +94,9 @@ describe("gh pr create policy", () => {
       "GH_EDITOR=printf gh pr create --repo github.com/acme/widgets --fill",
       "/usr/bin/gh pr create --repo github.com/acme/widgets --fill",
       "gh pr create --repo github.com/acme/widgets --fill > result.txt",
-    ])
+    ]) {
       expect(decision(command), command).toBe("deny");
+    }
   });
 
   test("denies direct gh api calls, including pull-request equivalents", () => {

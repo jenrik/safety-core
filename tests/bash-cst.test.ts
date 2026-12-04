@@ -25,7 +25,9 @@ afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
 function programFor(source: string) {
   const result = parseBashProgram(source);
   expect(result.kind).not.toBe("parse-failure");
-  if (result.kind === "parse-failure") throw new Error(result.reason);
+  if (result.kind === "parse-failure") {
+    throw new Error(result.reason);
+  }
   return result;
 }
 
@@ -61,7 +63,9 @@ describe("parseBashProgram", () => {
       ]) {
         const statement = programFor(source).statements[0];
         expect(statement, source).toMatchObject({ kind: "command" });
-        if (statement?.kind !== "command") continue;
+        if (statement?.kind !== "command") {
+          continue;
+        }
         expect(
           statement.words.map((word) => word.text),
           source,
@@ -135,7 +139,9 @@ describe("parseBashProgram", () => {
       const statement = programFor(source).statements[0]!;
       expect(statement.kind, source).toBe(kind);
       expect(statement, source).toMatchObject({ body: { kind: "subshell" } });
-      if (name !== undefined) expect(statement, source).toMatchObject({ name });
+      if (name !== undefined) {
+        expect(statement, source).toMatchObject({ name });
+      }
       expect(JSON.stringify(statement).match(/nested-/g), source).toHaveLength(1);
     }
   });
@@ -205,7 +211,9 @@ describe("parseBashProgram", () => {
     ] as const) {
       const result = parseBashProgram(source);
       expect(result.kind, source).toBe("parse-failure");
-      if (result.kind !== "parse-failure") continue;
+      if (result.kind !== "parse-failure") {
+        continue;
+      }
       expect(
         result.program.statements.map((statement) =>
           statement.kind === "command" && statement.words[0]?.kind === "word"
@@ -226,7 +234,9 @@ describe("parseBashProgram", () => {
       for (const suffix of ["if true; then nested", "echo $(nested", "fn(){ nested", "bad &&"] as const) {
         const result = parseBashProgram(`${first}; ${suffix}`);
         expect(result.kind, suffix).toBe("parse-failure");
-        if (result.kind !== "parse-failure") continue;
+        if (result.kind !== "parse-failure") {
+          continue;
+        }
         expect(result.program.statements, suffix).toHaveLength(1);
         expect(result.program.statements[0], suffix).toMatchObject({
           kind: "command",
@@ -318,7 +328,9 @@ describe("parseBashProgram", () => {
         },
       ],
     });
-    if (command.kind !== "command") throw new Error("expected command");
+    if (command.kind !== "command") {
+      throw new Error("expected command");
+    }
     expect(command.redirects[0]!.words[0]!.span.start).toBeLessThan(command.words[1]!.span.start);
   });
 
@@ -435,7 +447,9 @@ describe("parseBashProgram", () => {
 });
 
 function assertProjectionData(value: unknown, source: string): void {
-  if (!value || typeof value !== "object") return;
+  if (!value || typeof value !== "object") {
+    return;
+  }
   expect(Object.isFrozen(value)).toBeTrue();
   const record = value as Record<string, unknown>;
   if ("span" in record) {
@@ -448,5 +462,7 @@ function assertProjectionData(value: unknown, source: string): void {
     const span = record.span as { start: number; end: number };
     expect(source.slice(span.start, span.end)).toBe(record.text);
   }
-  for (const child of Object.values(record)) assertProjectionData(child, source);
+  for (const child of Object.values(record)) {
+    assertProjectionData(child, source);
+  }
 }

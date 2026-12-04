@@ -67,8 +67,9 @@ export function findSubcommand(args: readonly string[]): { readonly name: string
       shortAttached(argument, API_VALUE_FLAGS) ||
       shortAttached(argument, PR_VALUE_FLAGS) ||
       argument.startsWith("-")
-    )
+    ) {
       continue;
+    }
     return { name: argument, index };
   }
   return undefined;
@@ -82,7 +83,9 @@ export function findResolvedSubcommand(
   | undefined {
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
-    if (argument?.kind !== "known") return { kind: "unknown" };
+    if (argument?.kind !== "known") {
+      return { kind: "unknown" };
+    }
     if (
       GLOBAL_VALUE_FLAGS.has(argument.value) ||
       API_VALUE_FLAGS.has(argument.value) ||
@@ -98,8 +101,9 @@ export function findResolvedSubcommand(
       shortAttached(argument.value, API_VALUE_FLAGS) ||
       shortAttached(argument.value, PR_VALUE_FLAGS) ||
       argument.value.startsWith("-")
-    )
+    ) {
       continue;
+    }
     return { kind: "known", name: argument.value, index };
   }
   return undefined;

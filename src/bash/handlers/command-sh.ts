@@ -44,24 +44,40 @@ function handleShellArguments(
     const inherited = shellStartupEnvironmentRoute(name, cursor, context, []);
     return typeof inherited === "boolean" ? dynamicExecutableIndeterminate(context.span) : inherited;
   }
-  if (parsed.terminal?.id === "informational") return indeterminate(context.span);
+  if (parsed.terminal?.id === "informational") {
+    return indeterminate(context.span);
+  }
   const privileged = name === "bash" && parsed.options.some((option) => option.spelling === "-p");
   const initOptions = parsed.options.filter((option) => option.id === "init-command");
   const initCommands = initOptions.flatMap((option) => (option.value?.kind === "known" ? [option.value.value] : []));
   for (const option of parsed.options) {
-    if (option.id !== "startup-file") continue;
+    if (option.id !== "startup-file") {
+      continue;
+    }
     startup.detected = true;
-    if (option.value?.kind !== "known") return dynamicExecutableIndeterminate(context.span);
-    if (isSecretPath(option.value.value)) return secretScriptDeny(name, option.value.value, context);
+    if (option.value?.kind !== "known") {
+      return dynamicExecutableIndeterminate(context.span);
+    }
+    if (isSecretPath(option.value.value)) {
+      return secretScriptDeny(name, option.value.value, context);
+    }
   }
   const inheritedStartup = privileged ? false : shellStartupEnvironmentRoute(name, cursor, context, parsed.options);
-  if (typeof inheritedStartup !== "boolean") return inheritedStartup;
+  if (typeof inheritedStartup !== "boolean") {
+    return inheritedStartup;
+  }
   startup.detected ||= inheritedStartup;
-  if (shellInvocationMayReadStartup(name, parsed.options)) startup.detected = true;
-  if (initOptions.some((option) => option.value?.kind !== "known")) return dynamicShellCommandTarget(name, context);
+  if (shellInvocationMayReadStartup(name, parsed.options)) {
+    startup.detected = true;
+  }
+  if (initOptions.some((option) => option.value?.kind !== "known")) {
+    return dynamicShellCommandTarget(name, context);
+  }
   if (parsed.terminal) {
     const script = parsed.terminal.value;
-    if (!script || script.kind !== "known") return dynamicShellCommandTarget(name, context);
+    if (!script || script.kind !== "known") {
+      return dynamicShellCommandTarget(name, context);
+    }
     const original = arguments_[parsed.terminal.index]!;
     return shellCommandTarget(
       name,
@@ -73,14 +89,18 @@ function handleShellArguments(
     );
   }
   const operand = arguments_[parsed.operandIndex];
-  if (operand?.kind === "known" && isSecretPath(operand.value)) return secretScriptDeny(name, operand.value, context);
+  if (operand?.kind === "known" && isSecretPath(operand.value)) {
+    return secretScriptDeny(name, operand.value, context);
+  }
   return initCommands.length > 0
     ? shellCommandTarget(name, initCommands.join(";\n"), undefined, false, context, privileged)
     : dynamicExecutableIndeterminate(context.span);
 }
 
 function dynamicShellCommandTarget(name: string, context: Parameters<CommandHandler["handle"]>[1]): BashDispatchResult {
-  if (name === "fish") return unsupportedFishSource(context);
+  if (name === "fish") {
+    return unsupportedFishSource(context);
+  }
   return context.continueWithOpaque("unsupported-execution", undefined, {
     isolate: true,
     route: "shell-command",
@@ -89,21 +109,35 @@ function dynamicShellCommandTarget(name: string, context: Parameters<CommandHand
 }
 
 function shellOptionGrammar(name: string): OptionGrammar {
-  if (name === "fish") return FISH_OPTIONS;
-  if (name === "zsh") return ZSH_OPTIONS;
-  if (name === "bash") return BASH_OPTIONS;
+  if (name === "fish") {
+    return FISH_OPTIONS;
+  }
+  if (name === "zsh") {
+    return ZSH_OPTIONS;
+  }
+  if (name === "bash") {
+    return BASH_OPTIONS;
+  }
   return POSIX_SHELL_OPTIONS;
 }
 
 function shellInvocationMayReadStartup(name: string, options: readonly { readonly id: string }[]): boolean {
   const ids = new Set(options.map((option) => option.id));
   // zsh always reads its installation-global zshenv before RCS can suppress later files.
-  if (name === "zsh") return true;
+  if (name === "zsh") {
+    return true;
+  }
   // fish reads configuration before command source unless --no-config is present.
-  if (name === "fish") return !ids.has("no-config");
+  if (name === "fish") {
+    return !ids.has("no-config");
+  }
   // Keep unreviewed sh-family interactive/login startup conservative.
-  if (["sh", "dash", "ksh"].includes(name)) return ids.has("interactive") || ids.has("login");
-  if (name !== "bash") return false;
+  if (["sh", "dash", "ksh"].includes(name)) {
+    return ids.has("interactive") || ids.has("login");
+  }
+  if (name !== "bash") {
+    return false;
+  }
 
   const loginStartup = ids.has("login") && !ids.has("no-profile");
   const interactiveStartup = ids.has("interactive") && !ids.has("login") && !ids.has("no-rc");
@@ -177,13 +211,21 @@ function shellStartupEnvironmentRoute(
   for (const environmentName of names) {
     const environment = cursor.invocation.environment;
     if (!hasBinding(environment, environmentName)) {
-      if (environment.missingBindings === "unknown") return true;
+      if (environment.missingBindings === "unknown") {
+        return true;
+      }
       continue;
     }
     const value = lookupBinding(environment, environmentName).value;
-    if (value.kind === "unknown") return true;
-    if (value.kind !== "known" || value.value.length === 0) continue;
-    if (isSecretPath(value.value)) return secretScriptDeny(name, value.value, context);
+    if (value.kind === "unknown") {
+      return true;
+    }
+    if (value.kind !== "known" || value.value.length === 0) {
+      continue;
+    }
+    if (isSecretPath(value.value)) {
+      return secretScriptDeny(name, value.value, context);
+    }
     return true;
   }
   return false;

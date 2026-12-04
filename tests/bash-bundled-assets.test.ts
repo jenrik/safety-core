@@ -10,7 +10,9 @@ const root = resolve(import.meta.dir, "..");
 const fixtures: string[] = [];
 
 afterAll(() => {
-  for (const fixture of fixtures) rmSync(fixture, { force: true, recursive: true });
+  for (const fixture of fixtures) {
+    rmSync(fixture, { force: true, recursive: true });
+  }
 });
 
 test("resolves generated source, packed core, and source adapter grammars independently of the runtime", () => {

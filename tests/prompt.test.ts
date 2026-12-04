@@ -98,9 +98,13 @@ async function readFrame(socket: Socket): Promise<Buffer> {
   let pending = Buffer.alloc(0);
   for await (const chunk of socket) {
     pending = Buffer.concat([pending, chunk]);
-    if (pending.length < 4) continue;
+    if (pending.length < 4) {
+      continue;
+    }
     const length = pending.readUInt32BE(0);
-    if (pending.length >= length + 4) return pending.subarray(4, length + 4);
+    if (pending.length >= length + 4) {
+      return pending.subarray(4, length + 4);
+    }
   }
   throw new Error("prompt server closed before responding");
 }

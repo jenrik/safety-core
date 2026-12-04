@@ -62,7 +62,9 @@ function genericWithEnvironment(command: string, values: Readonly<Record<string,
 
 function strict(command: string, executable: string): string {
   const profile = STRICT_BASH_PROFILE_EXECUTABLES.find(([, candidate]) => candidate === executable)?.[0];
-  if (!profile) throw new Error(`No strict profile for ${executable}`);
+  if (!profile) {
+    throw new Error(`No strict profile for ${executable}`);
+  }
   return configured(
     command,
     snapshot({
@@ -91,8 +93,9 @@ describe("generic read-only Bash profile", () => {
       "git worktree list",
       "sha256sum README.md",
       "git show --no-ext-diff HEAD | sha256sum && git diff --stat origin/main...origin/feature",
-    ])
+    ]) {
       expect(generic(command), command).toBe("allow");
+    }
   });
 
   test("keeps Tea mutations and Git forms that can explicitly execute, write, or read outside the repository deferred", () => {
@@ -108,8 +111,9 @@ describe("generic read-only Bash profile", () => {
       "git diff --output=patch origin/main...origin/feature",
       "git diff --no-index README.md credentials.json",
       "sha256sum README.md > digest",
-    ])
+    ]) {
       expect(generic(command), command).toBe("defer");
+    }
   });
 
   test("trusts inherited Git execution-routing variables but defers script assignments", () => {
@@ -119,8 +123,9 @@ describe("generic read-only Bash profile", () => {
       "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.external GIT_CONFIG_VALUE_0=/tmp/diff-helper; git diff --stat origin/main...origin/feature",
       "export GIT_PAGER='sh -c false'; git log --oneline HEAD",
       "export PAGER=less; git diff --check",
-    ])
+    ]) {
       expect(generic(command), command).toBe("defer");
+    }
     for (const [name, value] of [
       ["PAGER", "less"],
       ["GIT_PAGER", "less"],
@@ -128,8 +133,9 @@ describe("generic read-only Bash profile", () => {
       ["GIT_CONFIG_GLOBAL", "/tmp/gitconfig"],
       ["GIT_CONFIG_SYSTEM", "/tmp/gitconfig"],
       ["GIT_CONFIG_PARAMETERS", "'diff.external=/tmp/diff-helper'"],
-    ] as const)
+    ] as const) {
       expect(genericWithEnvironment("git diff --check", { [name]: value }), `${name}=${value}`).toBe("allow");
+    }
   });
 
   test("property: strace output forms never preserve a generic read-only allow", () => {
@@ -198,8 +204,9 @@ describe("generic read-only Bash profile", () => {
       ...insertBlock([blocks[1]!, blocks[2]!], blocks[0]!),
       ...insertBlock([blocks[0]!, blocks[2]!], blocks[1]!),
       ...insertBlock([blocks[0]!, blocks[1]!], blocks[2]!),
-    ])
+    ]) {
       expect(generic(`git diff ${args.join(" ")}`), args.join(" ")).toBe("allow");
+    }
   });
 });
 
@@ -236,8 +243,9 @@ describe("strict credential-safe CLI profiles", () => {
       ["pip", "pip list"],
       ["uv", "uv pip tree"],
       ["yarn", "yarn workspaces list"],
-    ] as const)
+    ] as const) {
       expect(strict(command, executable), command).toBe("allow");
+    }
   });
 
   test("defers credentials, writes, unreviewed flags, protected resources, and unknown commands", () => {
@@ -303,8 +311,9 @@ describe("strict credential-safe CLI profiles", () => {
       ["docker", "/usr/bin/docker image ls"],
       ["docker", "LD_PRELOAD=/tmp/instrumentation.so docker image ls"],
       ["npm", "NODE_OPTIONS=--require=./instrumentation.js npm view package"],
-    ] as const)
+    ] as const) {
       expect(strict(command, executable), command).toBe("defer");
+    }
   });
 
   test("keeps native kubectl apply dry-runs conservative while the DSL owns approval", () => {
@@ -325,8 +334,9 @@ describe("strict credential-safe CLI profiles", () => {
       "strace -f kubectl apply --dry-run=client -f manifest.yaml",
       "sh -c 'kubectl apply --dry-run=client -f manifest.yaml'",
       "/usr/bin/kubectl apply --dry-run=client -f manifest.yaml",
-    ])
+    ]) {
       expect(strict(command, "kubectl"), command).toBe("defer");
+    }
   });
 
   test("property: reviewed profiles never permit shell injection or flags", () => {
@@ -340,7 +350,9 @@ describe("strict credential-safe CLI profiles", () => {
     ] as const;
     const suffixes = ["; id", " && id", " | sh", " > output", " $(id)", " --token value"];
     for (const [executable, command] of commands) {
-      for (const suffix of suffixes) expect(strict(`${command}${suffix}`, executable)).toBe("defer");
+      for (const suffix of suffixes) {
+        expect(strict(`${command}${suffix}`, executable)).toBe("defer");
+      }
     }
   });
 
@@ -448,16 +460,18 @@ describe("strict credential-safe CLI profiles", () => {
       ["--filename", "manifest.yaml"],
       ["-k", "plugin-overlay"],
     ] as const;
-    for (const mode of modes)
+    for (const mode of modes) {
       for (const input of inputs) {
         for (const args of [
           ["apply", ...mode, ...input],
           [...mode, "apply", ...input],
           [...input, "apply", ...mode],
           ["apply", ...input, ...mode],
-        ])
+        ]) {
           expect(strict(["kubectl", ...args].join(" "), "kubectl"), args.join(" ")).toBe("defer");
+        }
       }
+    }
   });
 
   test("property: credential-safe Podman and npm aliases preserve the allow decision", () => {
@@ -473,8 +487,9 @@ describe("strict credential-safe CLI profiles", () => {
       "podman secret ls",
       "podman volume list",
       "podman volume ls",
-    ])
+    ]) {
       expect(strict(command, "podman"), command).toBe("allow");
+    }
 
     for (const command of [
       "npm search safety-core",
@@ -487,8 +502,9 @@ describe("strict credential-safe CLI profiles", () => {
       "npm list",
       "npm ll",
       "npm la",
-    ])
+    ]) {
       expect(strict(command, "npm"), command).toBe("allow");
+    }
   });
 
   test("property: container-list aliases that expose configured commands always defer", () => {
@@ -520,8 +536,9 @@ describe("strict credential-safe CLI profiles", () => {
       "tofu providers lock",
       "tofu providers mirror output",
       "tofu validate",
-    ])
+    ]) {
       expect(strict(command, "tofu"), command).toBe("defer");
+    }
   });
 
   test("property: npm json output may appear anywhere and unknown flags always defer", () => {

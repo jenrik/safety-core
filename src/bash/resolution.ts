@@ -82,24 +82,38 @@ export function resolveBashExecutionTarget(
   domain: BashLookupDomain,
 ): BashExecutionTargetKind {
   const executable = command.executable;
-  if (!executable || executable.kind !== "known" || !executable.value) return "unresolved";
+  if (!executable || executable.kind !== "known" || !executable.value) {
+    return "unresolved";
+  }
   const name = executable.value;
-  if (domain === "external-path") return pathLookupUncertain(state, name) ? "unresolved" : "external-path";
-  if (domain === "builtin-only") return !name.includes("/") && BASH_BUILTINS.has(name) ? "builtin" : "unresolved";
-  if (name.includes("/")) return pathLookupUncertain(state, name) ? "unresolved" : "external-path";
+  if (domain === "external-path") {
+    return pathLookupUncertain(state, name) ? "unresolved" : "external-path";
+  }
+  if (domain === "builtin-only") {
+    return !name.includes("/") && BASH_BUILTINS.has(name) ? "builtin" : "unresolved";
+  }
+  if (name.includes("/")) {
+    return pathLookupUncertain(state, name) ? "unresolved" : "external-path";
+  }
   if (domain === "shell") {
-    if (state.functionCandidates.has(name)) return state.missingFunctions.has(name) ? "unresolved" : "shell-function";
+    if (state.functionCandidates.has(name)) {
+      return state.missingFunctions.has(name) ? "unresolved" : "shell-function";
+    }
     const environment = state.environment;
-    if (!hasBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT) && environment.missingBindings === "unknown")
+    if (!hasBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT) && environment.missingBindings === "unknown") {
       return "unresolved";
+    }
     if (
       hasBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT) &&
       lookupBinding(environment, BASH_FUNCTIONS_CAPTURED_FACT).value.kind !== "known"
-    )
+    ) {
       return "unresolved";
+    }
   }
   const target = BASH_BUILTINS.has(name) ? "builtin" : "external-path";
-  if (target === "external-path" && pathLookupUncertain(state, name)) return "unresolved";
+  if (target === "external-path" && pathLookupUncertain(state, name)) {
+    return "unresolved";
+  }
   return target;
 }
 

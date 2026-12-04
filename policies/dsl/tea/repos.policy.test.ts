@@ -120,8 +120,9 @@ policyTest.test("directly defers unsupported repos flags, excessive operands, an
     ["repos", "acme/project", "extra"],
     ["repos", "acme/project", "--", "extra"],
     ...childRoutes.map((route) => ["repo", route]),
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.property(
@@ -135,8 +136,9 @@ policyTest.property(
     for (const argv of [
       [parent, ...flag, detail],
       [parent, detail, ...flag],
-    ])
+    ]) {
       expect(directDecision(policy, argv), argv.join(" ")).toBe("allow");
+    }
   },
 );
 
@@ -153,8 +155,9 @@ policyTest.property(
       [parent, detail, "extra"],
       [parent, ...flag, route],
       [parent, route],
-    ])
+    ]) {
       expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+    }
   },
 );
 

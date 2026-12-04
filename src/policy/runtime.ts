@@ -87,8 +87,9 @@ export async function loadPolicyRuntimeManifest(manifest: PolicyRuntimeManifest)
     throw new PolicyStartupError(path, "policy source digest changed since session startup");
   }
   const globalConfiguration = manifest.configurations.find((source) => source.scope === "global");
-  if (globalConfiguration === undefined)
+  if (globalConfiguration === undefined) {
     throw new PolicyStartupError("policy session manifest", "global configuration snapshot is missing");
+  }
   const config: GlobalPolicyConfig = Object.freeze({
     path: globalConfiguration.canonicalPath,
     configuration: globalConfiguration,

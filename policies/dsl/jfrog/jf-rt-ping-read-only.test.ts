@@ -70,8 +70,9 @@ policyTest.test("defers non-ping paths, unreviewed flags, malformed formats, and
     ["rt", "ping", "extra"],
     ["rt", "--format", "json", "ping"],
     ["rt", "ping", "--url", "https://example.invalid"],
-  ])
+  ]) {
     expect(decision(policy, args), args.join(" ")).toBe("defer");
+  }
 
   const unknown = { kind: "unknown", reason: { kind: "expansion" } };
   expect(

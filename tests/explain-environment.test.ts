@@ -8,7 +8,9 @@ describe("buildExplainEnvironment", () => {
   test("an empty input is a verified, hermetic environment that proves names unset", () => {
     const environment = buildExplainEnvironment();
     expect(environment.kind).toBe("verified");
-    if (environment.kind !== "verified") throw new Error("expected verified");
+    if (environment.kind !== "verified") {
+      throw new Error("expected verified");
+    }
     expect(Object.keys(environment.values)).toEqual([BASH_FUNCTIONS_CAPTURED_FACT]);
   });
 
@@ -18,7 +20,9 @@ describe("buildExplainEnvironment", () => {
       ambient: { AMBIENT_ONLY: "leaked" },
     });
     expect(environment.kind).toBe("verified");
-    if (environment.kind !== "verified") throw new Error("expected verified");
+    if (environment.kind !== "verified") {
+      throw new Error("expected verified");
+    }
     expect(environment.values.CANARY).toBe("exact-value");
     expect(environment.values.AMBIENT_ONLY).toBeUndefined();
   });
@@ -30,7 +34,9 @@ describe("buildExplainEnvironment", () => {
       assignments: [assignment("OVERRIDDEN", "new")],
     });
     expect(environment.kind).toBe("verified");
-    if (environment.kind !== "verified") throw new Error("expected verified");
+    if (environment.kind !== "verified") {
+      throw new Error("expected verified");
+    }
     expect(environment.values.AMBIENT).toBe("from-ambient");
     expect(environment.values.OVERRIDDEN).toBe("new");
   });
@@ -47,7 +53,9 @@ describe("buildExplainEnvironment", () => {
     const environment = buildExplainEnvironment({
       assignments: [assignment("BASH_FUNC_canary%%", "() { :; }")],
     });
-    if (environment.kind !== "verified") throw new Error("expected verified");
+    if (environment.kind !== "verified") {
+      throw new Error("expected verified");
+    }
     expect(environment.values[inheritedBashFunctionFact("canary")]).toBeDefined();
   });
 
@@ -56,18 +64,24 @@ describe("buildExplainEnvironment", () => {
     for (let seed = 0; seed < 1_024; seed++) {
       const ambient: Record<string, string> = {};
       const names = uniqueNames(random);
-      for (const name of names) ambient[name] = `ambient-${seed}`;
+      for (const name of names) {
+        ambient[name] = `ambient-${seed}`;
+      }
       const assignments = names.slice(0, names.length >> 1).map((name) => assignment(name, `assigned-${seed}`));
       const inherited = buildExplainEnvironment({ assignments, ambient, inheritEnv: true });
       const hermetic = buildExplainEnvironment({ assignments });
-      if (inherited.kind !== "verified" || hermetic.kind !== "verified") throw new Error("expected verified");
+      if (inherited.kind !== "verified" || hermetic.kind !== "verified") {
+        throw new Error("expected verified");
+      }
       for (const assignmentValue of assignments) {
         expect(inherited.values[assignmentValue.name], `seed ${seed}`).toBe(assignmentValue.value);
         expect(hermetic.values[assignmentValue.name], `seed ${seed}`).toBe(assignmentValue.value);
       }
       const assignedNames = new Set(assignments.map((value) => value.name));
       for (const name of names) {
-        if (assignedNames.has(name)) continue;
+        if (assignedNames.has(name)) {
+          continue;
+        }
         expect(inherited.values[name], `seed ${seed}`).toBe(`ambient-${seed}`);
         expect(hermetic.values[name], `seed ${seed}`).toBeUndefined();
       }
@@ -82,7 +96,9 @@ describe("buildExplainEnvironment", () => {
       const assignments = Array.from({ length: count }, (_, index) => assignment(name, `v${index}`));
       const verified = buildExplainEnvironment({ assignments, mode: "verified" });
       const filtered = buildExplainEnvironment({ assignments, mode: "filtered" });
-      if (verified.kind !== "verified" || filtered.kind !== "filtered") throw new Error("unexpected kind");
+      if (verified.kind !== "verified" || filtered.kind !== "filtered") {
+        throw new Error("unexpected kind");
+      }
       expect(verified.values[name], `seed ${seed}`).toBe(`v${count - 1}`);
       expect(filtered.values[name], `seed ${seed}`).toBe(`v${count - 1}`);
       expect(filtered.unset, `seed ${seed}`).toHaveLength(0);
@@ -93,7 +109,9 @@ describe("buildExplainEnvironment", () => {
 function uniqueNames(random: ReturnType<typeof lcg>): string[] {
   const count = 1 + (random.nextInt(0, 6) as number);
   const names = new Set<string>();
-  while (names.size < count) names.add(`VAR_${random.nextInt(0, 64)}`);
+  while (names.size < count) {
+    names.add(`VAR_${random.nextInt(0, 64)}`);
+  }
   return [...names];
 }
 

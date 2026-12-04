@@ -152,7 +152,9 @@ export function normalizeCommand(
       ? expandWordInContext(assignment.value, assignmentEnvironment, "assignment")
       : resolvedKnown("");
     assignmentEnvironment = assignBinding(assignmentEnvironment, assignment.name, bindingValue(resolved));
-    if (hasInvocation) assignmentEnvironment = setExported(assignmentEnvironment, assignment.name, true);
+    if (hasInvocation) {
+      assignmentEnvironment = setExported(assignmentEnvironment, assignment.name, true);
+    }
     writes.push(assignment.name);
   }
 
@@ -238,7 +240,9 @@ function expandStaticText(
       fragments.push(freeze({ kind: "literal", value }));
       value = "";
     }
-    if (fragments.at(-1)?.kind !== "unknown") fragments.push(UNKNOWN_FRAGMENT);
+    if (fragments.at(-1)?.kind !== "unknown") {
+      fragments.push(UNKNOWN_FRAGMENT);
+    }
     firstUnknown ??= word;
     unknownMaySplit ||= quote === null && context !== "assignment" && context !== "here-string";
   };
@@ -300,19 +304,26 @@ function expandStaticText(
     }
     if (quote === null && character === "$" && text[index + 1] === "'") {
       const end = ansiCQuoteEnd(text, index + 2);
-      if (end < 0) return unresolved("unsupported-dollar-expansion", span);
+      if (end < 0) {
+        return unresolved("unsupported-dollar-expansion", span);
+      }
       if (context === "here-string") {
         const decoded = decodeInlineAnsiQuote(text.slice(index + 2, end));
-        if (decoded === undefined) return unresolved("unsupported-dollar-expansion", span);
+        if (decoded === undefined) {
+          return unresolved("unsupported-dollar-expansion", span);
+        }
         value += decoded;
-      } else value += stripQuotes(text.slice(index, end + 1));
+      } else {
+        value += stripQuotes(text.slice(index, end + 1));
+      }
       index = end + 1;
       continue;
     }
     if (quote !== "single" && character === "$") {
       const expansion = expandVariableAt(text, index, span, environment, context, quote === "double");
-      if (expansion.kind === "unknown") appendUnknown(expansion.value);
-      else {
+      if (expansion.kind === "unknown") {
+        appendUnknown(expansion.value);
+      } else {
         value += expansion.value.value;
         containsBindingValue ||= isBindingResolvedWord(expansion.value);
       }
@@ -334,8 +345,12 @@ function expandStaticText(
     index++;
   }
 
-  if (!firstUnknown) return resolvedKnown(value, containsBindingValue);
-  if (value.length > 0) fragments.push(freeze({ kind: "literal", value }));
+  if (!firstUnknown) {
+    return resolvedKnown(value, containsBindingValue);
+  }
+  if (value.length > 0) {
+    fragments.push(freeze({ kind: "literal", value }));
+  }
   const hasLiteral = fragments.some((fragment) => fragment.kind === "literal" && fragment.value.length > 0);
   return withSymbolicShape(
     firstUnknown,
@@ -370,7 +385,9 @@ function decodeInlineAnsiQuote(content: string): string | undefined {
       continue;
     }
     const next = content[++index];
-    if (next === undefined) return undefined;
+    if (next === undefined) {
+      return undefined;
+    }
     if (Object.hasOwn(escapes, next)) {
       result += escapes[next];
       continue;
@@ -379,9 +396,13 @@ function decodeInlineAnsiQuote(content: string): string | undefined {
     const hex = next === "x" ? /^[0-9a-fA-F]{1,2}/.exec(content.slice(index + 1)) : null;
     if (numeric || hex) {
       const code = Number.parseInt((numeric ?? hex)![0], numeric ? 8 : 16) & 0xff;
-      if (code === 0) return result;
+      if (code === 0) {
+        return result;
+      }
       // Non-UTF-8 shell bytes cannot be represented by a JS string proof.
-      if (code > 127) return undefined;
+      if (code > 127) {
+        return undefined;
+      }
       result += String.fromCharCode(code);
       index += numeric ? numeric[0].length - 1 : hex![0].length;
       continue;
@@ -413,23 +434,27 @@ function expandVariableAt(
   }
   if (next === "{") {
     const close = text.indexOf("}", start + 2);
-    if (close < 0)
+    if (close < 0) {
       return { kind: "unknown", value: unresolved("unsupported-parameter-expansion", span), next: text.length };
+    }
     const content = text.slice(start + 2, close);
-    if (content.startsWith("!"))
+    if (content.startsWith("!")) {
       return {
         kind: "unknown",
         value: unresolved("indirect-expansion", span, variablePrefix(content.slice(1))),
         next: close + 1,
       };
-    if (content.includes("["))
+    }
+    if (content.includes("[")) {
       return { kind: "unknown", value: unresolved("array-expansion", span, variablePrefix(content)), next: close + 1 };
-    if (!isVariableReference(content))
+    }
+    if (!isVariableReference(content)) {
       return {
         kind: "unknown",
         value: unresolved("unsupported-parameter-expansion", span, variablePrefix(content)),
         next: close + 1,
       };
+    }
     return resolveVariable(content, span, environment, close + 1, context, quoted);
   }
   if (next && /[0-9]/.test(next)) {
@@ -444,7 +469,9 @@ function expandVariableAt(
   }
 
   let end = start + 2;
-  while (end < text.length && isVariablePart(text[end]!)) end++;
+  while (end < text.length && isVariablePart(text[end]!)) {
+    end++;
+  }
   return resolveVariable(text.slice(start + 1, end), span, environment, end, context, quoted);
 }
 
@@ -463,7 +490,9 @@ function resolveVariable(
     }
     return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next };
   }
-  if (binding.kind !== "known") return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next };
+  if (binding.kind !== "known") {
+    return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next };
+  }
   if (
     !quoted &&
     context !== "assignment" &&
@@ -497,7 +526,9 @@ function ansiCQuoteEnd(text: string, start: number): number {
       escaped = true;
       continue;
     }
-    if (character === "'") return index;
+    if (character === "'") {
+      return index;
+    }
   }
   return -1;
 }
@@ -511,7 +542,9 @@ function unsupportedPart(word: BashWord): ResolvedUnknownWord | undefined {
     case "concatenation":
       for (const part of word.parts) {
         const unsupported = unsupportedPart(part);
-        if (unsupported) return unsupported;
+        if (unsupported) {
+          return unsupported;
+        }
       }
       return undefined;
     case "word":
@@ -542,9 +575,15 @@ function expansionEnd(text: string, opening: number): number {
       quote = quote === "double" ? null : "double";
       continue;
     }
-    if (quote) continue;
-    if (character === "(") depth++;
-    if (character === ")" && --depth === 0) return index + 1;
+    if (quote) {
+      continue;
+    }
+    if (character === "(") {
+      depth++;
+    }
+    if (character === ")" && --depth === 0) {
+      return index + 1;
+    }
   }
   return text.length;
 }
@@ -561,14 +600,18 @@ function backtickEnd(text: string, start: number): number {
       escaped = true;
       continue;
     }
-    if (character === "`") return index + 1;
+    if (character === "`") {
+      return index + 1;
+    }
   }
   return text.length;
 }
 
 function changesUnquotedWordShape(value: string, environment: Environment): boolean {
   const ifs = lookupBinding(environment, "IFS").value;
-  if (ifs.kind === "unknown") return true;
+  if (ifs.kind === "unknown") {
+    return true;
+  }
   const delimiters = ifs.kind === "known" ? ifs.value : " \t\n";
   return value.length === 0 || [...delimiters].some((delimiter) => value.includes(delimiter)) || /[*?[]/.test(value);
 }
@@ -613,7 +656,9 @@ const UNKNOWN_FRAGMENT: SymbolicWordFragment = freeze({ kind: "unknown" });
 
 function resolvedKnown(value: string, fromBinding = false): ResolvedKnownWord {
   const result = freeze({ kind: "known" as const, value });
-  if (fromBinding) markBindingResolvedWord(result);
+  if (fromBinding) {
+    markBindingResolvedWord(result);
+  }
   return result;
 }
 
@@ -624,7 +669,9 @@ function retainBindingProvenance(word: ResolvedWord, sourceDerivedFromBinding: b
 }
 
 function isVariableReference(value: string): boolean {
-  if (/^[0-9]+$/.test(value)) return true;
+  if (/^[0-9]+$/.test(value)) {
+    return true;
+  }
   return value.length > 0 && isVariableStart(value[0]!) && [...value.slice(1)].every(isVariablePart);
 }
 
@@ -643,7 +690,9 @@ function variablePrefix(value: string): string | undefined {
 
 function freeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freeze(child);
+    for (const child of Object.values(value)) {
+      freeze(child);
+    }
     Object.freeze(value);
   }
   return value;

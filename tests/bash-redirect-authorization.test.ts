@@ -115,8 +115,9 @@ test("descriptor duplication order is significant and never opens a numeric file
   const after = analyze("foo >out 2>&1");
   expect(named(before.events, "foo").io?.["2"]).toEqual({ kind: "inherited", descriptor: 1 });
   expect(named(after.events, "foo").io?.["2"]).toEqual(named(after.events, "foo").io?.["1"]);
-  for (const result of [before, after])
+  for (const result of [before, after]) {
     expect(result.fileAccesses!.map((request) => request.path)).toEqual(["/workspace/out"]);
+  }
   expect(analyze("foo 3>&1").fileAccesses).toHaveLength(0);
   expect(analyze("foo >out 3<&0").fileAccesses).toHaveLength(1);
 });

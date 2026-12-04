@@ -55,7 +55,9 @@ describe("declarative option scanner", () => {
   ] as const)("scans attached, separate, clustered, prefix, and -- forms: %o", (argv, ids, operand) => {
     const result = scanOptions(words(argv), GRAMMAR);
     expect(result.kind).toBe("parsed");
-    if (result.kind !== "parsed") return;
+    if (result.kind !== "parsed") {
+      return;
+    }
     expect(result.options.map((option) => option.id)).toEqual([...ids]);
     expect(argv[result.operandIndex]).toBe(operand);
   });
@@ -98,7 +100,9 @@ describe("declarative option scanner", () => {
     (argv, ids, operandIndex) => {
       const result = scanOptions(words(argv), DEFERRED_TERMINAL_GRAMMAR);
       expect(result.kind).toBe("parsed");
-      if (result.kind !== "parsed") return;
+      if (result.kind !== "parsed") {
+        return;
+      }
       expect(result.options.map((option) => option.id)).toEqual([...ids]);
       expect(result.terminal).toMatchObject({
         id: "command",
@@ -247,7 +251,9 @@ describe("declarative option scanner", () => {
       const argv = [...ordered.flat(), "child", "argument"];
       const result = scanOptions(words(argv), GRAMMAR);
       expect(result.kind, argv.join(" ")).toBe("parsed");
-      if (result.kind === "parsed") expect(argv.slice(result.operandIndex)).toEqual(["child", "argument"]);
+      if (result.kind === "parsed") {
+        expect(argv.slice(result.operandIndex)).toEqual(["child", "argument"]);
+      }
     }
   });
 });
@@ -261,7 +267,9 @@ function symbolic(text: string): ResolvedWord {
 }
 
 function permutations<T>(values: readonly T[]): T[][] {
-  if (values.length <= 1) return [[...values]];
+  if (values.length <= 1) {
+    return [[...values]];
+  }
   return values.flatMap((value, index) =>
     permutations([...values.slice(0, index), ...values.slice(index + 1)]).map((rest) => [value, ...rest]),
   );

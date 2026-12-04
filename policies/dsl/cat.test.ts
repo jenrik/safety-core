@@ -43,14 +43,18 @@ policyTest.test("permits external cat basename spellings with every operand form
     ["cat", ["--", "-literal-name", "credentials.json"]],
     ["cat", ["-AbenstuvET", ".env", "id_ed25519"]],
     ["/usr/bin/cat", ["/etc/shadow"]],
-  ] as const)
+  ] as const) {
     expect(decision(policy, executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+  }
 });
 
 policyTest.test("defers non-external selected targets and ignores other basenames", ({ policy }) => {
-  for (const target of ["builtin", "unresolved"] as const) expect(decision(policy, "cat", target)).toBe("defer");
-  for (const executable of ["bat", "catalog", "cat.exe", "/usr/bin/gcat"])
+  for (const target of ["builtin", "unresolved"] as const) {
+    expect(decision(policy, "cat", target)).toBe("defer");
+  }
+  for (const executable of ["bat", "catalog", "cat.exe", "/usr/bin/gcat"]) {
     expect(decision(policy, executable, "external-path"), executable).toBe("ignore");
+  }
 });
 
 policyTest.test("denies shell-function shadowing and permits command to bypass it", ({ policy, evaluate }) => {

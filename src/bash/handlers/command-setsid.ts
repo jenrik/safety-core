@@ -12,12 +12,17 @@ function parseSetsid(arguments_: readonly ResolvedWord[], context: StructuralDis
   let waits = false;
   while (index < arguments_.length) {
     const argument = known(arguments_[index]!, context);
-    if (typeof argument !== "string") return argument;
-    if (argument === "--")
+    if (typeof argument !== "string") {
+      return argument;
+    }
+    if (argument === "--") {
       return childInvocationFrom(arguments_, index + 1, context, undefined, setsidEffect(forks, waits));
+    }
     const long = resolveLongOption(argument, LONG_OPTIONS);
     if (long) {
-      if (long.kind === "ambiguous" || long.value !== undefined) break;
+      if (long.kind === "ambiguous" || long.value !== undefined) {
+        break;
+      }
       forks ||= long.option === "--fork";
       waits ||= long.option === "--wait";
       index++;
@@ -35,6 +40,8 @@ function parseSetsid(arguments_: readonly ResolvedWord[], context: StructuralDis
 }
 
 function setsidEffect(forks: boolean, waits: boolean) {
-  if (forks) return waits ? ("spawn-and-wait" as const) : ("spawn-async" as const);
+  if (forks) {
+    return waits ? ("spawn-and-wait" as const) : ("spawn-async" as const);
+  }
   return waits ? ("unknown" as const) : ("exec-replace" as const);
 }

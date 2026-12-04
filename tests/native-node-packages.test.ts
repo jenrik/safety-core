@@ -21,11 +21,15 @@ function run(command: string, args: readonly string[], cwd: string, input?: stri
 
 function pack(packageName: (typeof packageDirectories)[number]): string {
   const existing = packedTarballs.get(packageName);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const directory = join(root, "packages", packageName);
   const output = run("npm", ["pack", "--json"], directory);
   const filename = JSON.parse(output)[0]?.filename;
-  if (typeof filename !== "string") throw new Error(`npm pack did not produce ${packageName}`);
+  if (typeof filename !== "string") {
+    throw new Error(`npm pack did not produce ${packageName}`);
+  }
   const tarball = join(directory, filename);
   generatedTarballs.push(tarball);
   packedTarballs.set(packageName, tarball);
@@ -34,12 +38,16 @@ function pack(packageName: (typeof packageDirectories)[number]): string {
 
 function readTarballFile(tarball: string, path: string): Buffer {
   const result = spawnSync("tar", ["-xOf", tarball, path], { maxBuffer: 2_000_000 });
-  if (result.status !== 0) throw new Error(`tar -xOf ${path} failed: ${result.stderr.toString()}`);
+  if (result.status !== 0) {
+    throw new Error(`tar -xOf ${path} failed: ${result.stderr.toString()}`);
+  }
   return result.stdout;
 }
 
 afterAll(() => {
-  for (const tarball of generatedTarballs) rmSync(tarball, { force: true });
+  for (const tarball of generatedTarballs) {
+    rmSync(tarball, { force: true });
+  }
 });
 
 test("packed native packages exclude policy sources", () => {

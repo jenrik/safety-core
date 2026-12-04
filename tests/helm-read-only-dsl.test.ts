@@ -33,7 +33,9 @@ function decision(args: readonly string[], overrides: Record<string, unknown> = 
 }
 
 function permutations<T>(values: readonly T[]): T[][] {
-  if (values.length < 2) return [[...values]];
+  if (values.length < 2) {
+    return [[...values]];
+  }
   return values.flatMap((value, index) =>
     permutations([...values.slice(0, index), ...values.slice(index + 1)]).map((tail) => [value, ...tail]),
   );
@@ -51,7 +53,9 @@ describe("helm read-only DSL policy", () => {
       (event) => event.kind === "invocation" && event.executable?.kind === "known" && event.executable.value === "helm",
     );
     expect(child).toMatchObject({ kind: "invocation", executionTarget: "external-path" });
-    if (!child) throw new Error("missing Helm child");
+    if (!child) {
+      throw new Error("missing Helm child");
+    }
     expect(policy.evaluate(child).kind).toBe("allow");
   });
   test("permits the reviewed Helm 4.3.0 command paths and aliases", () => {
@@ -73,14 +77,16 @@ describe("helm read-only DSL policy", () => {
       ["verify", "chart.tgz"],
       ["lint", "chart", "--values", "values.yaml", "--set", "replicas=2"],
       ["template", "release", "chart", "--dry-run=server", "--values", "values.yaml", "--set-string", "mode=prod"],
-    ])
+    ]) {
       expect(decision(args), args.join(" ")).toBe("allow");
+    }
   });
 
   test("property: list flags and namespace placement are ordering-insensitive", () => {
     const blocks = [["--namespace", "platform"], ["--all-namespaces"], ["--output=table"]];
-    for (const order of permutations(blocks))
+    for (const order of permutations(blocks)) {
       expect(decision(["list", ...order.flat()]), order.flat().join(" ")).toBe("allow");
+    }
     expect(decision(["--namespace", "platform", "list", "--all-namespaces", "--output=table"])).toBe("allow");
     for (const command of [
       ["env"],
@@ -105,10 +111,11 @@ describe("helm read-only DSL policy", () => {
       ["search", "hub", "nginx"],
       ["search", "repo", "nginx"],
     ];
-    for (const command of outputCommands)
+    for (const command of outputCommands) {
       for (const form of outputForms) {
         expect(decision([...command, ...form]), `${command.join(" ")} ${form.join(" ")}`).toBe("allow");
       }
+    }
     for (const args of [
       ["list", "-A"],
       ["list", "-Aotable"],
@@ -118,8 +125,9 @@ describe("helm read-only DSL policy", () => {
       ["lint", "chart", "-fvalues.yaml"],
       ["template", "chart", "-aapps/v1"],
       ["template", "chart", "-sonly.yaml"],
-    ])
+    ]) {
       expect(decision(args), args.join(" ")).toBe("allow");
+    }
   });
 
   test("permits the reviewed Helm subset regardless of core-projected provenance", () => {
@@ -177,8 +185,9 @@ describe("helm read-only DSL policy", () => {
       ["verify", "chart.tgz", "--keyring", "pubring.gpg"],
       ["list", "--unknown"],
       ["list", "--"],
-    ])
+    ]) {
       expect(decision(args), args.join(" ")).toBe("defer");
+    }
 
     expect(decision(["list"], { redirects: [{ kind: "output", target: { kind: "known", value: "out" } }] })).toBe(
       "defer",

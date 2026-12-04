@@ -66,7 +66,9 @@ function invocationNames(result: ReturnType<typeof analyze>): string[] {
 
 function envEvent(result: ReturnType<typeof analyze>): InvocationView {
   const event = result.events.find(isEnvInvocation);
-  if (!event) throw new Error("missing env invocation");
+  if (!event) {
+    throw new Error("missing env invocation");
+  }
   return event;
 }
 
@@ -185,7 +187,9 @@ describe("env command DSL policy", () => {
   test("property: every supported short cluster preserves the direct child boundary", () => {
     const flagClusters = new Set<string>();
     const visit = (prefix: string, remaining: readonly string[]) => {
-      if (prefix) flagClusters.add(prefix);
+      if (prefix) {
+        flagClusters.add(prefix);
+      }
       for (let index = 0; index < remaining.length; index++) {
         visit(`${prefix}${remaining[index]!}`, [...remaining.slice(0, index), ...remaining.slice(index + 1)]);
       }

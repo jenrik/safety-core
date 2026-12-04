@@ -57,7 +57,9 @@ export function getJudgeProvider(): JudgeProvider | null {
  * if the provider throws (fail-open).
  */
 export async function invokeJudge(command: string, signal?: AbortSignal): Promise<JudgeVerdict | null> {
-  if (!_judgeProvider) return null;
+  if (!_judgeProvider) {
+    return null;
+  }
   try {
     return await _judgeProvider(command, signal);
   } catch {

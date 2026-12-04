@@ -7,8 +7,12 @@ type JudgeOptions = {
 };
 
 export function buildOpenCodeJudgeProvider(): JudgeProvider | null {
-  if (process.env.ANTHROPIC_API_KEY) return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY });
-  if (process.env.OPENAI_API_KEY) return createOpenAIJudge({ apiKey: process.env.OPENAI_API_KEY });
+  if (process.env.ANTHROPIC_API_KEY) {
+    return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY });
+  }
+  if (process.env.OPENAI_API_KEY) {
+    return createOpenAIJudge({ apiKey: process.env.OPENAI_API_KEY });
+  }
   return null;
 }
 
@@ -33,7 +37,9 @@ export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
         }),
         ...(signal === undefined ? {} : { signal }),
       });
-      if (!response.ok) return unavailable(response.status);
+      if (!response.ok) {
+        return unavailable(response.status);
+      }
       const body = (await response.json()) as { content?: Array<{ type: string; text?: string }> };
       return parseJudgeResponse(
         body.content
@@ -42,7 +48,9 @@ export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
           .join("") ?? "",
       );
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
       return judgeError();
     }
   };
@@ -66,11 +74,15 @@ export function createOpenAIJudge(options: JudgeOptions): JudgeProvider {
         }),
         ...(signal === undefined ? {} : { signal }),
       });
-      if (!response.ok) return unavailable(response.status);
+      if (!response.ok) {
+        return unavailable(response.status);
+      }
       const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
       return parseJudgeResponse(body.choices?.[0]?.message?.content ?? "");
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw error;
+      }
       return judgeError();
     }
   };

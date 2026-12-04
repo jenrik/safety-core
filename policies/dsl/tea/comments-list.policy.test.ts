@@ -21,8 +21,9 @@ policyTest.test(
       "tea comments list --page 2 42",
       "tea comments list --lm=5 42",
       "tea comments list -lm 5 42",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
     for (const command of [
       "tea comments list",
       "tea comments list 42 extra",
@@ -33,8 +34,9 @@ policyTest.test(
       "tea comments -ro owner/repo list 42",
       "tea comments list -lm5 42",
       "tea comments list --lm 42",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 

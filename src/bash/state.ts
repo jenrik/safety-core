@@ -112,7 +112,9 @@ export function defineShellFunction(state: BashShellState, definition: BashFunct
 
 /** Mark a known function for export without inventing Bash's serialized text. */
 export function exportShellFunction(state: BashShellState, name: string): BashShellState {
-  if (!state.functionCandidates.has(name) || state.missingFunctions.has(name)) return state;
+  if (!state.functionCandidates.has(name) || state.missingFunctions.has(name)) {
+    return state;
+  }
   const exportedName = `BASH_FUNC_${name}%%`;
   const old = lookupBinding(state.environment, exportedName);
   const environment =
@@ -152,7 +154,9 @@ export function removeShellFunction(state: BashShellState, name: string): BashSh
 
 /** Preserve a possible definition while allowing the name to resolve externally. */
 export function invalidateShellFunction(state: BashShellState, name: string): BashShellState {
-  if (!state.functionCandidates.has(name)) return state;
+  if (!state.functionCandidates.has(name)) {
+    return state;
+  }
   return shellState(
     state.environment,
     state.functionCandidates,
@@ -193,7 +197,9 @@ export function joinShellStates(
   checkpoint: BashShellStateCheckpoint,
   branches: readonly BashShellStatePatch[],
 ): BashShellState {
-  if (branches.length === 0) return checkpoint.state;
+  if (branches.length === 0) {
+    return checkpoint.state;
+  }
 
   const environment = mergeCheckpoint(
     checkpoint.environment,
@@ -204,10 +210,16 @@ export function joinShellStates(
   const missing = new Set<string>();
 
   for (const branch of branches) {
-    for (const name of branch.state.functionCandidates.keys()) names.add(name);
+    for (const name of branch.state.functionCandidates.keys()) {
+      names.add(name);
+    }
     for (const [name, definitions] of branch.state.functionCandidates) {
       const candidates = functions.get(name) ?? [];
-      for (const definition of definitions) if (!candidates.includes(definition)) candidates.push(definition);
+      for (const definition of definitions) {
+        if (!candidates.includes(definition)) {
+          candidates.push(definition);
+        }
+      }
       functions.set(name, candidates);
     }
   }

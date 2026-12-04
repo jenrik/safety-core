@@ -21,10 +21,14 @@ const LOG_PATH = join(homedir(), ".claude", "logs", "kubectl-secret-audit.jsonl"
 run(async () => {
   await initBundledBashParser(import.meta.url);
   const event = parseHookEvent(readStdin());
-  if (!event || event.tool_name !== "Bash") return;
+  if (!event || event.tool_name !== "Bash") {
+    return;
+  }
 
   const command = (event.tool_input?.command as string | undefined) ?? "";
-  if (!command) return;
+  if (!command) {
+    return;
+  }
 
   const summary = classifyKubectlSecretAudit(command);
 
@@ -48,8 +52,9 @@ export function classifyKubectlSecretAudit(command: string) {
       event.kind !== "invocation" ||
       event.executable?.kind !== "known" ||
       event.executable.value.split("/").at(-1) !== "kubectl"
-    )
+    ) {
       continue;
+    }
     candidates.push({ decision: analyzeKubectlInvocation({ argv: event.argv }) });
   }
   const selected =
