@@ -40,6 +40,7 @@ describe("Tekton lint pipeline", () => {
   test("property: checkout and lint share the PVC-backed source workspace", () => {
     expect(pipeline).toContain("volumeClaimTemplate:");
     expect(pipeline).not.toContain("emptyDir: {}");
+    expect(pipeline).toContain("fsGroup: 65532");
     for (const taskName of ["checkout", "lint"]) {
       expect(pipeline.slice(pipeline.indexOf(`- name: ${taskName}\n`))).toContain("workspace: source");
     }

@@ -13,6 +13,10 @@ spec:
       value: "{{ repo_url }}"
     - name: revision
       value: "{{ revision }}"
+  taskRunTemplate:
+    podTemplate:
+      securityContext:
+        fsGroup: 65532
   pipelineSpec:
     params:
       - name: repo-url
