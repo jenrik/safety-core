@@ -12,11 +12,20 @@ describe("Tekton lint pipeline", () => {
   test("installs project dependencies before running all pre-commit hooks", () => {
     expect(configuredHookIds.length).toBeGreaterThan(0);
     expect(pipeline).toContain('NIX_CONFIG="experimental-features = nix-command flakes"');
-    expect(pipeline).toContain('pre_commit="$(command -v pre-commit)"');
+    expect(pipeline).toContain("command -v pre-commit > /tmp/pre-commit-path");
+    expect(pipeline).toContain("IFS= read -r pre_commit < /tmp/pre-commit-path");
     expect(pipeline).toContain("bun install --no-save");
     expect(pipeline).toContain("(cd node_modules/tree-sitter-cli && node install.js)");
     expect(pipeline).toContain('"$pre_commit" run --all-files');
-    expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(pipeline.indexOf('"$pre_commit" run --all-files'));
+    expect(pipeline.indexOf("command -v pre-commit > /tmp/pre-commit-path")).toBeLessThan(
+      pipeline.indexOf("bun install --no-save"),
+    );
+    expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(
+      pipeline.indexOf("IFS= read -r pre_commit < /tmp/pre-commit-path"),
+    );
+    expect(pipeline.indexOf("IFS= read -r pre_commit < /tmp/pre-commit-path")).toBeLessThan(
+      pipeline.indexOf('"$pre_commit" run --all-files'),
+    );
     expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(
       pipeline.indexOf("(cd node_modules/tree-sitter-cli && node install.js)"),
     );
