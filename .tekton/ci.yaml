@@ -5,7 +5,8 @@ metadata:
   annotations:
     pipelinesascode.tekton.dev/on-event: "[pull_request, push]"
     pipelinesascode.tekton.dev/on-target-branch: "[main, refs/heads/main]"
-    pipelinesascode.tekton.dev/task: "https://raw.githubusercontent.com/tektoncd/catalog/c9818f3dcecde0bc48b88749675eb13f0d314707/task/git-clone/0.9/git-clone.yaml"
+    # Artifact Hub git-clone 1.7.1, pinned to its source commit.
+    pipelinesascode.tekton.dev/task: "https://raw.githubusercontent.com/tektoncd-catalog/git-clone/b12502b20a672614dbbe0123c072fecc067ccb82/task/git-clone/git-clone.yaml"
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "10"
 spec:
