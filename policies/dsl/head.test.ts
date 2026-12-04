@@ -42,8 +42,9 @@ policyTest.test("permits GNU head operands and arbitrary shell redirections", ({
     ["head", ["-n", "10", "README.md"]],
     ["head", ["-c-1", "--", "-literal-name"]],
     ["/nix/store/coreutils/bin/head", ["-qvz", "/any/file"]],
-  ] as const)
+  ] as const) {
     expect(decision(policy, executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+  }
 
   for (const source of [
     "head < input > output",
@@ -59,9 +60,12 @@ policyTest.test("permits GNU head operands and arbitrary shell redirections", ({
 
 policyTest.test("denies a shadowing function and defers other targets", ({ policy, evaluate }) => {
   expect(decision(policy, "head", "shell-function", ["README.md"])).toBe("deny");
-  for (const target of ["builtin", "unresolved"] as const) expect(decision(policy, "head", target)).toBe("defer");
-  for (const executable of ["ghead", "header", "head.exe"])
+  for (const target of ["builtin", "unresolved"] as const) {
+    expect(decision(policy, "head", target)).toBe("defer");
+  }
+  for (const executable of ["ghead", "header", "head.exe"]) {
     expect(decision(policy, executable, "external-path")).toBe("ignore");
+  }
   expect(evaluate("head() { :; }; head README.md").decision).toBe("deny");
   expect(policy.evaluate(externalInvocation(evaluate("head() { :; }; command head README.md"), "head")).kind).toBe(
     "allow",
@@ -89,6 +93,8 @@ function externalInvocation(result: { readonly events: readonly InvocationView[]
       event.executable.value === name &&
       event.executionTarget === "external-path",
   );
-  if (!invocation) throw new Error(`missing external ${name} invocation`);
+  if (!invocation) {
+    throw new Error(`missing external ${name} invocation`);
+  }
   return invocation;
 }

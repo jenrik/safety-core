@@ -15,8 +15,11 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  if (originalConfigHome === undefined) delete process.env.SAFETY_CORE_CONFIG_HOME;
-  else process.env.SAFETY_CORE_CONFIG_HOME = originalConfigHome;
+  if (originalConfigHome === undefined) {
+    delete process.env.SAFETY_CORE_CONFIG_HOME;
+  } else {
+    process.env.SAFETY_CORE_CONFIG_HOME = originalConfigHome;
+  }
   rmSync(configHome, { force: true, recursive: true });
 });
 

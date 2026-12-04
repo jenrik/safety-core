@@ -564,7 +564,9 @@ function onlyInvocation(events: readonly BashPolicyEvent[]) {
     (candidate) =>
       candidate.kind === "invocation" && candidate.executable?.kind === "known" && candidate.executable.value === "gh",
   );
-  if (!event || event.kind !== "invocation") throw new Error("Expected a gh invocation event");
+  if (!event || event.kind !== "invocation") {
+    throw new Error("Expected a gh invocation event");
+  }
   return event;
 }
 

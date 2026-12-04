@@ -51,13 +51,15 @@ policyTest.test("direct parent ignores list aliases so the aggregate evaluates t
     ["webhook", "--repo", "owner/repo", "ls"],
     ["hooks", "--global", "list"],
     ["hook", "--org=team", "ls"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("ignore");
+  }
 });
 
 policyTest.test("allows the reviewed route with resolved and not-found PATH identities", ({ policy }) => {
-  for (const identity of [resolvedTeaIdentity, incompleteTeaIdentity])
+  for (const identity of [resolvedTeaIdentity, incompleteTeaIdentity]) {
     expect(directDecision(policy, ["webhooks"], identity), identity.qualification).toBe("allow");
+  }
 });
 
 policyTest.test("aggregate profile still allows complete webhook list leaves", profile, ({ evaluate }) => {
@@ -66,8 +68,9 @@ policyTest.test("aggregate profile still allows complete webhook list leaves", p
     "tea webhook --repo owner/repo ls",
     "tea hooks list --org=team",
     "tea hook ls --global",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 });
 
 policyTest.test("routes generic options before all webhook list aliases", profile, ({ evaluate }) => {
@@ -78,8 +81,9 @@ policyTest.test("routes generic options before all webhook list aliases", profil
     "tea hook -r owner/repo ls",
     "tea webhooks list --org=team",
     "tea webhook ls --global",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 });
 
 policyTest.test("defers webhook mutations, unknown flags, and list operands", profile, ({ evaluate }) => {
@@ -90,8 +94,9 @@ policyTest.test("defers webhook mutations, unknown flags, and list operands", pr
     "tea hook -rowner/repo u 7",
     "tea webhooks --unknown list",
     "tea webhooks list unexpected",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.property(
@@ -108,7 +113,8 @@ policyTest.property(
       "--org=team",
       "--global",
     ]);
-    for (const command of [`tea ${parent} ${option} ${child}`, `tea ${parent} ${child} ${option}`])
+    for (const command of [`tea ${parent} ${option} ${child}`, `tea ${parent} ${child} ${option}`]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
   },
 );

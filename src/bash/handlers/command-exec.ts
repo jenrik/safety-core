@@ -8,7 +8,9 @@ export const execHandler = wrapperHandler("exec", parseExec);
 
 function parseExec(arguments_: readonly ResolvedWord[], context: StructuralDispatchContext) {
   const parsed = scanOptions(arguments_, EXEC_OPTIONS);
-  if (parsed.kind === "failure" || parsed.operandIndex >= arguments_.length) return indeterminate(context.span);
+  if (parsed.kind === "failure" || parsed.operandIndex >= arguments_.length) {
+    return indeterminate(context.span);
+  }
   const result = childInvocationFrom(arguments_, parsed.operandIndex, context, undefined, "exec-replace");
   return parsed.options.length > 0 ? taintWrapperResult(result, context) : result;
 }

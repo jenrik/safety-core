@@ -1,4 +1,7 @@
-import { beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { createOpenCodePlugin } from "../adapters/opencode.ts";
 import OpenCodeV2Plugin, {
@@ -14,7 +17,32 @@ import {
   OPENCODE_POLICY_RELOAD_COMMAND,
 } from "../src/index.ts";
 
-beforeAll(initBundledBashParser);
+const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));
+const originalConfigHome = process.env.SAFETY_CORE_CONFIG_HOME;
+
+beforeAll(async () => {
+  process.env.SAFETY_CORE_CONFIG_HOME = configHome;
+  mkdirSync(join(configHome, "safety-core"), { recursive: true });
+  writeFileSync(
+    join(configHome, "safety-core", "config.json"),
+    JSON.stringify({
+      version: 1,
+      policies: [],
+      projectPolicies: { mode: "disabled" },
+      bashAnalysis: { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 },
+    }),
+  );
+  await initBundledBashParser();
+});
+
+afterAll(() => {
+  if (originalConfigHome === undefined) {
+    delete process.env.SAFETY_CORE_CONFIG_HOME;
+  } else {
+    process.env.SAFETY_CORE_CONFIG_HOME = originalConfigHome;
+  }
+  rmSync(configHome, { force: true, recursive: true });
+});
 
 test("OpenCode v2 exports a native plugin definition", () => {
   expect(OpenCodeV2Plugin.id).toBe("safety-core");
@@ -47,7 +75,9 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
           get: (id) => tools.get(id),
           update: (id, update) => {
             const tool = tools.get(id);
-            if (tool) update(tool);
+            if (tool) {
+              update(tool);
+            }
           },
         });
         return { dispose: async () => {} };
@@ -65,11 +95,12 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
   await expect(tools.get("read")!.execute({ path: ".env" }, { sessionID: "s", id: "c" })).rejects.toThrow(
     "Blocked by safety policy",
   );
-  for (let seed = 0; seed < 1_024; seed++)
+  for (let seed = 0; seed < 1_024; seed++) {
     await expect(
       tools.get("read")!.execute({ path: `private-${seed}.pem` }, { sessionID: "s", id: `c-${seed}` }),
       `seed ${seed}`,
     ).rejects.toThrow("Blocked by safety policy");
+  }
   await command!.execute({ untrusted: true });
   await cleanup!();
 });
@@ -194,10 +225,16 @@ test("OpenCode forwards nested deferred Bash permission to the root prompt socke
       expect.stringContaining("nested-createOpenCodeV2Plugin"),
     ]);
   } finally {
-    if (previous === undefined) delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-    else process.env.SAFETY_CORE_PROMPT_SOCKET = previous;
-    if (previousRootPID === undefined) delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-    else process.env.SAFETY_CORE_PROMPT_ROOT_PID = previousRootPID;
+    if (previous === undefined) {
+      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
+    } else {
+      process.env.SAFETY_CORE_PROMPT_SOCKET = previous;
+    }
+    if (previousRootPID === undefined) {
+      delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+    } else {
+      process.env.SAFETY_CORE_PROMPT_ROOT_PID = previousRootPID;
+    }
     await server.close();
   }
 });
@@ -224,11 +261,14 @@ test("property: OpenCode v2 preserves v1 permission behavior across 1,024 genera
       ).rejects.toThrow();
       continue;
     }
-    for (const plugin of [v1, v2])
+    for (const plugin of [v1, v2]) {
       await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } });
+    }
     await (v1["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, v1Output);
     await (v2["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, v2Output);
-    for (const plugin of [v1, v2]) await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...identity }, {});
+    for (const plugin of [v1, v2]) {
+      await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...identity }, {});
+    }
     expect(v2Output.status, `seed ${seed}`).toBe(v1Output.status);
   }
 });
@@ -244,7 +284,9 @@ test("OpenCode reload action replaces the active runtime and keeps it on reload 
         runtime: initial,
         loadRuntime: async () => {
           reloads++;
-          if (reloads === 2) throw new Error("invalid replacement");
+          if (reloads === 2) {
+            throw new Error("invalid replacement");
+          }
           return replacement;
         },
         evaluatePolicies: (loaded) => ((loaded as typeof replacement).revision === 1 ? allow : deny),
@@ -279,7 +321,7 @@ test("OpenCode reload action replaces the active runtime and keeps it on reload 
     expect(afterFailure.status).toBe("allow");
     // V2 has no V1 TUI-toast client. Reload state is still applied directly,
     // while the V1 adapter keeps its legacy toast behavior.
-    if (create === createOpenCodePlugin)
+    if (create === createOpenCodePlugin) {
       expect(toasts).toEqual([
         {
           query: { directory: process.cwd() },
@@ -294,7 +336,9 @@ test("OpenCode reload action replaces the active runtime and keeps it on reload 
           },
         },
       ]);
-    else expect(toasts).toEqual([]);
+    } else {
+      expect(toasts).toEqual([]);
+    }
   }
 });
 

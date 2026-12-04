@@ -57,8 +57,9 @@ policyTest.test("permits the direct cd builtin with any static or dynamic argume
     [unknownWord()],
     [known("--"), unknownWord(), known("x")],
     [known("-P"), known("/tmp")],
-  ])
+  ]) {
     expect(cdDecision(policy, "cd", "builtin", argv), JSON.stringify(argv)).toBe("allow");
+  }
 });
 
 policyTest.test("does not extend the permission to path-qualified cd spellings", ({ policy, evaluate }) => {
@@ -126,7 +127,9 @@ policyTest.property(
     const pool = ["/tmp", "..", "~", "-", "-P", "some dir", "a;b", "--", "", "-L", "/"];
     const argv: Word[] = [];
     const length = random.integer(0, 6);
-    for (let index = 0; index < length; index++) argv.push(random.boolean() ? known(random.pick(pool)) : unknownWord());
+    for (let index = 0; index < length; index++) {
+      argv.push(random.boolean() ? known(random.pick(pool)) : unknownWord());
+    }
 
     expect(cdDecision(policy, "cd", "builtin", argv)).toBe("allow");
 

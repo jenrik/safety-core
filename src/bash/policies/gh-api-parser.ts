@@ -36,7 +36,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
   let hasParametersOrBody = false;
   let unsafeOrMalformed = apiIndex !== 0;
   for (let index = 0; index < args.length; index++) {
-    if (index === apiIndex) continue;
+    if (index === apiIndex) {
+      continue;
+    }
     const argument = args[index]!;
     if (!argument.startsWith("-") || argument === "-") {
       endpoints.push(argument);
@@ -48,7 +50,9 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     }
     const short = parseApiShortOptions(args, index, argument);
     if (short) {
-      if (short.method !== undefined) methods.push(short.method);
+      if (short.method !== undefined) {
+        methods.push(short.method);
+      }
       hasParametersOrBody ||= short.hasParametersOrBody;
       unsafeOrMalformed ||= short.unsafeOrMalformed;
       index = short.lastIndex;
@@ -56,23 +60,29 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     }
     const method = optionValue(args, index, argument, "-X", "--method");
     if (method) {
-      if (!method.value) unsafeOrMalformed = true;
-      else methods.push(method.value);
+      if (!method.value) {
+        unsafeOrMalformed = true;
+      } else {
+        methods.push(method.value);
+      }
       index = method.lastIndex;
       continue;
     }
     const rawField = optionValue(args, index, argument, "-f", "--raw-field");
     if (rawField) {
       hasParametersOrBody = true;
-      if (!validField(rawField.value)) unsafeOrMalformed = true;
+      if (!validField(rawField.value)) {
+        unsafeOrMalformed = true;
+      }
       index = rawField.lastIndex;
       continue;
     }
     const typedField = optionValue(args, index, argument, "-F", "--field");
     if (typedField) {
       hasParametersOrBody = true;
-      if (!validField(typedField.value) || typedField.value.slice(typedField.value.indexOf("=") + 1).startsWith("@"))
+      if (!validField(typedField.value) || typedField.value.slice(typedField.value.indexOf("=") + 1).startsWith("@")) {
         unsafeOrMalformed = true;
+      }
       index = typedField.lastIndex;
       continue;
     }
@@ -84,8 +94,12 @@ export function parseGhApiArguments(args: readonly string[], apiIndex: number): 
     );
     if (unsafeValue) {
       unsafeOrMalformed = true;
-      if (unsafeValue === "--input") hasParametersOrBody = true;
-      if (argument === unsafeValue) index++;
+      if (unsafeValue === "--input") {
+        hasParametersOrBody = true;
+      }
+      if (argument === unsafeValue) {
+        index++;
+      }
       continue;
     }
     if (UNSAFE_BOOLEAN_OPTIONS.has(argument)) {
@@ -115,7 +129,9 @@ function parseApiShortOptions(
       readonly lastIndex: number;
     }
   | undefined {
-  if (!argument.startsWith("-") || argument.startsWith("--") || argument === "-") return undefined;
+  if (!argument.startsWith("-") || argument.startsWith("--") || argument === "-") {
+    return undefined;
+  }
   const options = argument.slice(1);
   let unsafeOrMalformed = false;
   for (let offset = 0; offset < options.length; offset++) {
@@ -124,24 +140,31 @@ function parseApiShortOptions(
       unsafeOrMalformed = true;
       continue;
     }
-    if (!["X", "f", "F", "H", "p", "q", "t"].includes(option))
+    if (!["X", "f", "F", "H", "p", "q", "t"].includes(option)) {
       return { hasParametersOrBody: false, unsafeOrMalformed: true, lastIndex: index };
+    }
     const attached = options.slice(offset + 1).replace(/^=/, "");
     const separate = attached.length === 0;
     const next = separate ? args[index + 1] : undefined;
     const value = separate && next && !next.startsWith("-") ? next : attached;
     const lastIndex = separate ? index + 1 : index;
-    if (!value) return { hasParametersOrBody: option === "f" || option === "F", unsafeOrMalformed: true, lastIndex };
-    if (option === "X") return { method: value, hasParametersOrBody: false, unsafeOrMalformed, lastIndex };
-    if (option === "f")
+    if (!value) {
+      return { hasParametersOrBody: option === "f" || option === "F", unsafeOrMalformed: true, lastIndex };
+    }
+    if (option === "X") {
+      return { method: value, hasParametersOrBody: false, unsafeOrMalformed, lastIndex };
+    }
+    if (option === "f") {
       return { hasParametersOrBody: true, unsafeOrMalformed: unsafeOrMalformed || !validField(value), lastIndex };
-    if (option === "F")
+    }
+    if (option === "F") {
       return {
         hasParametersOrBody: true,
         unsafeOrMalformed:
           unsafeOrMalformed || !validField(value) || value.slice(value.indexOf("=") + 1).startsWith("@"),
         lastIndex,
       };
+    }
     return { hasParametersOrBody: false, unsafeOrMalformed: true, lastIndex };
   }
   return { hasParametersOrBody: false, unsafeOrMalformed, lastIndex: index };
@@ -158,10 +181,15 @@ function optionValue(
     const value = args[index + 1];
     return { value: value && !value.startsWith("-") ? value : "", lastIndex: index + 1 };
   }
-  if (argument.startsWith(`${long}=`)) return { value: argument.slice(long.length + 1), lastIndex: index };
-  if (argument.startsWith(`${short}=`)) return { value: argument.slice(short.length + 1), lastIndex: index };
-  if (argument.startsWith(short) && argument.length > short.length)
+  if (argument.startsWith(`${long}=`)) {
+    return { value: argument.slice(long.length + 1), lastIndex: index };
+  }
+  if (argument.startsWith(`${short}=`)) {
+    return { value: argument.slice(short.length + 1), lastIndex: index };
+  }
+  if (argument.startsWith(short) && argument.length > short.length) {
     return { value: argument.slice(short.length), lastIndex: index };
+  }
   return undefined;
 }
 

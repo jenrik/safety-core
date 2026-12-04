@@ -60,19 +60,33 @@ export function analyzeGitReadOnlyInvocation(args: readonly string[]): ReadOnlyI
   if (args.length === 1 && ["--help", "--version", "version"].includes(args[0]!)) {
     return readOnlyAllow("generic-read-only", "git");
   }
-  if (hasUnsafeGitOption(args)) return readOnlyDefer("generic-read-only", "git");
+  if (hasUnsafeGitOption(args)) {
+    return readOnlyDefer("generic-read-only", "git");
+  }
 
   const [subcommand, ...remaining] = args;
-  if (!subcommand) return readOnlyDefer("generic-read-only", "git");
-  if (GIT_READ_ONLY_SUBCOMMANDS.has(subcommand)) return readOnlyAllow("generic-read-only", "git");
+  if (!subcommand) {
+    return readOnlyDefer("generic-read-only", "git");
+  }
+  if (GIT_READ_ONLY_SUBCOMMANDS.has(subcommand)) {
+    return readOnlyAllow("generic-read-only", "git");
+  }
 
-  if (subcommand === "branch" && isBranchListing(remaining)) return readOnlyAllow("generic-read-only", "git");
-  if (subcommand === "tag" && isTagListing(remaining)) return readOnlyAllow("generic-read-only", "git");
-  if (subcommand === "worktree" && isExactSubcommand(remaining, "list"))
+  if (subcommand === "branch" && isBranchListing(remaining)) {
     return readOnlyAllow("generic-read-only", "git");
-  if (subcommand === "submodule" && isExactSubcommand(remaining, "status"))
+  }
+  if (subcommand === "tag" && isTagListing(remaining)) {
     return readOnlyAllow("generic-read-only", "git");
-  if (subcommand === "reflog" && isExactSubcommand(remaining, "show")) return readOnlyAllow("generic-read-only", "git");
+  }
+  if (subcommand === "worktree" && isExactSubcommand(remaining, "list")) {
+    return readOnlyAllow("generic-read-only", "git");
+  }
+  if (subcommand === "submodule" && isExactSubcommand(remaining, "status")) {
+    return readOnlyAllow("generic-read-only", "git");
+  }
+  if (subcommand === "reflog" && isExactSubcommand(remaining, "show")) {
+    return readOnlyAllow("generic-read-only", "git");
+  }
 
   return readOnlyDefer("generic-read-only", "git");
 }
@@ -81,7 +95,9 @@ export function hasUnsafeGitOption(args: readonly string[]): boolean {
   const endOfOptions = args.indexOf("--");
   const options = endOfOptions === -1 ? args : args.slice(0, endOfOptions);
   return options.some((argument) => {
-    if (!argument.startsWith("--")) return false;
+    if (!argument.startsWith("--")) {
+      return false;
+    }
     const option = argument.split("=", 1)[0]!;
     // Git accepts unambiguous long-option prefixes, so inspect prefixes rather
     // than only the canonical spelling of an unsafe option.

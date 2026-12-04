@@ -211,8 +211,12 @@ const paginationGrammars = [
 for (const grammar of grammars) {
   const suite = suiteFor(grammar.name);
   suite.test(`${grammar.name} directly accepts only its reviewed grammar`, ({ policy }) => {
-    for (const argv of grammar.allow) expect(directDecision(policy, argv), argv.join(" ")).toBe("allow");
-    for (const argv of grammar.defer) expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+    for (const argv of grammar.allow) {
+      expect(directDecision(policy, argv), argv.join(" ")).toBe("allow");
+    }
+    for (const argv of grammar.defer) {
+      expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+    }
   });
   suite.property(`${grammar.name} direct unknown tails fall through`, { cases: 32, seed: 67 }, ({ policy, random }) => {
     const argv = [...random.pick(grammar.allow), random.pick(["--unknown", "-xvalue"])];
@@ -225,11 +229,12 @@ for (const grammar of paginationGrammars) {
   suite.test(
     `${grammar.name} accepts both pagination aliases without admitting root, attached, or clustered forms`,
     ({ policy }) => {
-      for (const option of [["--limit", "2"], ["--lm", "2"], ["--lm=2"], ["-lm", "2"]])
+      for (const option of [["--limit", "2"], ["--lm", "2"], ["--lm=2"], ["-lm", "2"]]) {
         expect(
           directDecision(policy, [...grammar.route, ...option]),
           `${grammar.route.join(" ")} ${option.join(" ")}`,
         ).toBe("allow");
+      }
       expect(directDecision(policy, ["--lm", "2", ...grammar.route]), `--lm 2 ${grammar.route.join(" ")}`).toBe(
         "defer",
       );

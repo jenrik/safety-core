@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 export const treeSitterBashVersion = "0.25.1";
 export const treeSitterCliVersion = "0.26.11";
 export const patchedGrammarSha256 = "e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06";
+export const nixPatchedGrammarSha256 = "3cca2abc05942f0133e23b621d7aa9aa2f4cd367dd6e433947511da48a244bee";
 
 type PatchHunk = {
   readonly oldStart: number;
@@ -19,15 +20,21 @@ type PatchFile = {
 };
 
 function patchPath(line: string, prefix: string): string {
-  if (!line.startsWith(prefix)) throw new Error(`expected ${prefix} header in grammar patch`);
+  if (!line.startsWith(prefix)) {
+    throw new Error(`expected ${prefix} header in grammar patch`);
+  }
   const path = line.slice(prefix.length).split("\t", 1)[0]!;
-  if (!/^[ab]\//u.test(path)) throw new Error(`unexpected grammar patch path: ${path}`);
+  if (!/^[ab]\//u.test(path)) {
+    throw new Error(`unexpected grammar patch path: ${path}`);
+  }
   return path.slice(2);
 }
 
 function parseHunkHeader(line: string): { oldStart: number; oldCount: number } {
   const match = /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/u.exec(line);
-  if (!match) throw new Error(`invalid grammar patch hunk: ${line}`);
+  if (!match) {
+    throw new Error(`invalid grammar patch hunk: ${line}`);
+  }
   return { oldStart: Number(match[1]), oldCount: Number(match[2] ?? "1") };
 }
 
@@ -42,10 +49,14 @@ export function parseUnifiedPatch(patch: string): readonly PatchFile[] {
       continue;
     }
     index++;
-    while (lines[index]?.startsWith("index ")) index++;
+    while (lines[index]?.startsWith("index ")) {
+      index++;
+    }
     const oldPath = patchPath(lines[index++]!, "--- ");
     const newPath = patchPath(lines[index++]!, "+++ ");
-    if (oldPath !== newPath) throw new Error(`grammar patch renames ${oldPath} to ${newPath}`);
+    if (oldPath !== newPath) {
+      throw new Error(`grammar patch renames ${oldPath} to ${newPath}`);
+    }
     const hunks: PatchHunk[] = [];
     while (index < lines.length && !lines[index]!.startsWith("diff --git ")) {
       const header = lines[index]!;
@@ -58,7 +69,9 @@ export function parseUnifiedPatch(patch: string): readonly PatchFile[] {
       const hunkLines: string[] = [];
       while (index < lines.length && !lines[index]!.startsWith("@@ ") && !lines[index]!.startsWith("diff --git ")) {
         const line = lines[index++]!;
-        if (line.startsWith("\\ No newline")) continue;
+        if (line.startsWith("\\ No newline")) {
+          continue;
+        }
         if (line === "") {
           // The preserved patch has one unprefixed trailing context line.
           // Interpret it as an empty context line only when its hunk header
@@ -70,7 +83,9 @@ export function parseUnifiedPatch(patch: string): readonly PatchFile[] {
           }
           continue;
         }
-        if (!/^[ +\-]/u.test(line)) throw new Error(`invalid grammar patch line: ${line}`);
+        if (!/^[ +\-]/u.test(line)) {
+          throw new Error(`invalid grammar patch line: ${line}`);
+        }
         hunkLines.push(line);
       }
       hunks.push({ oldStart, oldCount, lines: hunkLines });
@@ -105,15 +120,20 @@ export function applyPatchFile(source: string, file: PatchFile): string {
 
 async function run(command: readonly string[], cwd: string): Promise<void> {
   const process = Bun.spawn([...command], { cwd, stderr: "inherit", stdout: "inherit" });
-  if ((await process.exited) !== 0) throw new Error(`${command.join(" ")} failed`);
+  if ((await process.exited) !== 0) {
+    throw new Error(`${command.join(" ")} failed`);
+  }
 }
 
 export async function buildPatchedBashGrammar(root: string, outputPath: string): Promise<void> {
   if (
     existsSync(outputPath) &&
-    createHash("sha256").update(readFileSync(outputPath)).digest("hex") === patchedGrammarSha256
-  )
+    [patchedGrammarSha256, nixPatchedGrammarSha256].includes(
+      createHash("sha256").update(readFileSync(outputPath)).digest("hex"),
+    )
+  ) {
     return;
+  }
   rmSync(outputPath, { force: true });
   const grammarPackage = resolve(root, "node_modules", "tree-sitter-bash");
   const patch = readFileSync(resolve(root, "patches", "tree-sitter-bash-time-coproc.patch"), "utf8");

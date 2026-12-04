@@ -18,16 +18,19 @@ export type GithubHttpInvocation = Pick<NormalizedCommand, "argv"> & {
 export function analyzeGithubHttpInvocation(invocation: GithubHttpInvocation): GithubHttpPolicyDecision {
   for (const argument of invocation.argv) {
     if (argument.kind !== "known") {
-      if (argument.reason.blockedGithubDomain) return deny(buildGithubHttpBlock(argument.reason.blockedGithubDomain));
+      if (argument.reason.blockedGithubDomain) {
+        return deny(buildGithubHttpBlock(argument.reason.blockedGithubDomain));
+      }
       continue;
     }
     const domain = detectBlockedGithubDomain(argument.value);
-    if (domain)
+    if (domain) {
       return deny(
         isBindingResolvedWord(argument)
           ? "Blocked: direct GitHub HTTP request detected. Use the native gh command where possible."
           : buildGithubSuggestion(argument.value),
       );
+    }
   }
   return Object.freeze({ kind: "allow", evidence: Object.freeze({ name: "github-http", decision: "allow" }) });
 }

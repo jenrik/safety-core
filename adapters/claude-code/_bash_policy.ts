@@ -33,7 +33,9 @@ export function evaluateClaudeBashPolicy(
   event: HookEvent,
   dependencies: ClaudeBashPolicyDependencies,
 ): ClaudeBashPolicyDecision {
-  if (!isBashPreToolUse(event)) return undefined;
+  if (!isBashPreToolUse(event)) {
+    return undefined;
+  }
   const source = event.tool_input!.command as string;
   const evaluation = (
     dependencies.evaluatePolicies ??
@@ -43,7 +45,9 @@ export function evaluateClaudeBashPolicy(
     cwd: event.cwd ?? process.cwd(),
     executableFilesystem: dependencies.executableFilesystem ?? nodeExecutableFilesystem,
   });
-  if (evaluation.decision === "defer") return undefined;
+  if (evaluation.decision === "defer") {
+    return undefined;
+  }
   const trace =
     evaluation.decision === "deny" ? evaluation.traces.find((value) => value.decision.kind === "deny") : undefined;
   const reason =

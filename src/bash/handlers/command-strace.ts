@@ -142,33 +142,49 @@ function parseStrace(arguments_: readonly ResolvedWord[], context: StructuralDis
   let environment = context.environment;
   while (index < arguments_.length) {
     const argument = known(arguments_[index]!, context);
-    if (typeof argument !== "string") return argument;
+    if (typeof argument !== "string") {
+      return argument;
+    }
     if (argument === "--") {
       const result = childInvocationFrom(arguments_, index + 1, context, environment, "spawn-and-wait");
       return unsafe ? taintWrapperResult(result, context) : result;
     }
     const long = resolveLongOption(argument, LONG_OPTIONS);
     if (long) {
-      if (long.kind === "ambiguous") return indeterminate(context.span);
+      if (long.kind === "ambiguous") {
+        return indeterminate(context.span);
+      }
       const option = long.option;
       if (VALUE_OPTIONS.has(option)) {
         const next = arguments_[index + 1];
         let value: string;
-        if (long.value !== undefined) value = long.value;
-        else {
-          if (!isKnown(next)) return indeterminate(context.span);
+        if (long.value !== undefined) {
+          value = long.value;
+        } else {
+          if (!isKnown(next)) {
+            return indeterminate(context.span);
+          }
           value = next.value;
         }
-        if (UNSAFE_VALUE_OPTIONS.has(option) || (option === "--trace" && /^(?:inject|fault)=/.test(value)))
+        if (UNSAFE_VALUE_OPTIONS.has(option) || (option === "--trace" && /^(?:inject|fault)=/.test(value))) {
           unsafe = true;
-        if (option === "--env") environment = applyEnvironment(environment, value);
-        if (option === "--attach") return indeterminate(context.span);
+        }
+        if (option === "--env") {
+          environment = applyEnvironment(environment, value);
+        }
+        if (option === "--attach") {
+          return indeterminate(context.span);
+        }
         index += long.value === undefined ? 2 : 1;
         continue;
       }
       if (FLAGS.has(option) || UNSAFE_FLAGS.has(option)) {
-        if (long.value !== undefined) return indeterminate(context.span);
-        if (UNSAFE_FLAGS.has(option)) unsafe = true;
+        if (long.value !== undefined) {
+          return indeterminate(context.span);
+        }
+        if (UNSAFE_FLAGS.has(option)) {
+          unsafe = true;
+        }
         index++;
         continue;
       }
@@ -177,11 +193,18 @@ function parseStrace(arguments_: readonly ResolvedWord[], context: StructuralDis
     }
     if (VALUE_OPTIONS.has(argument)) {
       const next = arguments_[index + 1];
-      if (!isKnown(next)) return indeterminate(context.span);
-      if (UNSAFE_VALUE_OPTIONS.has(argument) || (argument === "-e" && /^(?:inject|fault)=/.test(next.value)))
+      if (!isKnown(next)) {
+        return indeterminate(context.span);
+      }
+      if (UNSAFE_VALUE_OPTIONS.has(argument) || (argument === "-e" && /^(?:inject|fault)=/.test(next.value))) {
         unsafe = true;
-      if (argument === "-E" || argument === "--env") environment = applyEnvironment(environment, next.value);
-      if (argument === "-p" || argument === "--attach") return indeterminate(context.span);
+      }
+      if (argument === "-E" || argument === "--env") {
+        environment = applyEnvironment(environment, next.value);
+      }
+      if (argument === "-p" || argument === "--attach") {
+        return indeterminate(context.span);
+      }
       index += 2;
       continue;
     }
@@ -196,13 +219,18 @@ function parseStrace(arguments_: readonly ResolvedWord[], context: StructuralDis
     }
     const longValue = [...VALUE_OPTIONS].find((option) => option.startsWith("--") && argument.startsWith(`${option}=`));
     if (longValue) {
-      if (longValue === "--attach") return indeterminate(context.span);
+      if (longValue === "--attach") {
+        return indeterminate(context.span);
+      }
       if (
         UNSAFE_VALUE_OPTIONS.has(longValue) ||
         (longValue === "--trace" && /^(?:inject|fault)=/.test(argument.slice(longValue.length + 1)))
-      )
+      ) {
         unsafe = true;
-      if (longValue === "--env") environment = applyEnvironment(environment, argument.slice(longValue.length + 1));
+      }
+      if (longValue === "--env") {
+        environment = applyEnvironment(environment, argument.slice(longValue.length + 1));
+      }
       index++;
       continue;
     }
@@ -218,13 +246,21 @@ function parseStrace(arguments_: readonly ResolvedWord[], context: StructuralDis
     }
     const short = parseShortOptions(argument, arguments_[index + 1]);
     if (short) {
-      if (short.attach) return indeterminate(context.span);
-      if (short.unsafe) unsafe = true;
-      if (short.environment !== undefined) environment = applyEnvironment(environment, short.environment);
+      if (short.attach) {
+        return indeterminate(context.span);
+      }
+      if (short.unsafe) {
+        unsafe = true;
+      }
+      if (short.environment !== undefined) {
+        environment = applyEnvironment(environment, short.environment);
+      }
       index += short.consumed;
       continue;
     }
-    if (argument.startsWith("-")) return indeterminate(context.span);
+    if (argument.startsWith("-")) {
+      return indeterminate(context.span);
+    }
     const result = childInvocationFrom(arguments_, index, context, environment, "spawn-and-wait");
     return unsafe ? taintWrapperResult(result, context) : result;
   }
@@ -233,7 +269,9 @@ function parseStrace(arguments_: readonly ResolvedWord[], context: StructuralDis
 
 function applyEnvironment(environment: StructuralDispatchContext["environment"], value: string) {
   const match = /^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$/s.exec(value);
-  if (!match) return environment;
+  if (!match) {
+    return environment;
+  }
   const name = match[1]!;
   return match[2] === undefined
     ? unsetBinding(environment, name)
@@ -251,22 +289,32 @@ function parseShortOptions(
       readonly environment?: string;
     }
   | undefined {
-  if (!argument.startsWith("-") || argument.startsWith("--") || argument.length < 2) return undefined;
+  if (!argument.startsWith("-") || argument.startsWith("--") || argument.length < 2) {
+    return undefined;
+  }
   const options = argument.slice(1);
   const flags = new Set("ACDcdfhijkNnqrTtvVwxyzZ".split(""));
   const values = new Set("aIbeopPsSuUEXO Y".replaceAll(" ", "").split(""));
   let unsafe = options.includes("A") || options.includes("ff");
   for (let index = 0; index < options.length; index++) {
     const option = options[index]!;
-    if (flags.has(option)) continue;
-    if (!values.has(option)) return undefined;
+    if (flags.has(option)) {
+      continue;
+    }
+    if (!values.has(option)) {
+      return undefined;
+    }
     const attachedValue = options.slice(index + 1);
     let value = attachedValue;
     if (!value) {
-      if (!isKnown(next)) return undefined;
+      if (!isKnown(next)) {
+        return undefined;
+      }
       value = next.value;
     }
-    if (["o", "u", "E"].includes(option) || (option === "e" && /^(?:inject|fault)=/.test(value))) unsafe = true;
+    if (["o", "u", "E"].includes(option) || (option === "e" && /^(?:inject|fault)=/.test(value))) {
+      unsafe = true;
+    }
     return Object.freeze({
       consumed: attachedValue ? 1 : 2,
       unsafe,

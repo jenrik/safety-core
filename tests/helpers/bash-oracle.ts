@@ -40,7 +40,9 @@ export async function runBashOracleWithFinalBindings(
 ): Promise<BashOracleWithFinalBindings> {
   assertBindingNames(finalBindingNames);
   const result = await runOracle(`${source}\n${finalSnapshotScript}`, knownEnvironment, finalBindingNames);
-  if (!result.finalBindings) throw new Error("Invalid Bash oracle trace");
+  if (!result.finalBindings) {
+    throw new Error("Invalid Bash oracle trace");
+  }
   return Object.freeze({ trace: result.trace, finalBindings: result.finalBindings });
 }
 
@@ -51,7 +53,9 @@ export function assertEquivalentOracleTrace(
 ): void {
   assertTraceShape(actual);
   assertTraceShape(expected);
-  if (actual.length !== expected.length) throw new Error("Redacted Bash oracle trace mismatch: record count");
+  if (actual.length !== expected.length) {
+    throw new Error("Redacted Bash oracle trace mismatch: record count");
+  }
   for (let index = 0; index < actual.length; index++) {
     const left = actual[index]!;
     const right = expected[index]!;
@@ -68,7 +72,9 @@ export function assertEquivalentOracleFinalBindings(
 ): void {
   const actualNames = Object.keys(actual).sort();
   const expectedNames = Object.keys(expected).sort();
-  if (!sameStrings(actualNames, expectedNames)) throw new Error("Redacted Bash oracle final-binding mismatch: names");
+  if (!sameStrings(actualNames, expectedNames)) {
+    throw new Error("Redacted Bash oracle final-binding mismatch: names");
+  }
   for (const name of actualNames) {
     const left = actual[name]!;
     const right = expected[name]!;
@@ -90,7 +96,9 @@ async function runOracle(
   const tracePath = join(directory, "trace");
   const shimPath = join(directory, "record-command");
   const bashPath = Bun.which("bash");
-  if (!bashPath) throw new Error("Bash is required for the oracle test fixture");
+  if (!bashPath) {
+    throw new Error("Bash is required for the oracle test fixture");
+  }
 
   try {
     writeFileSync(
@@ -133,7 +141,9 @@ done < <(export -p)
       stderr: "ignore",
     });
     const exitCode = await process.exited;
-    if (exitCode !== 0) throw new Error(`Bash oracle script failed with status ${exitCode}`);
+    if (exitCode !== 0) {
+      throw new Error(`Bash oracle script failed with status ${exitCode}`);
+    }
 
     return parseTrace(readFileSync(tracePath), finalBindingNames);
   } finally {
@@ -149,16 +159,22 @@ function parseTrace(
   readonly finalBindings?: Readonly<Record<string, BashOracleFinalBinding>>;
 } {
   const fields = contents.toString("utf8").split("\0");
-  if (fields.at(-1) === "") fields.pop();
+  if (fields.at(-1) === "") {
+    fields.pop();
+  }
   const trace: BashOracleTrace[] = [];
   let finalBindings: Readonly<Record<string, BashOracleFinalBinding>> | undefined;
   let offset = 0;
   while (offset < fields.length) {
     const type = fields[offset++];
     if (type === finalType) {
-      if (finalBindings || finalBindingNames.length === 0) throw new Error("Invalid Bash oracle trace");
+      if (finalBindings || finalBindingNames.length === 0) {
+        throw new Error("Invalid Bash oracle trace");
+      }
       const bindingCount = parseCount(fields[offset++]);
-      if (bindingCount !== finalBindingNames.length) throw new Error("Invalid Bash oracle trace");
+      if (bindingCount !== finalBindingNames.length) {
+        throw new Error("Invalid Bash oracle trace");
+      }
       const bindings: Record<string, BashOracleFinalBinding> = {};
       for (let index = 0; index < bindingCount; index++) {
         const name = fields[offset++];
@@ -174,12 +190,15 @@ function parseTrace(
         }
         bindings[name] = Object.freeze({ kind, exported: exported === "1" });
       }
-      if (!sameStrings(Object.keys(bindings).sort(), [...finalBindingNames].sort()))
+      if (!sameStrings(Object.keys(bindings).sort(), [...finalBindingNames].sort())) {
         throw new Error("Invalid Bash oracle trace");
+      }
       finalBindings = Object.freeze(bindings);
       continue;
     }
-    if (type !== recordType) throw new Error("Invalid Bash oracle trace");
+    if (type !== recordType) {
+      throw new Error("Invalid Bash oracle trace");
+    }
     const argvLength = parseCount(fields[offset++]);
     const argv = fields.slice(offset, offset + argvLength);
     offset += argvLength;
@@ -201,12 +220,16 @@ function parseTrace(
     }
     trace.push(Object.freeze({ argv: Object.freeze(argv), environment: Object.freeze(environment) }));
   }
-  if (finalBindingNames.length > 0 && !finalBindings) throw new Error("Invalid Bash oracle trace");
+  if (finalBindingNames.length > 0 && !finalBindings) {
+    throw new Error("Invalid Bash oracle trace");
+  }
   return Object.freeze({ trace: Object.freeze(trace), ...(finalBindings ? { finalBindings } : {}) });
 }
 
 function parseCount(value: string | undefined): number {
-  if (!value || !/^(0|[1-9][0-9]*)$/.test(value)) throw new Error("Invalid Bash oracle trace");
+  if (!value || !/^(0|[1-9][0-9]*)$/.test(value)) {
+    throw new Error("Invalid Bash oracle trace");
+  }
   return Number(value);
 }
 

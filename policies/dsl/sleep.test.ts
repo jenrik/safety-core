@@ -89,7 +89,9 @@ policyTest.test("does not cover definite local or inherited sleep functions", ({
 policyTest.property("arbitrary argv triples remain allowed", { cases: 64, seed: 1 }, ({ policy, random }) => {
   const words = ["0", "--", "-2", ""] as const;
   const argv = Array.from({ length: 3 }, () => ({ kind: "known" as const, value: random.pick(words) }));
-  expect(sleepDecision(policy, "external-path", argv), argv.map((word) => JSON.stringify(word.value)).join(" ")).toBe("allow");
+  expect(sleepDecision(policy, "external-path", argv), argv.map((word) => JSON.stringify(word.value)).join(" ")).toBe(
+    "allow",
+  );
 });
 
 policyTest.test("permits unknown argv without inspecting it", ({ policy }) => {

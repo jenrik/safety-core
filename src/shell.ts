@@ -53,8 +53,12 @@ export async function initBashParser(
   grammarPath = `${wasmDir}/tree-sitter-bash.wasm`,
   runtimePath = `${wasmDir}/node_modules/web-tree-sitter/web-tree-sitter.wasm`,
 ): Promise<void> {
-  if (bashParser) return;
-  if (initPromise) return initPromise;
+  if (bashParser) {
+    return;
+  }
+  if (initPromise) {
+    return initPromise;
+  }
 
   initPromise = (async () => {
     try {
@@ -92,7 +96,9 @@ export interface BundledBashAssets {
  */
 export function resolveBundledBashAssets(moduleUrl = import.meta.url, runtimePath?: string): BundledBashAssets {
   const { pathname, protocol } = new URL(moduleUrl);
-  if (protocol !== "file:") throw new BashParserFailure(`Bash parser assets require a file URL, received ${moduleUrl}`);
+  if (protocol !== "file:") {
+    throw new BashParserFailure(`Bash parser assets require a file URL, received ${moduleUrl}`);
+  }
 
   const requireFromModule = createRequire(moduleUrl);
   let coreEntrypoint: string | undefined;
@@ -106,7 +112,9 @@ export function resolveBundledBashAssets(moduleUrl = import.meta.url, runtimePat
 
   if (coreEntrypoint) {
     const grammarPath = join(dirname(coreEntrypoint), "..", "tree-sitter-bash.wasm");
-    if (existsSync(grammarPath)) return Object.freeze({ grammarPath, runtimePath: resolvedRuntimePath });
+    if (existsSync(grammarPath)) {
+      return Object.freeze({ grammarPath, runtimePath: resolvedRuntimePath });
+    }
   }
 
   let dir = dirname(fileURLToPath(moduleUrl));
@@ -115,10 +123,14 @@ export function resolveBundledBashAssets(moduleUrl = import.meta.url, runtimePat
       join(dir, "tree-sitter-bash.wasm"),
       join(dir, "packages", "core", "tree-sitter-bash.wasm"),
     ]) {
-      if (existsSync(grammarPath)) return Object.freeze({ grammarPath, runtimePath: resolvedRuntimePath });
+      if (existsSync(grammarPath)) {
+        return Object.freeze({ grammarPath, runtimePath: resolvedRuntimePath });
+      }
     }
     const parent = dirname(dir);
-    if (parent === dir) break;
+    if (parent === dir) {
+      break;
+    }
     dir = parent;
   }
 
@@ -142,7 +154,9 @@ export function assertBashParserInitialized(): void {
 }
 
 function getInitializedBashParser(): Parser {
-  if (bashParser) return bashParser;
+  if (bashParser) {
+    return bashParser;
+  }
   throw (
     initializationFailure ??
     new BashParserFailure("Bash parser was not initialized before safety-core policy evaluation")
@@ -179,10 +193,14 @@ export function discoverWasmDir(moduleUrl: string): string {
   let dir = pathname;
   // Strip filename, getting the directory.
   const slash = dir.lastIndexOf("/");
-  if (slash > 0) dir = dir.slice(0, slash);
+  if (slash > 0) {
+    dir = dir.slice(0, slash);
+  }
 
   for (let i = 0; i < 10; i++) {
-    if (!dir || dir === "/") break;
+    if (!dir || dir === "/") {
+      break;
+    }
     // This directory is the root if it contains tree-sitter-bash.wasm.
     // node_modules/ is always a sibling at the same root, but we use
     // tree-sitter-bash.wasm as the sentinel file since it's at the root
@@ -215,7 +233,9 @@ export function parseBashProgram(source: string): BashProgram | BashParseFailure
   const parser = getInitializedBashParser();
 
   const tree = parser.parse(source);
-  if (!tree) throw new BashParserFailure("Bash parser did not produce a syntax tree");
+  if (!tree) {
+    throw new BashParserFailure("Bash parser did not produce a syntax tree");
+  }
   const error = findSyntaxError(tree.rootNode);
   if (error) {
     return freeze({
@@ -254,28 +274,40 @@ function collectCompletePrefix(children: readonly SyntaxNode[], source: string, 
       collectCompletePrefix(child.children, source, statements);
       return;
     }
-    if (findSyntaxError(child)) return;
+    if (findSyntaxError(child)) {
+      return;
+    }
     if (isProjectableStatement(child)) {
       const next =
         children
           .slice(index + 1)
           .find((candidate) => candidate.type !== ";" && candidate.type !== "&" && candidate.type !== "comment") ??
         children[index + 1];
-      if (!next || !hasStatementBoundary(source, child.endIndex, next.startIndex, next.type)) return;
+      if (!next || !hasStatementBoundary(source, child.endIndex, next.startIndex, next.type)) {
+        return;
+      }
       statements.push(child);
       continue;
     }
-    if (child.type === ";" || child.type === "comment") continue;
+    if (child.type === ";" || child.type === "comment") {
+      continue;
+    }
     return;
   }
 }
 
 function hasStatementBoundary(source: string, start: number, end: number, nextType: string): boolean {
-  if (nextType === ";" || nextType === "&") return true;
+  if (nextType === ";" || nextType === "&") {
+    return true;
+  }
   for (let index = start; index < end; index++) {
     const character = source[index];
-    if (character === ";" || character === "\n" || character === "\r") return true;
-    if (character === "&" && source[index - 1] !== "&" && source[index + 1] !== "&") return true;
+    if (character === ";" || character === "\n" || character === "\r") {
+      return true;
+    }
+    if (character === "&" && source[index - 1] !== "&" && source[index + 1] !== "&") {
+      return true;
+    }
   }
   return false;
 }
@@ -318,11 +350,15 @@ function decodeAnsiCQuotes(token: string): string {
     content.replace(
       /\\(x[0-9a-fA-F]{1,2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[0-7]{1,3}|[\s\S])/g,
       (_escape, value: string) => {
-        if (/^x[0-9a-fA-F]+$/.test(value)) return String.fromCharCode(Number.parseInt(value.slice(1), 16));
+        if (/^x[0-9a-fA-F]+$/.test(value)) {
+          return String.fromCharCode(Number.parseInt(value.slice(1), 16));
+        }
         if (/^u[0-9a-fA-F]{4}$/.test(value) || /^U[0-9a-fA-F]{8}$/.test(value)) {
           return String.fromCodePoint(Number.parseInt(value.slice(1), 16));
         }
-        if (/^[0-7]{1,3}$/.test(value)) return String.fromCharCode(Number.parseInt(value, 8));
+        if (/^[0-7]{1,3}$/.test(value)) {
+          return String.fromCharCode(Number.parseInt(value, 8));
+        }
         return (
           (
             { a: "\u0007", b: "\b", e: "\u001b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" } as Record<string, string>
@@ -400,7 +436,9 @@ function projectList(node: SyntaxNode): BashList {
     const left = operands[0];
     const right = operands.at(-1);
     const operator = current.children.find((child) => child.type === "&&" || child.type === "||");
-    if (!left || !right || !operator) break;
+    if (!left || !right || !operator) {
+      break;
+    }
     frames.push({ operator: operator.type as "&&" | "||", right, span: span(current) });
     current = left;
   }
@@ -728,10 +766,14 @@ function withCommandRedirects(
 }
 
 function findSyntaxError(node: SyntaxNode): SyntaxNode | null {
-  if (node.isError || node.isMissing) return node;
+  if (node.isError || node.isMissing) {
+    return node;
+  }
   for (const child of node.children) {
     const error = findSyntaxError(child);
-    if (error) return error;
+    if (error) {
+      return error;
+    }
   }
   return null;
 }
@@ -742,7 +784,9 @@ function span(node: SyntaxNode): SourceSpan {
 
 function freeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freeze(child);
+    for (const child of Object.values(value)) {
+      freeze(child);
+    }
     Object.freeze(value);
   }
   return value;

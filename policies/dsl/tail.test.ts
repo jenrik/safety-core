@@ -42,8 +42,9 @@ policyTest.test("permits GNU tail operands and arbitrary shell redirections", ({
     ["tail", ["-n", "+10", "README.md"]],
     ["tail", ["-c-1", "--", "-literal-name"]],
     ["/nix/store/coreutils/bin/tail", ["-qv", "--pid=123", "/any/file"]],
-  ] as const)
+  ] as const) {
     expect(decision(policy, executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+  }
 
   for (const source of [
     "tail < input > output",
@@ -59,9 +60,12 @@ policyTest.test("permits GNU tail operands and arbitrary shell redirections", ({
 
 policyTest.test("denies a shadowing function and defers other targets", ({ policy, evaluate }) => {
   expect(decision(policy, "tail", "shell-function", ["README.md"])).toBe("deny");
-  for (const target of ["builtin", "unresolved"] as const) expect(decision(policy, "tail", target)).toBe("defer");
-  for (const executable of ["gtail", "tailor", "tail.exe"])
+  for (const target of ["builtin", "unresolved"] as const) {
+    expect(decision(policy, "tail", target)).toBe("defer");
+  }
+  for (const executable of ["gtail", "tailor", "tail.exe"]) {
     expect(decision(policy, executable, "external-path")).toBe("ignore");
+  }
   expect(evaluate("tail() { :; }; tail README.md").decision).toBe("deny");
   expect(policy.evaluate(externalInvocation(evaluate("tail() { :; }; command tail README.md"), "tail")).kind).toBe(
     "allow",
@@ -89,6 +93,8 @@ function externalInvocation(result: { readonly events: readonly InvocationView[]
       event.executable.value === name &&
       event.executionTarget === "external-path",
   );
-  if (!invocation) throw new Error(`missing external ${name} invocation`);
+  if (!invocation) {
+    throw new Error(`missing external ${name} invocation`);
+  }
   return invocation;
 }

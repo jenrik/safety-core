@@ -17,7 +17,9 @@ const result = Bun.spawnSync({
   stdout: "inherit",
   stderr: "inherit",
 });
-if (result.exitCode !== 0) throw new Error("prompt protobuf generation failed");
+if (result.exitCode !== 0) {
+  throw new Error("prompt protobuf generation failed");
+}
 
 // protoc-gen-es leaves an extra blank line at EOF; keep generated files diff-clean.
 for (const file of files) {

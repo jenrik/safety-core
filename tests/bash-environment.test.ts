@@ -88,8 +88,9 @@ describe("persistent Bash environment", () => {
         assignLocalBinding(pushFunctionFrame(fromInitialEnvironment({ [name]: "inherited" })), name, value),
         assignNonLocalBinding(pushFunctionFrame(fromInitialEnvironment({ [name]: "inherited" })), name, value),
         unsetBinding(fromInitialEnvironment({ [name]: "inherited" }), name),
-      ])
+      ]) {
         expect(lookupBinding(environment, name).origin, name).toBe("script");
+      }
     }
   });
 
@@ -203,7 +204,9 @@ describe("persistent Bash environment", () => {
     const checkpointBase = assignBinding(taintFrame(fromInitialEnvironment({ F: "original" })), "F", known("restored"));
     const checkpoint = forkCheckpoint(checkpointBase);
     let compacted = checkpointBase;
-    for (let index = 0; index < 40; index++) compacted = assignBinding(compacted, `WRITE_${index}`, known(`${index}`));
+    for (let index = 0; index < 40; index++) {
+      compacted = assignBinding(compacted, `WRITE_${index}`, known(`${index}`));
+    }
 
     expect(
       lookupBinding(mergeCheckpoint(checkpoint, [patch(checkpointBase, checkpoint), patch(compacted, checkpoint)]), "F")

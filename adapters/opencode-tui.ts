@@ -4,7 +4,9 @@ import { OPENCODE_POLICY_RELOAD_COMMAND } from "@safety-core/core";
 const OPENCODE_V1_PLUGIN_ID = "safety-core.policy-reload";
 
 export const createOpenCodePolicyReloadTuiPlugin: TuiPlugin = async (api) => {
-  if (!api.command) throw new Error("OpenCode TUI command registration is unavailable");
+  if (!api.command) {
+    throw new Error("OpenCode TUI command registration is unavailable");
+  }
   api.command.register(() => [
     {
       title: "Reload safety policies",

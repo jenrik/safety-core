@@ -14,8 +14,9 @@ policyTest.test(
       "tea a u --repo=owner/repo ls",
       "tea admin users -r owner/repo list",
       "tea a u -r owner/repo ls",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
   },
 );
 
@@ -27,8 +28,9 @@ policyTest.test("defers admin-user mutations, unknown flags, and list operands",
     "tea a u -rowner/repo rm alice",
     "tea admin --unknown users list",
     "tea admin users list unexpected",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.property(

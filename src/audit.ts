@@ -23,7 +23,9 @@ export async function appendAuditRecord(path: string, record: AuditRecord): Prom
     // it before writing any record that could contain sensitive metadata.
     await chmod(path, 0o600);
   } catch (error) {
-    if (!isMissing(error)) throw error;
+    if (!isMissing(error)) {
+      throw error;
+    }
   }
   await appendFile(path, JSON.stringify(sanitizeAuditRecord(record)) + "\n", { mode: 0o600 });
   await chmod(path, 0o600);
@@ -31,11 +33,21 @@ export async function appendAuditRecord(path: string, record: AuditRecord): Prom
 
 function sanitizeAuditRecord(record: AuditRecord): AuditRecord {
   const sanitized: AuditRecord = { timestamp: record.timestamp };
-  if (record.session_id !== undefined) sanitized.session_id = record.session_id;
-  if (record.cwd !== undefined) sanitized.cwd = record.cwd;
-  if (record.kubectl_subcommand !== undefined) sanitized.kubectl_subcommand = record.kubectl_subcommand;
-  if (record.resource !== undefined) sanitized.resource = record.resource;
-  if (record.command_length !== undefined) sanitized.command_length = record.command_length;
+  if (record.session_id !== undefined) {
+    sanitized.session_id = record.session_id;
+  }
+  if (record.cwd !== undefined) {
+    sanitized.cwd = record.cwd;
+  }
+  if (record.kubectl_subcommand !== undefined) {
+    sanitized.kubectl_subcommand = record.kubectl_subcommand;
+  }
+  if (record.resource !== undefined) {
+    sanitized.resource = record.resource;
+  }
+  if (record.command_length !== undefined) {
+    sanitized.command_length = record.command_length;
+  }
   return sanitized;
 }
 

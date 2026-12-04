@@ -158,14 +158,21 @@ export async function createOpenCodeV2PolicyRuntime(
     async before(event) {
       const args = asRecord(event.input);
       const tool = normalizeOpenCodeV2ToolName(event.tool);
-      if (tool === "read" && isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? "")))
+      if (tool === "read" && isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
         throw new Error(`Blocked by safety policy: ${SECRET_BLOCK_MESSAGE}`);
+      }
       if (tool === "webfetch") {
         const reason = checkWebfetchUrl(String(args.url ?? ""));
-        if (reason) throw new Error(reason);
+        if (reason) {
+          throw new Error(reason);
+        }
       }
-      if (tool !== "bash") return;
-      if (poisoned) throw new Error(poisoned);
+      if (tool !== "bash") {
+        return;
+      }
+      if (poisoned) {
+        throw new Error(poisoned);
+      }
       const source = String(args.command ?? "");
       const workdir = typeof args.workdir === "string" ? resolve(cwd, args.workdir) : cwd;
       const token = preflights.begin({ sessionID: event.sessionID, callID: event.id }, source, workdir, event.input);
@@ -183,7 +190,9 @@ export async function createOpenCodeV2PolicyRuntime(
       try {
         if (shouldInvokeJudge(source)) {
           const verdict = await invokeJudge(source);
-          if (verdict && !verdict.safe) throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
+          if (verdict && !verdict.safe) {
+            throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
+          }
         }
       } catch (error) {
         preflights.discard(token);
@@ -192,11 +201,14 @@ export async function createOpenCodeV2PolicyRuntime(
       preflights.complete(token, result);
     },
     after(event) {
-      if (normalizeOpenCodeV2ToolName(event.tool) === "bash")
+      if (normalizeOpenCodeV2ToolName(event.tool) === "bash") {
         preflights.finish({ sessionID: event.sessionID, callID: event.id }, event.input);
+      }
     },
     async evaluatePermission(event) {
-      if (event.action !== "shell" && event.action !== "bash") return;
+      if (event.action !== "shell" && event.action !== "bash") {
+        return;
+      }
       if (poisoned) {
         event.effect = "deny";
         return;
@@ -204,12 +216,16 @@ export async function createOpenCodeV2PolicyRuntime(
       const callID = event.source?.type === "tool" ? event.source.id : undefined;
       const preflight = preflights.get({ sessionID: event.sessionID, callID });
       event.effect = openCodeBashPermissionStatus(preflight, event.effect);
-      if (event.effect !== "ask" || preflight?.kind !== "complete" || preflight.evaluation.decision !== "defer") return;
+      if (event.effect !== "ask" || preflight?.kind !== "complete" || preflight.evaluation.decision !== "defer") {
+        return;
+      }
       const approved = await forwardPermissionPrompt({
         title: "Safety permission required",
         message: `Nested OpenCode requires approval to execute:\n\n${preflight.source}\n\nAllow it once?`,
       });
-      if (approved !== undefined) event.effect = approved ? "allow" : "deny";
+      if (approved !== undefined) {
+        event.effect = approved ? "allow" : "deny";
+      }
     },
     async reload() {
       preflights.clear();
@@ -290,22 +306,26 @@ export async function createOpenCodeV2Plugin(
       if (
         record.type === "tui.command.execute" &&
         asRecord(record.properties).command === OPENCODE_POLICY_RELOAD_COMMAND
-      )
+      ) {
         await policy.reload();
+      }
       if (record.type === "session.deleted") {
         const id = asRecord(asRecord(record.properties).info).id;
-        if (typeof id === "string") policy.sessionDeleted(id);
+        if (typeof id === "string") {
+          policy.sessionDeleted(id);
+        }
       }
       if (record.type === "message.part.updated") {
         const part = asRecord(asRecord(record.properties).part);
         const state = asRecord(part.state);
-        if (part.type === "tool" && (state.status === "completed" || state.status === "error"))
+        if (part.type === "tool" && (state.status === "completed" || state.status === "error")) {
           policy.after({
             tool: "bash",
             sessionID: String(part.sessionID ?? ""),
             id: String(part.callID ?? ""),
             input: state.input,
           });
+        }
       }
     },
   };
@@ -332,7 +352,9 @@ export default {
     await context.tool.transform((editor) => {
       for (const tool of ["read", "webfetch", "bash", "shell"]) {
         const registered = editor.get(tool);
-        if (!registered) continue;
+        if (!registered) {
+          continue;
+        }
         const execute = registered.execute;
         editor.update(tool, (definition) => {
           definition.execute = async (input, execution) => {
@@ -361,10 +383,14 @@ export default {
 async function consumeEvents(events: AsyncIterable<unknown>, policy: OpenCodeV2PolicyRuntime): Promise<void> {
   for await (const event of events) {
     const record = asRecord(event);
-    if (record.type !== "session.deleted") continue;
+    if (record.type !== "session.deleted") {
+      continue;
+    }
     const properties = asRecord(record.properties);
     const info = asRecord(properties.info);
-    if (typeof info.id === "string") policy.sessionDeleted(info.id);
+    if (typeof info.id === "string") {
+      policy.sessionDeleted(info.id);
+    }
   }
 }
 
@@ -394,8 +420,9 @@ function responseData(value: unknown): unknown {
 }
 
 export function blockReason(result: BashPolicyEvaluation): string {
-  if (result.filePermissionChecks?.some((check) => check.decision === "deny"))
+  if (result.filePermissionChecks?.some((check) => check.decision === "deny")) {
     return "Blocked by safety policy: harness denied shell redirect file access";
+  }
   const denial = result.traces.find((trace) => trace.decision.kind === "deny");
   const reason =
     (denial?.decision.kind === "deny"

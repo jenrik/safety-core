@@ -37,11 +37,21 @@ export interface ExplainEnvironmentInput {
 export function buildExplainEnvironment(input: ExplainEnvironmentInput = {}): BashInitialEnvironment {
   const values: Record<string, string> = {};
   if (input.inheritEnv === true && input.ambient !== undefined) {
-    for (const [name, value] of Object.entries(input.ambient)) if (value !== undefined) values[name] = value;
+    for (const [name, value] of Object.entries(input.ambient)) {
+      if (value !== undefined) {
+        values[name] = value;
+      }
+    }
   }
-  for (const assignment of input.assignments ?? []) values[assignment.name] = assignment.value;
+  for (const assignment of input.assignments ?? []) {
+    values[assignment.name] = assignment.value;
+  }
   const complete = completePolicyInitialEnvironment(values);
-  if (complete.kind !== "verified") return complete;
-  if ((input.mode ?? "verified") === "verified") return complete;
+  if (complete.kind !== "verified") {
+    return complete;
+  }
+  if ((input.mode ?? "verified") === "verified") {
+    return complete;
+  }
   return Object.freeze({ kind: "filtered", values: complete.values, unset: Object.freeze([]) });
 }

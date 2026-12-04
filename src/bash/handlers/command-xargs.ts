@@ -38,15 +38,20 @@ function parseXargs(arguments_: readonly ResolvedWord[], context: StructuralDisp
   let index = 0;
   while (index < arguments_.length) {
     const argument = known(arguments_[index]!, context);
-    if (typeof argument !== "string") return argument;
-    if (argument === "--")
+    if (typeof argument !== "string") {
+      return argument;
+    }
+    if (argument === "--") {
       return taintWrapperResult(
         childInvocationFrom(arguments_, index + 1, context, undefined, "spawn-repeated"),
         context,
       );
+    }
     if (VALUE_OPTIONS.has(argument) || LONG_VALUE_OPTIONS.has(argument)) {
       const value = arguments_[index + 1];
-      if (!isKnown(value)) return indeterminate(context.span);
+      if (!isKnown(value)) {
+        return indeterminate(context.span);
+      }
       if ((argument === "-a" || argument === "--arg-file") && isSecretPath(value.value)) {
         return secretArgFileDeny(value.value, context);
       }
@@ -69,11 +74,15 @@ function parseXargs(arguments_: readonly ResolvedWord[], context: StructuralDisp
     }
     const short = parseShortOptions(argument, arguments_[index + 1]);
     if (short) {
-      if (short.argFile && isSecretPath(short.argFile)) return secretArgFileDeny(short.argFile, context);
+      if (short.argFile && isSecretPath(short.argFile)) {
+        return secretArgFileDeny(short.argFile, context);
+      }
       index += short.consumed;
       continue;
     }
-    if (argument.startsWith("-")) return indeterminate(context.span);
+    if (argument.startsWith("-")) {
+      return indeterminate(context.span);
+    }
     return taintWrapperResult(childInvocationFrom(arguments_, index, context, undefined, "spawn-repeated"), context);
   }
   return indeterminate(context.span);
@@ -94,16 +103,28 @@ function parseShortOptions(
   argument: string,
   next: ResolvedWord | undefined,
 ): { readonly consumed: 1 | 2; readonly argFile?: string } | undefined {
-  if (!argument.startsWith("-") || argument.startsWith("--") || argument.length < 2) return undefined;
+  if (!argument.startsWith("-") || argument.startsWith("--") || argument.length < 2) {
+    return undefined;
+  }
   const options = argument.slice(1);
   for (let index = 0; index < options.length; index++) {
     const option = options[index]!;
-    if (["0", "o", "p", "r", "t", "x"].includes(option)) continue;
-    if (["e", "i", "l"].includes(option)) return { consumed: 1 };
-    if (!["a", "d", "E", "I", "L", "n", "P", "s"].includes(option)) return undefined;
+    if (["0", "o", "p", "r", "t", "x"].includes(option)) {
+      continue;
+    }
+    if (["e", "i", "l"].includes(option)) {
+      return { consumed: 1 };
+    }
+    if (!["a", "d", "E", "I", "L", "n", "P", "s"].includes(option)) {
+      return undefined;
+    }
     const attached = options.slice(index + 1);
-    if (attached.length > 0) return { consumed: 1, ...(option === "a" ? { argFile: attached } : {}) };
-    if (!isKnown(next)) return undefined;
+    if (attached.length > 0) {
+      return { consumed: 1, ...(option === "a" ? { argFile: attached } : {}) };
+    }
+    if (!isKnown(next)) {
+      return undefined;
+    }
     return { consumed: 2, ...(option === "a" ? { argFile: next.value } : {}) };
   }
   return { consumed: 1 };

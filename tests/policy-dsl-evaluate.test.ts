@@ -216,12 +216,14 @@ describe("DCRM evaluation", () => {
     for (const name of independent) {
       const selectors = loadPolicyDocument(name).select;
       expect(selectors.length, name).toBeGreaterThan(0);
-      for (const selector of selectors)
+      for (const selector of selectors) {
         expect(selector, `${name} selector`).toMatchObject({ environmentIndependent: true });
+      }
     }
     for (const name of provenTargetScoped) {
-      for (const selector of loadPolicyDocument(name).select)
+      for (const selector of loadPolicyDocument(name).select) {
         expect(selector.environmentIndependent ?? false, `${name} selector`).toBe(false);
+      }
     }
   });
 
@@ -252,7 +254,9 @@ describe("DCRM evaluation", () => {
     ).toBe("defer");
 
     const stripped = loadPolicyDocument("command-discovery");
-    for (const selector of stripped.select) delete selector.environmentIndependent;
+    for (const selector of stripped.select) {
+      delete selector.environmentIndependent;
+    }
     const ordinary = policy(stripped) as unknown as ValidatedBashPolicy;
     expect(evaluatePolicyEvents([unresolved], [ordinary], { complete: true }).decision).toBe("defer");
   });
@@ -566,7 +570,9 @@ describe("DCRM evaluation", () => {
     document.states.command.default = { decision: "deny", reason: ["unmatched"] };
     const compiled = compilePolicyDocument(validatePolicyDocument(document));
     const command = compiled.states.command;
-    if (!command) throw new Error("Expected command state");
+    if (!command) {
+      throw new Error("Expected command state");
+    }
     const forced: CompiledPolicyProgram = {
       ...compiled,
       states: {
@@ -708,7 +714,9 @@ function unknownWord(): ResolvedWord {
 }
 
 function required<T>(value: T | undefined, label: string): T {
-  if (value === undefined) throw new Error(`Expected ${label}`);
+  if (value === undefined) {
+    throw new Error(`Expected ${label}`);
+  }
   return value;
 }
 

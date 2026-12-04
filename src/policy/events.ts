@@ -118,8 +118,12 @@ function immutableExports(
 function copyBindingValue(
   value: import("../bash/environment.js").BindingValue,
 ): import("../bash/environment.js").BindingValue {
-  if (value.kind === "known") return Object.freeze({ kind: "known", value: value.value });
-  if (value.kind === "unset") return Object.freeze({ kind: "unset" });
+  if (value.kind === "known") {
+    return Object.freeze({ kind: "known", value: value.value });
+  }
+  if (value.kind === "unset") {
+    return Object.freeze({ kind: "unset" });
+  }
   return Object.freeze({
     kind: "unknown",
     reason: Object.freeze({

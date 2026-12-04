@@ -33,20 +33,30 @@ export const nodeExecutableFilesystem: ExecutableFilesystem = Object.freeze({
   lstat(path: string): ExecutableFilesystemLookup {
     try {
       const stat = lstatSync(path);
-      if (stat.isSymbolicLink())
+      if (stat.isSymbolicLink()) {
         return Object.freeze({ kind: "entry", entry: Object.freeze({ kind: "symlink", target: readlinkSync(path) }) });
-      if (stat.isDirectory()) return Object.freeze({ kind: "entry", entry: Object.freeze({ kind: "directory" }) });
-      if (stat.isFile())
+      }
+      if (stat.isDirectory()) {
+        return Object.freeze({ kind: "entry", entry: Object.freeze({ kind: "directory" }) });
+      }
+      if (stat.isFile()) {
         return Object.freeze({
           kind: "entry",
           entry: Object.freeze({ kind: "file", executable: (stat.mode & 0o111) !== 0 }),
         });
+      }
       return Object.freeze({ kind: "entry", entry: Object.freeze({ kind: "file", executable: false }) });
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === "ENOENT" || code === "ENOTDIR") return Object.freeze({ kind: "missing" });
-      if (code === "EACCES" || code === "EPERM") return Object.freeze({ kind: "incomplete", failure: "permission" });
-      if (code === "ESTALE") return Object.freeze({ kind: "incomplete", failure: "mutation" });
+      if (code === "ENOENT" || code === "ENOTDIR") {
+        return Object.freeze({ kind: "missing" });
+      }
+      if (code === "EACCES" || code === "EPERM") {
+        return Object.freeze({ kind: "incomplete", failure: "permission" });
+      }
+      if (code === "ESTALE") {
+        return Object.freeze({ kind: "incomplete", failure: "mutation" });
+      }
       return Object.freeze({ kind: "incomplete", failure: "io" });
     }
   },

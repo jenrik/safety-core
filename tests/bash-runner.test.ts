@@ -73,7 +73,9 @@ describe("Bash authorization outcomes", () => {
     const empty = emptyOutcomeSummary();
     let summary = empty;
 
-    for (let index = 0; index < 10_000; index++) summary = appendOutcomeSummary(summary, safe());
+    for (let index = 0; index < 10_000; index++) {
+      summary = appendOutcomeSummary(summary, safe());
+    }
 
     expect(summary).toBe(empty);
     expect(materializeOutcomeSummary(summary)).toBe(safe());
@@ -87,8 +89,12 @@ describe("Bash authorization outcomes", () => {
     const summary = mergeOutcomeSummaries([left, right]);
     expect(left.events.kind).toBe("append");
     expect(right.events.kind).toBe("append");
-    if (left.events.kind === "append") expect(left.events.previous).toBe(prefix.events);
-    if (right.events.kind === "append") expect(right.events.previous).toBe(prefix.events);
+    if (left.events.kind === "append") {
+      expect(left.events.previous).toBe(prefix.events);
+    }
+    if (right.events.kind === "append") {
+      expect(right.events.previous).toBe(prefix.events);
+    }
     const merged = materializeOutcomeSummary(summary);
 
     expect(merged).toMatchObject({
@@ -149,7 +155,9 @@ describe("Bash authorization outcomes", () => {
     );
     for (const branch of branches) {
       expect(branch.events.kind).toBe("append");
-      if (branch.events.kind === "append") expect(branch.events.previous).toBe(prefix.events);
+      if (branch.events.kind === "append") {
+        expect(branch.events.previous).toBe(prefix.events);
+      }
     }
 
     const policies = materializeOutcomeSummary(mergeOutcomeSummaries(branches)).policies ?? [];

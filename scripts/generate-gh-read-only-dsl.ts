@@ -7,11 +7,16 @@ type Node = { children: Map<string, Node>; owner?: "api" | "pr" };
 
 const root: Node = { children: new Map() };
 for (const rule of GH_READ_ONLY_RULES) {
-  for (const form of [rule.path, ...rule.aliases])
+  for (const form of [rule.path, ...rule.aliases]) {
     insert(form, rule.owner === "ghApiReadOnly" ? "api" : rule.owner === "ghPrCreate" ? "pr" : undefined);
+  }
 }
-for (const topic of GH_HELP_TOPIC_RULES) insert(["help", topic.name]);
-for (const topic of GH_HELP_TOPIC_RULES) insert([topic.name]);
+for (const topic of GH_HELP_TOPIC_RULES) {
+  insert(["help", topic.name]);
+}
+for (const topic of GH_HELP_TOPIC_RULES) {
+  insert([topic.name]);
+}
 
 const states: Record<string, unknown> = {};
 emit(root, "start");
@@ -54,7 +59,9 @@ function insert(words: readonly string[], owner?: "api" | "pr"): void {
     current.children.set(word, child);
     current = child;
   }
-  if (owner) current.owner = owner;
+  if (owner) {
+    current.owner = owner;
+  }
 }
 
 function emit(node: Node, state: string): void {

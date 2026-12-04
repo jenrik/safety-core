@@ -62,14 +62,16 @@ const optionForms = [
 policyTest.test("directly allows bare times aliases and their inherited option forms", ({ policy }) => {
   for (const parent of ["times", "time", "t"]) {
     expect(directDecision(policy, [parent]), parent).toBe("allow");
-    for (const option of optionForms)
+    for (const option of optionForms) {
       expect(directDecision(policy, [parent, ...option]), `${parent} ${option.join(" ")}`).toBe("allow");
+    }
   }
 });
 
 policyTest.test("allows the reviewed route with resolved and not-found PATH identities", ({ policy }) => {
-  for (const identity of [resolvedTeaIdentity, incompleteTeaIdentity])
+  for (const identity of [resolvedTeaIdentity, incompleteTeaIdentity]) {
     expect(directDecision(policy, ["times"], identity), identity.qualification).toBe("allow");
+  }
 });
 
 policyTest.test("directly defers root, incomplete, attached, clustered, and child forms", ({ policy }) => {
@@ -82,8 +84,9 @@ policyTest.test("directly defers root, incomplete, attached, clustered, and chil
     ["times", "list"],
     ["time", "add"],
     ["t", "unexpected"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.property(

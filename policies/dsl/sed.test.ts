@@ -72,8 +72,9 @@ policyTest.test("permits each declared quiet spelling and numeric print program"
     ["-n", "1,80p", "policies/dsl/tea/open.policy.json", "README.md"],
     ["--quiet", "-s", "80p", "README.md"],
     ["--separate", "--silent", "1,2p", "--", "-literal"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, argv), argv.join(" ")).toBe("allow");
+  }
 });
 
 policyTest.test(
@@ -119,8 +120,9 @@ policyTest.test("defers every excluded grammar and target", ({ policy }) => {
     ["-n", "-n", "1p", "file"],
     ["-s", "-s", "-n", "1p", "file"],
     ["-n", "1p", "-s", "file"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, argv), argv.join(" ")).toBe("defer");
+  }
   expect(decision(policy, ["-n", "1p", "file"], [], "shell-function")).toBe("defer");
   expect(decision(policy, ["-n", "1p", "file"], [], "builtin")).toBe("defer");
   expect(decision(policy, ["-n", "1p", "file"], [], "unresolved")).toBe("defer");
@@ -132,8 +134,9 @@ policyTest.test("defers every excluded grammar and target", ({ policy }) => {
 
 policyTest.test("permits only locale prefix assignments", ({ policy }) => {
   expect(decision(policy, ["-n", "1p", "file"], ["LC_ALL", "LC_CTYPE", "POSIXLY_CORRECT"])).toBe("allow");
-  for (const name of ["LANG", "SED_PROGRAM"])
+  for (const name of ["LANG", "SED_PROGRAM"]) {
     expect(decision(policy, ["-n", "1p", "file"], [name]), name).toBe("defer");
+  }
 });
 
 policyTest.test("permits the sed child with modeled shell redirects", ({ policy, evaluate }) => {
@@ -199,16 +202,25 @@ function isDeclaredGrammar(argv: readonly string[]): boolean {
   const separate = new Set(["-s", "--separate"]);
   let index = 0;
   let initialSeparate = false;
-  if (quiet.has(argv[index] ?? "")) index++;
-  else if (separate.has(argv[index] ?? "")) {
+  if (quiet.has(argv[index] ?? "")) {
+    index++;
+  } else if (separate.has(argv[index] ?? "")) {
     initialSeparate = true;
     index++;
-    if (!quiet.has(argv[index] ?? "")) return false;
+    if (!quiet.has(argv[index] ?? "")) {
+      return false;
+    }
     index++;
-  } else return false;
-  if (!initialSeparate && separate.has(argv[index] ?? "")) index++;
+  } else {
+    return false;
+  }
+  if (!initialSeparate && separate.has(argv[index] ?? "")) {
+    index++;
+  }
   const program = argv[index++];
-  if (program === undefined || !/^(?:[1-9]\d*|[1-9]\d*,[1-9]\d*)p$/.test(program)) return false;
+  if (program === undefined || !/^(?:[1-9]\d*|[1-9]\d*,[1-9]\d*)p$/.test(program)) {
+    return false;
+  }
   let terminated = false;
   let files = 0;
   for (; index < argv.length; index++) {
@@ -217,8 +229,12 @@ function isDeclaredGrammar(argv: readonly string[]): boolean {
       terminated = true;
       continue;
     }
-    if (word === "" || word === "-") return false;
-    if (!terminated && word.startsWith("-")) return false;
+    if (word === "" || word === "-") {
+      return false;
+    }
+    if (!terminated && word.startsWith("-")) {
+      return false;
+    }
     files++;
   }
   return files > 0;

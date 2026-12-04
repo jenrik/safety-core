@@ -267,18 +267,25 @@ export function renderGhPrCreateDslPolicy(options) {
 }
 
 function normalize(values, name, min, max) {
-  if (!Array.isArray(values)) throw new TypeError(`${name} must be an array of repository identifiers`);
+  if (!Array.isArray(values)) {
+    throw new TypeError(`${name} must be an array of repository identifiers`);
+  }
   const normalized = values.map((value, index) => {
-    if (typeof value !== "string") throw new TypeError(`${name}[${index}] must be a string`);
+    if (typeof value !== "string") {
+      throw new TypeError(`${name}[${index}] must be a string`);
+    }
     const parts = value.trim().toLowerCase().split("/");
-    if (parts.length < min || parts.length > max || !parts.every((part) => /^[a-z0-9][a-z0-9._-]*$/.test(part)))
+    if (parts.length < min || parts.length > max || !parts.every((part) => /^[a-z0-9][a-z0-9._-]*$/.test(part))) {
       throw new TypeError(`${name}[${index}] must be a slash-separated GitHub identifier`);
+    }
     return parts.join("/");
   });
-  if (new Set(normalized).size !== normalized.length)
+  if (new Set(normalized).size !== normalized.length) {
     throw new TypeError(`${name} must not contain duplicate identifiers`);
+  }
   return normalized.sort();
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname)
+if (process.argv[1] === new URL(import.meta.url).pathname) {
   process.stdout.write(renderGhPrCreateDslPolicy(JSON.parse(process.argv[2] ?? "{}")));
+}

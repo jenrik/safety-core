@@ -208,7 +208,9 @@ test("lexically external paths stay external regardless of a symlink's observed 
     const directory = join(root, "workspace");
     const external = join(root, "external");
     const other = join(root, "other");
-    for (const path of [directory, external, other]) mkdirSync(path);
+    for (const path of [directory, external, other]) {
+      mkdirSync(path);
+    }
     const link = join(external, "link");
     const checker = createOpenCodeFilePermissions(
       sdk([rule("*", "*", "allow"), rule("external_directory", `${external}/*`, "deny")]),

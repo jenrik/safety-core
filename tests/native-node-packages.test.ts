@@ -4,12 +4,12 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../scripts/build-bash-grammar.ts";
 
 const root = resolve(import.meta.dir, "..");
 const packageDirectories = ["core", "opencode-v1", "pi", "claude-code"] as const;
 const generatedTarballs: string[] = [];
 const packedTarballs = new Map<(typeof packageDirectories)[number], string>();
-const patchedGrammarSha256 = "e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06";
 
 function run(command: string, args: readonly string[], cwd: string, input?: string): string {
   const result = spawnSync(command, args, { cwd, encoding: "utf8", input });
@@ -21,11 +21,15 @@ function run(command: string, args: readonly string[], cwd: string, input?: stri
 
 function pack(packageName: (typeof packageDirectories)[number]): string {
   const existing = packedTarballs.get(packageName);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const directory = join(root, "packages", packageName);
   const output = run("npm", ["pack", "--json"], directory);
   const filename = JSON.parse(output)[0]?.filename;
-  if (typeof filename !== "string") throw new Error(`npm pack did not produce ${packageName}`);
+  if (typeof filename !== "string") {
+    throw new Error(`npm pack did not produce ${packageName}`);
+  }
   const tarball = join(directory, filename);
   generatedTarballs.push(tarball);
   packedTarballs.set(packageName, tarball);
@@ -34,12 +38,16 @@ function pack(packageName: (typeof packageDirectories)[number]): string {
 
 function readTarballFile(tarball: string, path: string): Buffer {
   const result = spawnSync("tar", ["-xOf", tarball, path], { maxBuffer: 2_000_000 });
-  if (result.status !== 0) throw new Error(`tar -xOf ${path} failed: ${result.stderr.toString()}`);
+  if (result.status !== 0) {
+    throw new Error(`tar -xOf ${path} failed: ${result.stderr.toString()}`);
+  }
   return result.stdout;
 }
 
 afterAll(() => {
-  for (const tarball of generatedTarballs) rmSync(tarball, { force: true });
+  for (const tarball of generatedTarballs) {
+    rmSync(tarball, { force: true });
+  }
 });
 
 test("packed native packages exclude policy sources", () => {
@@ -97,7 +105,7 @@ test("core package declares the safety-core executable", () => {
 
 test("packed core includes the reproducibly generated patched Bash grammar", () => {
   const wasm = readTarballFile(pack("core"), "package/tree-sitter-bash.wasm");
-  expect(createHash("sha256").update(wasm).digest("hex")).toBe(patchedGrammarSha256);
+  expect([patchedGrammarSha256, nixPatchedGrammarSha256]).toContain(createHash("sha256").update(wasm).digest("hex"));
 });
 
 test("packed packages install and expose the OpenCode v1 server and TUI forms; property: core CLI rejects 1,024 unsupported commands", () => {
@@ -108,7 +116,7 @@ test("packed packages install and expose the OpenCode v1 server and TUI forms; p
   const installation = mkdtempSync(join(tmpdir(), "safety-core-native-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, opencode, pi, claude], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, opencode, pi, claude], installation);
     const result = run(
       "node",
       [
@@ -252,7 +260,7 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
   const installation = mkdtempSync(join(tmpdir(), "safety-core-pi-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, pi], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
     writePiHostStubs(installation);
     const result = run(
       "node",

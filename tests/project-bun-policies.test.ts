@@ -24,10 +24,11 @@ const manifest = JSON.parse(readFileSync(resolve(root, ".safety-core/config.json
 let loaded: LoadedPolicySet | undefined;
 
 async function policySet(): Promise<LoadedPolicySet> {
-  if (loaded === undefined)
+  if (loaded === undefined) {
     loaded = await loadPolicySources(
       manifest.policies.map((reference) => ({ path: resolve(root, reference), scope: "project" as const })),
     );
+  }
   return loaded;
 }
 
@@ -48,7 +49,9 @@ beforeAll(async () => {
 test("project manifest selects exactly the two co-located bun policies", async () => {
   expect(manifest.version).toBe(1);
   expect(manifest.policies).toEqual([".safety-core/bun-run.policy.json", ".safety-core/bun-test.policy.json"]);
-  for (const reference of manifest.policies) expect(existsSync(resolve(root, reference)), reference).toBe(true);
+  for (const reference of manifest.policies) {
+    expect(existsSync(resolve(root, reference)), reference).toBe(true);
+  }
   const set = await policySet();
   expect(set.sources.map((source) => source.scope)).toEqual(["project", "project"]);
   expect(set.policies).toHaveLength(2);
@@ -63,8 +66,9 @@ test("the project dev loop is covered end to end", () => {
     "bun test tests/example.test.ts",
     "bun run build:native-packages && bun test",
     "bun run build:native-packages && bun test tests/example.test.ts",
-  ])
+  ]) {
     expect(analyze(source).decision, source).toBe("allow");
+  }
 });
 
 test("unreviewed scripts, escaping paths, excluded flags, and any `--` stay deferred", () => {
@@ -84,6 +88,7 @@ test("unreviewed scripts, escaping paths, excluded flags, and any `--` stay defe
     "bun test --timeout -- tests/example.test.ts",
     "bun install",
     "bun typescheck",
-  ])
+  ]) {
     expect(analyze(source).decision, source).toBe("defer");
+  }
 });

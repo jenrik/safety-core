@@ -53,9 +53,14 @@ describe("ghReadOnly classification manifest", () => {
       expect(rule.rationale.length).toBeGreaterThan(20);
       expect(rule.outputTrust.length).toBeGreaterThan(20);
       expect(rule.evidence).toContain("2.100.0");
-      if (rule.disposition === "defer") expect(rule.exclusionReason).toBeDefined();
-      else expect(rule.exclusionReason).toBeUndefined();
-      if (rule.disposition === "owned") expect(rule.owner).toBeDefined();
+      if (rule.disposition === "defer") {
+        expect(rule.exclusionReason).toBeDefined();
+      } else {
+        expect(rule.exclusionReason).toBeUndefined();
+      }
+      if (rule.disposition === "owned") {
+        expect(rule.owner).toBeDefined();
+      }
     }
     expect(GH_READ_ONLY_RULES.filter((rule) => rule.disposition === "allow")).toEqual([]);
     expect(
@@ -92,7 +97,9 @@ describe("scoped gh command parser", () => {
       for (const alias of ghNativeAliasesForRule(rule)) {
         const parsed = parseGhCommandLine(alias);
         expect(parsed.kind, alias.join(" ")).toBe("command");
-        if (parsed.kind === "command") expect(parsed.rule.path).toEqual(rule.path);
+        if (parsed.kind === "command") {
+          expect(parsed.rule.path).toEqual(rule.path);
+        }
       }
     }
     expect(commandPath("at verify artifact")).toBe("attestation verify");
@@ -111,8 +118,9 @@ describe("scoped gh command parser", () => {
       ["pr", "--unknown", "create"],
       ["--repo"],
       ["--repo", "-bad", "licenses"],
-    ])
+    ]) {
       expect(parseGhCommandLine(args).kind, args.join(" ")).toBe("invalid");
+    }
   });
 
   test("property: option boundary and malformed forms never become a local metadata allow", () => {
@@ -144,7 +152,9 @@ describe("scoped gh command parser", () => {
   test("preserves option identity, value, scope, spelling, and position", () => {
     const parsed = parseGhCommandLine(["pr", "--repo=acme/widgets", "create", "--fill"]);
     expect(parsed.kind).toBe("command");
-    if (parsed.kind !== "command") return;
+    if (parsed.kind !== "command") {
+      return;
+    }
     expect(parsed.rule.path.join(" ")).toBe("pr create");
     expect(parsed.options).toEqual([
       { identity: "--repo", spelling: "--repo=", value: "acme/widgets", position: 1, scope: "root" },
@@ -156,7 +166,9 @@ describe("scoped gh command parser", () => {
     for (const args of [["version"]]) {
       const parsed = parseGhCommandLine(args);
       expect(parsed.kind).toBe("command");
-      if (parsed.kind === "command") expect(ghCommandGrammarMatches(parsed)).toBe(true);
+      if (parsed.kind === "command") {
+        expect(ghCommandGrammarMatches(parsed)).toBe(true);
+      }
     }
     for (const args of [
       ["licenses", "extra"],
@@ -166,7 +178,9 @@ describe("scoped gh command parser", () => {
     ]) {
       const parsed = parseGhCommandLine(args);
       expect(parsed.kind).toBe("command");
-      if (parsed.kind === "command") expect(ghCommandGrammarMatches(parsed), args.join(" ")).toBe(false);
+      if (parsed.kind === "command") {
+        expect(ghCommandGrammarMatches(parsed), args.join(" ")).toBe(false);
+      }
     }
   });
 
@@ -182,7 +196,9 @@ describe("policy environment manifest", () => {
   test("assesses every documented route and never captures authentication tokens", () => {
     const documented = fixture.environment.map((route) => route.name).sort();
     const reviewed = POLICY_ENVIRONMENT_ROUTES.map((route) => route.name);
-    for (const name of documented) expect(reviewed, name).toContain(name);
+    for (const name of documented) {
+      expect(reviewed, name).toContain(name);
+    }
     const secretNames = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
     for (const name of secretNames) {
       expect(POLICY_ENVIRONMENT_ROUTES.find((route) => route.name === name)).toMatchObject({
@@ -232,7 +248,9 @@ describe("policy environment manifest", () => {
         policyInitialEnvironment({ [key]: body }),
         completePolicyInitialEnvironment({ [key]: body }),
       ]) {
-        if (snapshot.kind === "unavailable") throw new Error("expected captured function environment");
+        if (snapshot.kind === "unavailable") {
+          throw new Error("expected captured function environment");
+        }
         expect(snapshot.values[key], key).toBe(body);
         expect(snapshot.values[`__SAFETY_CORE_BASH_FUNCTION_${name}`], key).toBe("__SAFETY_CORE_PRESENT");
       }

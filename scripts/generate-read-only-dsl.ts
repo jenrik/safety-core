@@ -301,7 +301,9 @@ function strict() {
         const node = nodes.get(current)!;
         const next = node.children.get(part) ?? `${current}_${part.replace(/[^A-Za-z0-9]/g, "_")}`;
         node.children.set(part, next);
-        if (!nodes.has(next)) nodes.set(next, { children: new Map(), terminal: false });
+        if (!nodes.has(next)) {
+          nodes.set(next, { children: new Map(), terminal: false });
+        }
         current = next;
       }
       nodes.get(current)!.terminal = true;
@@ -375,7 +377,9 @@ function strict() {
           { when: word("--help"), action: transition("exact") },
           { when: word("--version"), action: transition("exact") },
         );
-        if (executable === "kubectl") cases.push({ when: word("apply"), action: transition("kubectlApply") });
+        if (executable === "kubectl") {
+          cases.push({ when: word("apply"), action: transition("kubectlApply") });
+        }
       }
       if (protectsKubernetesResources && name === "root_get") {
         cases.push(
@@ -535,8 +539,9 @@ function strict() {
         [flag.long, flag.short].some((name) =>
           ["--namespace", "-n", "--context", "--output", "-o"].includes(name ?? ""),
         )
-      )
+      ) {
         continue;
+      }
       options[`flag${index}`] = {
         names: [flag.long, flag.short].filter(Boolean),
         value: flag.takesValue ? "required" : "absent",

@@ -43,8 +43,9 @@ policyTest.test("routes generic option forms to every safe wiki child alias", pr
     "tea wiki --repo=owner/repo ls",
     "tea wiki -r owner/repo view Home",
     "tea wiki -r owner/repo history Home",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 });
 
 policyTest.test("allows inherited wiki read flags only at their supported route states", profile, ({ evaluate }) => {
@@ -59,8 +60,9 @@ policyTest.test("allows inherited wiki read flags only at their supported route 
     "tea wiki revisions --fields title Home",
     "tea wiki history Home --page=2",
     "tea wiki revisions Home -lm 5",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("allow");
+  }
 
   for (const command of [
     "tea --fields title wiki list",
@@ -68,8 +70,9 @@ policyTest.test("allows inherited wiki read flags only at their supported route 
     "tea wiki list -lm5",
     "tea wiki view Home -lmp 5",
     "tea wiki revisions Home --lm",
-  ])
+  ]) {
     expect(evaluate(command).decision, command).toBe("defer");
+  }
 });
 
 policyTest.test(
@@ -86,8 +89,9 @@ policyTest.test(
       "tea wiki view Home Extra",
       "tea wiki revisions Home Extra",
       "tea wiki list Extra",
-    ])
+    ]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 

@@ -66,7 +66,9 @@ function externalTee(result: ReturnType<typeof analyze>): InvocationView {
       candidate.executable.value === "tee" &&
       candidate.executionTarget === "external-path",
   );
-  if (!event) throw new Error("missing external tee invocation");
+  if (!event) {
+    throw new Error("missing external tee invocation");
+  }
   return event;
 }
 
@@ -78,8 +80,9 @@ describe("tee DSL policy", () => {
       ["tee", ["--append", "--output-error=warn", "--", "-literal-name"]],
       ["tee", ["-aip", "/tmp/one", "/tmp/two"]],
       ["/usr/bin/tee", ["/etc/arbitrary-output"]],
-    ] as const)
+    ] as const) {
       expect(decision(executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+    }
   });
 
   test("permits an unresolved operand when lookup proves an external-path target", () => {
@@ -108,10 +111,12 @@ describe("tee DSL policy", () => {
   });
 
   test("defers function and other non-external targets and ignores other basenames", () => {
-    for (const target of ["builtin", "shell-function", "unresolved"] as const)
+    for (const target of ["builtin", "shell-function", "unresolved"] as const) {
       expect(decision("tee", target), target).toBe("defer");
-    for (const executable of ["gtee", "teed", "tee.exe", "/usr/bin/tee-copy"])
+    }
+    for (const executable of ["gtee", "teed", "tee.exe", "/usr/bin/tee-copy"]) {
       expect(decision(executable, "external-path"), executable).toBe("ignore");
+    }
   });
 
   test("defers local and inherited tee functions before their bodies", () => {

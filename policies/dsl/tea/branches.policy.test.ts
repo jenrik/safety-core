@@ -56,8 +56,9 @@ policyTest.test("directly permits one branch detail with every inherited parent 
     ["b", "topic", "-o", "json"],
     ["branches", "--output=json", "topic"],
     ["branches", "--comments", "--comments=true", "topic"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("allow");
+  }
 });
 
 policyTest.test("directly defers child routes, invalid forms, and surplus branch details", ({ policy }) => {
@@ -81,19 +82,22 @@ policyTest.test("directly defers child routes, invalid forms, and surplus branch
     ["branches", "topic", "-lm5"],
     ["branches", "topic", "-lm=5"],
     ["branches", "topic", "--unknown"],
-  ])
+  ]) {
     expect(directDecision(policy, argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test(
   "aggregate profile rejects root flags while allowing parent flags around a detail",
   profile,
   ({ evaluate }) => {
-    for (const command of ["tea branches --repo owner/repo topic --page=2", "tea b topic --comments --lm 5 -o json"])
+    for (const command of ["tea branches --repo owner/repo topic --page=2", "tea b topic --comments --lm 5 -o json"]) {
       expect(evaluate(command).decision, command).toBe("allow");
+    }
 
-    for (const command of ["tea --repo owner/repo branches topic", "tea --comments branches topic"])
+    for (const command of ["tea --repo owner/repo branches topic", "tea --comments branches topic"]) {
       expect(evaluate(command).decision, command).toBe("defer");
+    }
   },
 );
 

@@ -6,17 +6,7 @@ import type { ValidatedBashPolicy } from "../../src/policy/types.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 
-const DEFERRED = [
-  "-exec",
-  "-execdir",
-  "-ok",
-  "-okdir",
-  "-delete",
-  "-fprint",
-  "-fprint0",
-  "-fprintf",
-  "-fls",
-] as const;
+const DEFERRED = ["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"] as const;
 
 const SAFE_WORDS = [
   ".",
@@ -102,20 +92,23 @@ policyTest.test("permits read-only find spellings in any operand form", ({ polic
     ["find", [".", "-files0-from", "-"]],
     ["/usr/bin/find", [".", "-print"]],
     ["/nix/store/abc-findutils-4.11.0/bin/find", [".", "-type", "d"]],
-  ] as const)
+  ] as const) {
     expect(decision(policy, executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+  }
 });
 
 policyTest.test("defers every action that executes, deletes, or writes a file", ({ policy }) => {
-  for (const token of DEFERRED)
+  for (const token of DEFERRED) {
     for (const argv of [
       [token],
       [".", token],
       [".", "-name", "x", token],
       ["-maxdepth", "1", ".", token, "-print"],
       [token, ".", "-print"],
-    ] as const)
+    ] as const) {
       expect(decision(policy, "find", "external-path", argv), `${argv.join(" ")}`).toBe("defer");
+    }
+  }
 });
 
 policyTest.test("defers execution actions with either terminator", ({ policy }) => {
@@ -128,8 +121,9 @@ policyTest.test("defers execution actions with either terminator", ({ policy }) 
     [".", "-okdir", "rm", "{}", ";"],
     ["-name", "*.tmp", "-exec", "true", ";"],
     [".", "-exec", "sh", "-c", "anything"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, "find", "external-path", argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test("defers destructive and file-writing actions", ({ policy }) => {
@@ -140,8 +134,9 @@ policyTest.test("defers destructive and file-writing actions", ({ policy }) => {
     [".", "-fprint0", "out.bin"],
     [".", "-fprintf", "out.txt", "%p\\n"],
     [".", "-fls", "out.ls"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, "find", "external-path", argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test("fail-closed on action tokens used as another primary's value", ({ policy }) => {
@@ -150,8 +145,9 @@ policyTest.test("fail-closed on action tokens used as another primary's value", 
     [".", "-name", "-delete"],
     [".", "-name", "-exec"],
     [".", "-path", "-fprintf", "-print"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, "find", "external-path", argv), argv.join(" ")).toBe("defer");
+  }
 });
 
 policyTest.test("does not confuse the -executable test with the -exec action", ({ policy }) => {
@@ -159,15 +155,18 @@ policyTest.test("does not confuse the -executable test with the -exec action", (
     [".", "-executable"],
     [".", "-executable", "-print"],
     [".", "-not", "-executable", "-print"],
-  ] as const)
+  ] as const) {
     expect(decision(policy, "find", "external-path", argv), argv.join(" ")).toBe("allow");
+  }
 });
 
 policyTest.test("defers non-external targets and ignores other basenames", ({ policy }) => {
-  for (const target of ["builtin", "unresolved"] as const)
+  for (const target of ["builtin", "unresolved"] as const) {
     expect(decision(policy, "find", target, [".", "-print"]), target).toBe("defer");
-  for (const executable of ["findutils", "finds", "gfind", "fd", "/usr/bin/gfind", "find.exe"])
+  }
+  for (const executable of ["findutils", "finds", "gfind", "fd", "/usr/bin/gfind", "find.exe"]) {
     expect(decision(policy, executable, "external-path", [".", "-print"]), executable).toBe("ignore");
+  }
 });
 
 policyTest.test("denies shell-function shadowing and permits command to bypass it", ({ policy, evaluate }) => {
@@ -200,14 +199,18 @@ policyTest.test("denies shell-function shadowing and permits command to bypass i
   expect(policy.evaluate(externalFind!).kind).toBe("allow");
 });
 
-policyTest.property("read-only find permutations always allow", { cases: 256, seed: 1 }, ({ policy, random, index }) => {
-  const length = random.integer(0, 10);
-  const argv = Array.from({ length }, () => random.pick(SAFE_WORDS));
-  expect(
-    decision(policy, index % 2 === 0 ? "find" : "/nix/store/abc-findutils-4.11.0/bin/find", "external-path", argv),
-    `case ${index}: ${argv.join(" ")}`,
-  ).toBe("allow");
-});
+policyTest.property(
+  "read-only find permutations always allow",
+  { cases: 256, seed: 1 },
+  ({ policy, random, index }) => {
+    const length = random.integer(0, 10);
+    const argv = Array.from({ length }, () => random.pick(SAFE_WORDS));
+    expect(
+      decision(policy, index % 2 === 0 ? "find" : "/nix/store/abc-findutils-4.11.0/bin/find", "external-path", argv),
+      `case ${index}: ${argv.join(" ")}`,
+    ).toBe("allow");
+  },
+);
 
 policyTest.property("a deferred action anywhere always defers", { cases: 256, seed: 7 }, ({ policy, random }) => {
   const length = random.integer(0, 8);

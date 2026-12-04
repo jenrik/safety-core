@@ -261,7 +261,9 @@ describe("DCRM JSON policy validation", () => {
     const compiled = compilePolicyDocument(validatePolicyDocument(policy()));
     for (const state of Object.values(compiled.states)) {
       for (const entry of state.cases) {
-        if (entry.action.kind === "transition") expect(entry.action.progress).toBeGreaterThan(0);
+        if (entry.action.kind === "transition") {
+          expect(entry.action.progress).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -349,7 +351,9 @@ describe("DCRM JSON policy validation", () => {
 
   test("documents both closed catalogues and the cursor progress proof", () => {
     const documentation = readFileSync(new URL("../docs/policy-dsl.md", import.meta.url), "utf8");
-    for (const name of Object.keys(BUILTINS_V2)) expect(documentation).toContain(`\`${name}\``);
+    for (const name of Object.keys(BUILTINS_V2)) {
+      expect(documentation).toContain(`\`${name}\``);
+    }
     expect(documentation).toContain(POLICY_LANGUAGE_V1);
     expect(documentation).toContain(POLICY_LANGUAGE_V2);
     expect(documentation).toContain("strictly decreases a finite natural number");
@@ -402,8 +406,11 @@ describe("DCRM JSON policy validation", () => {
       );
       document.start = "state0";
       const validation = () => validatePolicyStateReachability(validatePolicyDocument(document));
-      if (reachableCount === stateCount) expect(validation, `seed ${seed}`).not.toThrow();
-      else expect(validation, `seed ${seed}`).toThrow(`state${reachableCount} is unreachable`);
+      if (reachableCount === stateCount) {
+        expect(validation, `seed ${seed}`).not.toThrow();
+      } else {
+        expect(validation, `seed ${seed}`).toThrow(`state${reachableCount} is unreachable`);
+      }
     }
   });
 
@@ -438,7 +445,9 @@ describe("DCRM JSON policy validation", () => {
       const fragmentDecision = decisions[(seed >> 4) & 3]!;
       const useFragment = seed % 3 === 0;
       document.fragments = { gate: { cases: [{ when: true, action: terminal(fragmentDecision) }] } };
-      if (useFragment) document.states.state0.fragments = ["gate"];
+      if (useFragment) {
+        document.states.state0.fragments = ["gate"];
+      }
 
       const authorized = (decision: (typeof decisions)[number]) => decision === "allow" || decision === "deny";
       const expected =
@@ -448,11 +457,13 @@ describe("DCRM JSON policy validation", () => {
           return authorized(state.default.decision) || authorized(state.end.decision);
         });
       const validation = () => validatePolicyDecisionReachability(validatePolicyDocument(document));
-      if (expected) expect(validation, `seed ${seed}`).not.toThrow();
-      else
+      if (expected) {
+        expect(validation, `seed ${seed}`).not.toThrow();
+      } else {
         expect(validation, `seed ${seed}`).toThrow(
           "permission policy has no reachable allow or deny decision and can only defer",
         );
+      }
     }
   });
 
@@ -539,7 +550,9 @@ describe("DCRM JSON policy validation", () => {
       ) {
         document.options.namespace.names = ["--namespace"];
       }
-      if (!document.options.namespace.forms.includes("equalsLong")) document.options.namespace.names = ["-n"];
+      if (!document.options.namespace.forms.includes("equalsLong")) {
+        document.options.namespace.names = ["-n"];
+      }
       const compiled = compilePolicyDocument(validatePolicyDocument(document));
       expect(required(compiled.options.namespace, "namespace option").forms, `mask ${mask}`).toEqual(
         document.options.namespace.forms,
@@ -632,6 +645,8 @@ function enumAssignmentDocument(caseCount: number, domainSize: number): RawPolic
 }
 
 function required<T>(value: T | undefined, label: string): T {
-  if (value === undefined) throw new Error(`Expected ${label}`);
+  if (value === undefined) {
+    throw new Error(`Expected ${label}`);
+  }
   return value;
 }

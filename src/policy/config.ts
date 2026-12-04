@@ -154,7 +154,9 @@ function readJson(path: string): { readonly bytes: Buffer; readonly value: unkno
 function parseGlobalConfig(value: unknown, path: string, configuration: PolicyConfigurationSource): GlobalPolicyConfig {
   const record = requireRecord(value, path, "configuration must be an object");
   requireOnlyKeys(record, new Set(["version", "policies", "projectPolicies", "bashAnalysis", "pi"]), path);
-  if (record.version !== 1) throw new PolicyStartupError(path, "version must be 1");
+  if (record.version !== 1) {
+    throw new PolicyStartupError(path, "version must be 1");
+  }
   const policies = parsePolicies(record.policies, path);
   requireGlobalSourceExtensions(policies, path);
   const projectPolicies = parseProjectPolicies(record.projectPolicies, path);
@@ -173,17 +175,23 @@ function parseGlobalConfig(value: unknown, path: string, configuration: PolicyCo
 }
 
 function parsePiAdapter(value: unknown, path: string): PiAdapterConfig {
-  if (value === undefined) return Object.freeze({ autoApprove: false, showFullCommand: true });
+  if (value === undefined) {
+    return Object.freeze({ autoApprove: false, showFullCommand: true });
+  }
   const record = requireRecord(value, path, "pi must be an object");
   requireOnlyKeys(record, new Set(["autoApprove", "judgeModel", "showFullCommand"]), path);
   const autoApprove = record.autoApprove ?? false;
-  if (typeof autoApprove !== "boolean") throw new PolicyStartupError(path, "pi.autoApprove must be a boolean");
+  if (typeof autoApprove !== "boolean") {
+    throw new PolicyStartupError(path, "pi.autoApprove must be a boolean");
+  }
   const judgeModel = record.judgeModel;
   if (judgeModel !== undefined && (typeof judgeModel !== "string" || judgeModel.length === 0)) {
     throw new PolicyStartupError(path, "pi.judgeModel must be a non-empty string");
   }
   const showFullCommand = record.showFullCommand ?? true;
-  if (typeof showFullCommand !== "boolean") throw new PolicyStartupError(path, "pi.showFullCommand must be a boolean");
+  if (typeof showFullCommand !== "boolean") {
+    throw new PolicyStartupError(path, "pi.showFullCommand must be a boolean");
+  }
   return Object.freeze({ autoApprove, showFullCommand, ...(judgeModel === undefined ? {} : { judgeModel }) });
 }
 
@@ -196,7 +204,9 @@ function parsePiAdapter(value: unknown, path: string): PiAdapterConfig {
  */
 export function persistPiAdapterConfig(path: string, patch: Partial<PiAdapterConfig>): boolean {
   try {
-    if (!lstatSync(path).isFile()) return false;
+    if (!lstatSync(path).isFile()) {
+      return false;
+    }
     accessSync(path, constants.W_OK);
     const record = requireRecord(readJson(path).value, path, "configuration must be an object");
     const current = record.pi === undefined ? {} : requireRecord(record.pi, path, "pi must be an object");
@@ -266,11 +276,17 @@ function resolveApplicableProjectConfig(
       readonly sources: readonly ResolvedPolicySource[];
     }
   | undefined {
-  if (config.projectPolicies.mode === "disabled") return undefined;
+  if (config.projectPolicies.mode === "disabled") {
+    return undefined;
+  }
   const root = findNearestProjectRoot(canonicalCwd);
-  if (root === undefined) return undefined;
+  if (root === undefined) {
+    return undefined;
+  }
   if (config.projectPolicies.mode === "allowlisted") {
-    if (!allowedRoots.includes(root)) return undefined;
+    if (!allowedRoots.includes(root)) {
+      return undefined;
+    }
   }
 
   const configPath = canonicalPath(join(root, ".safety-core", "config.json"), "project configuration");
@@ -304,7 +320,9 @@ function parseProjectConfig(
   const document = readJson(configPath);
   const record = requireRecord(document.value, configPath, "project configuration must be an object");
   requireOnlyKeys(record, new Set(["version", "policies"]), configPath);
-  if (record.version !== 1) throw new PolicyStartupError(configPath, "version must be 1");
+  if (record.version !== 1) {
+    throw new PolicyStartupError(configPath, "version must be 1");
+  }
   const policies = parsePolicies(record.policies, configPath);
   requireSourceExtensions(policies, ".policy.json", "project", configPath);
   const sources = policies.map((reference) => resolveSource(reference, root, "project", configPath));
@@ -318,9 +336,13 @@ function parseProjectConfig(
 function findNearestProjectRoot(canonicalCwd: string): string | undefined {
   let current = canonicalCwd;
   while (true) {
-    if (existsSync(join(current, ".safety-core", "config.json"))) return current;
+    if (existsSync(join(current, ".safety-core", "config.json"))) {
+      return current;
+    }
     const parent = dirname(current);
-    if (parent === current) return undefined;
+    if (parent === current) {
+      return undefined;
+    }
     current = parent;
   }
 }
@@ -348,8 +370,9 @@ function requireGlobalSourceExtensions(references: readonly string[], path: stri
   const invalid = references.find(
     (reference) => !reference.endsWith(".policy.mjs") && !reference.endsWith(".policy.json"),
   );
-  if (invalid !== undefined)
+  if (invalid !== undefined) {
     throw new PolicyStartupError(path, `global policy source must use .policy.mjs or .policy.json: ${invalid}`);
+  }
 }
 
 function parsePolicies(value: unknown, path: string): string[] {
@@ -377,13 +400,17 @@ function parseAbsolutePaths(value: unknown, path: string, field: string): string
 }
 
 function requireRecord(value: unknown, path: string, detail: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new PolicyStartupError(path, detail);
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new PolicyStartupError(path, detail);
+  }
   return value as Record<string, unknown>;
 }
 
 function requireOnlyKeys(value: Record<string, unknown>, allowed: ReadonlySet<string>, path: string): void {
   const unknown = Object.keys(value).find((key) => !allowed.has(key));
-  if (unknown !== undefined) throw new PolicyStartupError(path, `unknown configuration key: ${unknown}`);
+  if (unknown !== undefined) {
+    throw new PolicyStartupError(path, `unknown configuration key: ${unknown}`);
+  }
 }
 
 function canonicalPath(path: string, subject: string): string {

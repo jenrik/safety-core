@@ -91,7 +91,9 @@ export function continuePreflight(): BashPreflightResult {
 export function createCommandRegistry(observers: readonly PolicyObserver[] = []): CommandRegistry {
   const structural = new Map<string, StructuralHandler>();
   for (const handler of structuralHandlers) {
-    if (structural.has(handler.name)) throw new Error(`duplicate structural Bash handler: ${handler.name}`);
+    if (structural.has(handler.name)) {
+      throw new Error(`duplicate structural Bash handler: ${handler.name}`);
+    }
     structural.set(handler.name, handler);
   }
   const registered = new Map<string, PolicyObserver[]>();
@@ -119,9 +121,13 @@ export function preflightCommand(
   registry: CommandRegistry = defaultRegistry,
 ): BashPreflightResult {
   const executable = request.command.executable;
-  if (!executable || executable.kind !== "known") return CONTINUE_PREFLIGHT;
+  if (!executable || executable.kind !== "known") {
+    return CONTINUE_PREFLIGHT;
+  }
   const structural = registry.resolve(handlerName(executable.value)).structural;
-  if (!structural?.preflight) return CONTINUE_PREFLIGHT;
+  if (!structural?.preflight) {
+    return CONTINUE_PREFLIGHT;
+  }
   const cursor: InvocationCursor = freeze({ invocation: request.command, index: 0, options: freeze({}) });
   const result = structural.preflight(
     cursor,
@@ -166,10 +172,16 @@ export function dispatchCommand(
   });
   request.recordPolicyEvent?.(event);
   const redirect = analyzeSecretRedirectInvocation(request.command);
-  if (redirect.kind === "deny") return policyDeny(request.span, redirect.evidence);
+  if (redirect.kind === "deny") {
+    return policyDeny(request.span, redirect.evidence);
+  }
   const executable = request.command.executable;
-  if (!executable) return safe();
-  if (executable.kind !== "known") return indeterminate(request.span);
+  if (!executable) {
+    return safe();
+  }
+  if (executable.kind !== "known") {
+    return indeterminate(request.span);
+  }
 
   const cursor: InvocationCursor = freeze({
     invocation: request.command,
@@ -200,25 +212,32 @@ export function dispatchCommand(
       outcomes.push(structural);
       if (structural.kind === "indeterminate" || structural.kind === "failure") {
         const opaque = request.continueWithOpaque("structural-parse-failure");
-        if ("kind" in opaque) outcomes.push(opaque);
-        else {
+        if ("kind" in opaque) {
+          outcomes.push(opaque);
+        } else {
           recordExecutionGaps(request, opaque.children ?? []);
           const outcome = strongestOutcome(
             observe(resolved.observers, cursor, policyContext, [structural, opaque.outcome]),
           );
-          if (outcome.kind === "deny") return outcome;
+          if (outcome.kind === "deny") {
+            return outcome;
+          }
           return dispatchResult(outcome, opaque.children);
         }
       }
     } else {
       recordExecutionGaps(request, structural.children ?? []);
       const outcome = strongestOutcome(observe(resolved.observers, cursor, policyContext, [structural.outcome]));
-      if (outcome.kind === "deny") return outcome;
+      if (outcome.kind === "deny") {
+        return outcome;
+      }
       return dispatchResult(outcome, structural.children);
     }
   }
   const combined = observe(resolved.observers, cursor, policyContext, outcomes);
-  if (outcomes.length === 0) combined.push(unknownStructuralHandler.handle(cursor, context) as Outcome);
+  if (outcomes.length === 0) {
+    combined.push(unknownStructuralHandler.handle(cursor, context) as Outcome);
+  }
   return strongestOutcome(combined);
 }
 
@@ -234,7 +253,9 @@ export function observeShellFunctionCommand(
   inPipeline: boolean,
   registry: CommandRegistry = defaultRegistry,
 ): Outcome {
-  if (command.executable?.kind !== "known") return indeterminate(span);
+  if (command.executable?.kind !== "known") {
+    return indeterminate(span);
+  }
   const cursor: InvocationCursor = freeze({ invocation: command, index: 0, options: freeze({}) });
   const context: PolicyDispatchContext = freeze({ environment: command.environment, span, inPipeline, provenance });
   return strongestOutcome(observe(registry.resolve(command.executable.value).observers, cursor, context, []));
@@ -256,7 +277,9 @@ function recordExecutionGaps(
   }[],
 ): void {
   for (const child of children) {
-    if (child.target.kind !== "opaque" || !child.target.reason) continue;
+    if (child.target.kind !== "opaque" || !child.target.reason) {
+      continue;
+    }
     request.recordPolicyEvent?.(
       projectExecutionGapEvent(child.target.reason, {
         environment: child.environment,
@@ -281,7 +304,9 @@ function observe(
 ): Outcome[] {
   for (const observer of observers) {
     const observation = observer.observe(cursor, context);
-    if (observation.kind === "outcome") outcomes.push(withPolicySpan(observation.outcome, context.span));
+    if (observation.kind === "outcome") {
+      outcomes.push(withPolicySpan(observation.outcome, context.span));
+    }
   }
   return outcomes;
 }
