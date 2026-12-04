@@ -74,9 +74,6 @@ spec:
           params:
             - name: lint-id
               value: $(params.lint-ids[*])
-        params:
-          - name: lint-id
-            value: $(params.lint-id)
         taskSpec:
           params:
             - name: lint-id

@@ -15,6 +15,10 @@ describe("Tekton lint pipeline", () => {
     expect(new Set(matrixHookIds).size).toBe(matrixHookIds.length);
   });
 
+  test("does not pass the matrix parameter twice", () => {
+    expect(pipeline).not.toContain("value: $(params.lint-id)\n        taskSpec:");
+  });
+
   test("uses Pipelines as Code status reporting without exposing a write token to lint code", () => {
     expect(pipeline).toContain('pipelinesascode.tekton.dev/on-event: "[pull_request, push]"');
     expect(pipeline).not.toContain("FORGEJO_TOKEN");
