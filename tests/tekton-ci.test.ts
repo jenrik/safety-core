@@ -9,14 +9,23 @@ const preCommit = readFileSync(resolve(root, ".pre-commit-config.yaml"), "utf8")
 const configuredHookIds = [...preCommit.matchAll(/^\s+- id: ([\w-]+)$/gm)].map((match) => match[1]!);
 
 describe("Tekton lint pipeline", () => {
-  test("installs project dependencies before running all pre-commit hooks", () => {
+  test("builds the grammar with Nix and installs project dependencies before all hooks", () => {
     expect(configuredHookIds.length).toBeGreaterThan(0);
     expect(pipeline).toContain('export NIX_CONFIG="experimental-features = nix-command flakes"');
     expect(pipeline).toContain('printf "%s\\n" "$PATH" > /tmp/tekton-path');
     expect(pipeline).toContain("IFS= read -r PATH < /tmp/tekton-path");
+    expect(pipeline).toContain("nix --extra-experimental-features 'nix-command flakes' build .#default");
+    expect(pipeline).toContain("cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm");
+    expect(pipeline).toContain('export SAFETY_CORE_DEV_ROOT="$PWD"');
     expect(pipeline).toContain("bun install --no-save");
-    expect(pipeline).toContain("(cd node_modules/tree-sitter-cli && node install.js)");
+    expect(pipeline).not.toContain("node install.js");
     expect(pipeline).toContain("pre-commit run --all-files");
+    expect(pipeline.indexOf("nix --extra-experimental-features 'nix-command flakes' build .#default")).toBeLessThan(
+      pipeline.indexOf("cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm"),
+    );
+    expect(
+      pipeline.indexOf("cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm"),
+    ).toBeLessThan(pipeline.indexOf("bun install --no-save"));
     expect(pipeline.indexOf('printf "%s\\n" "$PATH" > /tmp/tekton-path')).toBeLessThan(
       pipeline.indexOf("bun install --no-save"),
     );
@@ -26,10 +35,7 @@ describe("Tekton lint pipeline", () => {
     expect(pipeline.indexOf("IFS= read -r PATH < /tmp/tekton-path")).toBeLessThan(
       pipeline.indexOf("pre-commit run --all-files"),
     );
-    expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(
-      pipeline.indexOf("(cd node_modules/tree-sitter-cli && node install.js)"),
-    );
-    expect(pipeline.indexOf("(cd node_modules/tree-sitter-cli && node install.js)")).toBeLessThan(
+    expect(pipeline.indexOf('export SAFETY_CORE_DEV_ROOT="$PWD"')).toBeLessThan(
       pipeline.indexOf("pre-commit run --all-files"),
     );
   });

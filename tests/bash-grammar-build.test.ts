@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 
 import {
   applyPatchFile,
+  nixPatchedGrammarSha256,
   parseUnifiedPatch,
   patchedGrammarSha256,
   treeSitterBashVersion,
@@ -56,5 +57,7 @@ test("the native build stages the checksum-verified, version-pinned core grammar
   expect(manifest.devDependencies["tree-sitter-cli"]).toBe(treeSitterCliVersion);
   const grammar = join(root, "packages", "core", "tree-sitter-bash.wasm");
   expect(existsSync(grammar)).toBe(true);
-  expect(createHash("sha256").update(readFileSync(grammar)).digest("hex")).toBe(patchedGrammarSha256);
+  expect([patchedGrammarSha256, nixPatchedGrammarSha256]).toContain(
+    createHash("sha256").update(readFileSync(grammar)).digest("hex"),
+  );
 });

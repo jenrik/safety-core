@@ -22,9 +22,11 @@ The first `tree-sitter build --wasm` invocation downloads the WASI SDK used by
 the pinned CLI. The digest check makes a changed compiler or grammar input fail
 closed instead of publishing a different parser. Nix independently regenerates
 its grammar from the pinned `tree-sitter` 0.26.9 package, the Nix-native WASI
-cross toolchain, and locked npm grammar input; neither path consumes a checked-
-in WASM file. The cross toolchain is built for the active Nix build host, so the
-same derivation supports both x86_64-linux and aarch64-linux.
+cross toolchain, and locked npm grammar input. Its output SHA-256 is
+`3cca2abc05942f0133e23b621d7aa9aa2f4cd367dd6e433947511da48a244bee`; both
+known outputs are accepted, and neither path consumes a checked-in WASM file.
+The cross toolchain is built for the active Nix build host, so the same
+derivation supports both x86_64-linux and aarch64-linux.
 
 In a source checkout, run `bun run build:native-packages` before invoking the
 core CLI or source adapters. `initBundledBashParser` then resolves the generated

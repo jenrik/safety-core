@@ -62,17 +62,16 @@ spec:
                 set -eu
 
                 git config --global --add safe.directory "$PWD"
+                nix --extra-experimental-features 'nix-command flakes' build .#default --out-link /tmp/safety-core-build
+                cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm
                 nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
                   set -eu
                   printf "%s\n" "$PATH" > /tmp/tekton-path
                   bun install --no-save
-                  # Bun blocks this pinned CLI's binary installer by default.
-                  if [ ! -x node_modules/tree-sitter-cli/tree-sitter ]; then
-                    (cd node_modules/tree-sitter-cli && node install.js)
-                  fi
                   IFS= read -r PATH < /tmp/tekton-path
                   export PATH
                   export NIX_CONFIG="experimental-features = nix-command flakes"
+                  export SAFETY_CORE_DEV_ROOT="$PWD"
                   rm /tmp/tekton-path
                   pre-commit run --all-files
                 '
