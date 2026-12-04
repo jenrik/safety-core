@@ -82,11 +82,30 @@ let
   data = ./data;
   policyArtifacts = import ./nix/dsl-policies.nix { inherit lib stdenv; };
   inherit (policyArtifacts) policySources dslPolicies;
+  checkPrPolicy = mkGhPrCreateDslPolicy {
+    allowedRepositories = [ "acme/widgets" ];
+    allowedOrganizations = [ ];
+  };
+  checkPolicySources = dslPolicies.all ++ [ "${checkPrPolicy}/gh-pr-create.policy.json" ];
+  checkConfig = builtins.toJSON {
+    version = 1;
+    policies = checkPolicySources;
+    projectPolicies = {
+      mode = "all";
+    };
+    bashAnalysis = {
+      maxFunctionDepth = 8;
+      maxNestedScriptDepth = 8;
+      maxSteps = 100;
+      maxWorkItems = 100;
+    };
+  };
   core = stdenv.mkDerivation {
     pname = "safety-core-core";
     version = "0";
     dontUnpack = true;
     nativeBuildInputs = [ esbuild ];
+    doInstallCheck = true;
     installPhase = ''
       mkdir -p $out/bin
       cp -r ${src} $out/src
@@ -99,6 +118,42 @@ let
       chmod -R u+w $out/node_modules/commander
       rm -rf $out/node_modules/commander
       chmod +x $out/bin/safety-core
+    '';
+    installCheckPhase = ''
+      runHook preInstallCheck
+      mkdir -p config/safety-core
+      cat > config/safety-core/config.json <<'EOF'
+      ${checkConfig}
+      EOF
+      test "$(
+        SAFETY_CORE_CONFIG_HOME="$PWD/config" $out/bin/safety-core validate \
+          | grep -Ec '^[0-9a-f]{64}  /nix/store/'
+      )" -eq ${toString (builtins.length checkPolicySources)}
+      SAFETY_CORE_CONFIG_HOME="$PWD/config" $out/bin/safety-core explain --json -- 'git --version' \
+        > "$TMPDIR/explain-git.json"
+      grep -q '"decision": "allow"' "$TMPDIR/explain-git.json"
+      SAFETY_CORE_CONFIG_HOME="$PWD/config" $out/bin/safety-core explain --json -- 'cat credentials.json' \
+        > "$TMPDIR/explain-cat.json"
+      grep -q '"decision": "deny"' "$TMPDIR/explain-cat.json"
+      SAFETY_CORE_CONFIG_HOME="$PWD/config" $out/bin/safety-core explain --json -- 'echo uncovered' \
+        > "$TMPDIR/explain-echo.json"
+      grep -q '"decision": "defer"' "$TMPDIR/explain-echo.json"
+
+      mkdir -p project/.safety-core invalid/safety-core
+      printf '%s\n' '{"version":1,"policies":["project.policy.json"]}' > project/.safety-core/config.json
+      printf '%s\n' '{"language":"safety-core/bash-policy-v1","layer":"permission","select":[{"kind":"invocation"}],"registers":{},"folds":{},"options":{},"fragments":{},"start":"start","states":{"start":{"cases":[],"default":{"decision":"ignore"},"end":{"decision":"allow","reason":["project additive allow"]}}}}' > project/project.policy.json
+      (
+        cd project
+        SAFETY_CORE_CONFIG_HOME="$PWD/../config" $out/bin/safety-core explain --json -- 'project-additive' \
+          > "$TMPDIR/explain-project.json"
+      )
+      grep -q '"decision": "allow"' "$TMPDIR/explain-project.json"
+      printf '%s\n' '{"version":1,"policies":["/missing.policy.json"],"projectPolicies":{"mode":"disabled"},"bashAnalysis":{"maxFunctionDepth":8,"maxNestedScriptDepth":8,"maxSteps":100,"maxWorkItems":100}}' > invalid/safety-core/config.json
+      if SAFETY_CORE_CONFIG_HOME="$PWD/invalid" $out/bin/safety-core validate > /dev/null 2>&1; then
+        echo "invalid policy source unexpectedly loaded" >&2
+        exit 1
+      fi
+      runHook postInstallCheck
     '';
   };
   # A package-shaped view of the core lets native Pi and OpenCode artifacts
@@ -195,19 +250,28 @@ let
       version = "0";
       src = ./.;
       nativeBuildInputs = [ esbuild ];
+      doInstallCheck = true;
       installPhase = ''
         mkdir -p $out
         esbuild \
-          --bundle \
-          --platform=node \
-          --format=esm \
-          --target=node20 \
-          --outfile="$out/${name}.policy.mjs" \
-          "$src/${entry}"
-        if grep -Eq '^[[:space:]]*(import|export[[:space:]].*from)[[:space:]]' "$out/${name}.policy.mjs"; then
-          echo "bundled policy retained a runtime import" >&2
-          exit 1
-        fi
+            --bundle \
+            --platform=node \
+            --format=esm \
+            --target=node20 \
+            --outfile="$out/${name}.policy.mjs" \
+            "$src/${entry}"
+          if grep -Eq '^[[:space:]]*(import|export[[:space:]].*from)[[:space:]]' "$out/${name}.policy.mjs"; then
+            echo "bundled policy retained a runtime import" >&2
+            exit 1
+          fi
+      '';
+      installCheckPhase = ''
+        runHook preInstallCheck
+        ${nodejs_22}/bin/node --input-type=module -e '
+          const policy = (await import(process.argv[1])).default;
+          if (!Object.isFrozen(policy) || policy.apiVersion !== 1 || typeof policy.evaluate !== "function") process.exit(1);
+        ' "$out/${name}.policy.mjs"
+        runHook postInstallCheck
       '';
     };
   mkGhPrCreateDslPolicy =
@@ -261,6 +325,7 @@ in
     version = "0";
     src = ./.;
     nativeBuildInputs = [ esbuild ];
+    doCheck = true;
     buildPhase = ''
       runHook preBuild
       mkdir -p $out
@@ -288,6 +353,24 @@ in
         chmod +x "$out/$name.mjs"
       done
       runHook postBuild
+    '';
+    checkPhase = ''
+      runHook preCheck
+      mkdir -p "$TMPDIR/config/safety-core" "$TMPDIR/state"
+      cat > "$TMPDIR/config/safety-core/config.json" <<'EOF'
+      ${checkConfig}
+      EOF
+      printf '%s' '{"hook_event_name":"SessionStart","session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
+        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs"
+      printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git --version"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
+        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs" \
+        | grep -q '"permissionDecision":"allow"'
+      printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat credentials.json"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
+        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs" \
+        | grep -q '"permissionDecision":"deny"'
+      test -z "$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo uncovered"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
+        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs")"
+      runHook postCheck
     '';
     dontInstall = true;
   };
