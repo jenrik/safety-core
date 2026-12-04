@@ -1,4 +1,7 @@
-import { beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { createOpenCodePlugin } from "../adapters/opencode.ts";
 import OpenCodeV2Plugin, {
@@ -14,7 +17,32 @@ import {
   OPENCODE_POLICY_RELOAD_COMMAND,
 } from "../src/index.ts";
 
-beforeAll(initBundledBashParser);
+const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));
+const originalConfigHome = process.env.SAFETY_CORE_CONFIG_HOME;
+
+beforeAll(async () => {
+  process.env.SAFETY_CORE_CONFIG_HOME = configHome;
+  mkdirSync(join(configHome, "safety-core"), { recursive: true });
+  writeFileSync(
+    join(configHome, "safety-core", "config.json"),
+    JSON.stringify({
+      version: 1,
+      policies: [],
+      projectPolicies: { mode: "disabled" },
+      bashAnalysis: { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 },
+    }),
+  );
+  await initBundledBashParser();
+});
+
+afterAll(() => {
+  if (originalConfigHome === undefined) {
+    delete process.env.SAFETY_CORE_CONFIG_HOME;
+  } else {
+    process.env.SAFETY_CORE_CONFIG_HOME = originalConfigHome;
+  }
+  rmSync(configHome, { force: true, recursive: true });
+});
 
 test("OpenCode v2 exports a native plugin definition", () => {
   expect(OpenCodeV2Plugin.id).toBe("safety-core");

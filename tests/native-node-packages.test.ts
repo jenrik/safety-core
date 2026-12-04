@@ -116,7 +116,7 @@ test("packed packages install and expose the OpenCode v1 server and TUI forms; p
   const installation = mkdtempSync(join(tmpdir(), "safety-core-native-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, opencode, pi, claude], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, opencode, pi, claude], installation);
     const result = run(
       "node",
       [
@@ -260,7 +260,7 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
   const installation = mkdtempSync(join(tmpdir(), "safety-core-pi-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, pi], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
     writePiHostStubs(installation);
     const result = run(
       "node",

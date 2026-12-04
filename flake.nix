@@ -116,6 +116,7 @@
               pkgs.typescript
               pkgs.python3
               pkgs.pre-commit
+              pkgs.tea
               pkgs.biome
               pkgs.nixfmt
               pkgs.markdownlint-cli
