@@ -24,6 +24,14 @@ describe("Tekton lint pipeline", () => {
     expect(pipeline).toContain('pre-commit run "$lint_id" --all-files');
   });
 
+  test("fetches the clone task from a pinned manifest instead of the retired Hub API", () => {
+    expect(pipeline).toContain(
+      'pipelinesascode.tekton.dev/task: "https://raw.githubusercontent.com/tektoncd/catalog/c9818f3dcecde0bc48b88749675eb13f0d314707/task/git-clone/0.9/git-clone.yaml"',
+    );
+    expect(pipeline).toContain("workspace: basic-auth");
+    expect(pipeline).not.toContain("[git-clone:0.9]");
+  });
+
   test("property: every configured hook runs in the token-free lint matrix", () => {
     for (const lintId of configuredHookIds) {
       const task = pipeline.replaceAll("$(params.lint-id)", lintId);
