@@ -13,8 +13,15 @@ describe("Tekton lint pipeline", () => {
     expect(configuredHookIds.length).toBeGreaterThan(0);
     expect(pipeline).toContain('NIX_CONFIG="experimental-features = nix-command flakes"');
     expect(pipeline).toContain("bun install --no-save");
+    expect(pipeline).toContain("(cd node_modules/tree-sitter-cli && node install.js)");
     expect(pipeline).toContain("pre-commit run --all-files");
     expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(pipeline.indexOf("pre-commit run --all-files"));
+    expect(pipeline.indexOf("bun install --no-save")).toBeLessThan(
+      pipeline.indexOf("(cd node_modules/tree-sitter-cli && node install.js)"),
+    );
+    expect(pipeline.indexOf("(cd node_modules/tree-sitter-cli && node install.js)")).toBeLessThan(
+      pipeline.indexOf("pre-commit run --all-files"),
+    );
   });
 
   test("uses Pipelines as Code status reporting without exposing a write token to lint code", () => {

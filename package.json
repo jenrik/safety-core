@@ -14,9 +14,6 @@
     "test": "bun run build:native-packages && bun test",
     "test:e2e:opencode-v2": "bun scripts/test-opencode-v2-e2e.ts"
   },
-  "trustedDependencies": [
-    "tree-sitter-cli"
-  ],
   "dependencies": {
     "@bufbuild/protobuf": "2.16.0",
     "@safety-core/core": "file:packages/core",
