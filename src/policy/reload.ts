@@ -1,6 +1,6 @@
 import type { LoadedPolicyRuntime } from "./runtime.js";
 
-/** Name of the OpenCode TUI action that the server adapter accepts. */
+/** Name of the human-controlled OpenCode policy reload command. */
 export const OPENCODE_POLICY_RELOAD_COMMAND = "safety-core.policy.reload";
 
 export interface PolicyRuntimeReloader {

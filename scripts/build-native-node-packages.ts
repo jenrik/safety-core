@@ -26,7 +26,7 @@ async function build(
   }
 }
 
-for (const packageName of ["core", "opencode-v1", "pi", "claude-code"]) {
+for (const packageName of ["core", "pi", "claude-code"]) {
   rmSync(resolve(root, "packages", packageName, "dist"), { force: true, recursive: true });
   mkdirSync(resolve(root, "packages", packageName, "dist"), { recursive: true });
 }
@@ -36,9 +36,6 @@ await build("src/cli.ts", "packages/core/dist", ["web-tree-sitter"], "#!/usr/bin
 await build("src/policy/testing.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
 await build("src/test-preload.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
 await buildPatchedBashGrammar(root, resolve(root, "packages/core/tree-sitter-bash.wasm"));
-
-await build("packages/opencode-v1/server.ts", "packages/opencode-v1/dist", ["@safety-core/core"]);
-await build("packages/opencode-v1/tui.ts", "packages/opencode-v1/dist", ["@safety-core/core"]);
 
 await build("packages/pi/extension.ts", "packages/pi/extensions", [
   "@safety-core/core",

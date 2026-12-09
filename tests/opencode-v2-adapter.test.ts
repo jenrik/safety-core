@@ -3,9 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createOpenCodePlugin } from "../adapters/opencode.ts";
 import OpenCodeV2Plugin, {
-  createOpenCodeV2Plugin,
+  createOpenCodeV2PolicyRuntime,
   normalizeOpenCodeV2ToolName,
   registerOpenCodeV2ReloadCommand,
 } from "../adapters/opencode-v2.ts";
@@ -16,6 +15,7 @@ import {
   type LoadedPolicyRuntime,
   OPENCODE_POLICY_RELOAD_COMMAND,
 } from "../src/index.ts";
+import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));
 const originalConfigHome = process.env.SAFETY_CORE_CONFIG_HOME;
@@ -173,8 +173,8 @@ const allow: BashPolicyEvaluation = { decision: "allow", analysis: { complete: t
 const deny: BashPolicyEvaluation = { decision: "deny", analysis: { complete: true }, events: [], traces: [] };
 const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: false }, events: [], traces: [] };
 
-test("OpenCode v2 maps Bash permission outcomes through its dedicated adapter", async () => {
-  const plugin = await createOpenCodeV2Plugin({
+test("OpenCode V2 maps shell permission outcomes through its policy runtime", async () => {
+  const policy = await createOpenCodeTestRuntime({
     runtime,
     evaluatePolicies: (_runtime, source) => (source === "allow" ? allow : source === "deny" ? deny : defer),
   });
@@ -184,17 +184,16 @@ test("OpenCode v2 maps Bash permission outcomes through its dedicated adapter", 
     ["deny", "deny"],
     ["defer", "ask"],
   ] as const) {
-    const output = { status: "ask" };
-    const identity = { sessionID: "session", callID: source };
+    const tool = toolEvent("shell", "session", source, { command: source });
     if (source === "deny") {
-      await expect(
-        (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } }),
-      ).rejects.toThrow();
+      await expect(policy.before(tool)).rejects.toThrow();
       continue;
     }
-    await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } });
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, output);
-    expect(output.status).toBe(expected);
+    await policy.before(tool);
+    const permission = permissionEvent("session", source);
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe(expected);
+    policy.after(tool);
   }
 });
 
@@ -209,21 +208,13 @@ test("OpenCode forwards nested deferred Bash permission to the root prompt socke
   process.env.SAFETY_CORE_PROMPT_SOCKET = server.path;
   process.env.SAFETY_CORE_PROMPT_ROOT_PID = "nested-root";
   try {
-    for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-      const plugin = await create({ runtime, evaluatePolicies: () => defer });
-      const output: { status: "allow" | "ask" | "deny" } = { status: "ask" };
-      const identity = { sessionID: "nested", callID: create.name };
-      await (plugin["tool.execute.before"] as Function)(
-        { tool: "bash", ...identity },
-        { args: { command: `nested-${create.name}` } },
-      );
-      await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "nested", ...identity }, output);
-      expect(output.status).toBe("allow");
-    }
-    expect(prompts).toEqual([
-      expect.stringContaining("nested-createOpenCodePlugin"),
-      expect.stringContaining("nested-createOpenCodeV2Plugin"),
-    ]);
+    const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer });
+    const tool = toolEvent("shell", "nested", "nested-call", { command: "nested-command" });
+    await policy.before(tool);
+    const permission = permissionEvent("nested", "nested-call");
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe("allow");
+    expect(prompts).toEqual([expect.stringContaining("nested-command")]);
   } finally {
     if (previous === undefined) {
       delete process.env.SAFETY_CORE_PROMPT_SOCKET;
@@ -239,141 +230,57 @@ test("OpenCode forwards nested deferred Bash permission to the root prompt socke
   }
 });
 
-test("property: OpenCode v2 preserves v1 permission behavior across 1,024 generated requests", async () => {
+test("property: OpenCode V2 maps 1,024 independent permission outcomes", async () => {
   const evaluatePolicies = (_runtime: LoadedPolicyRuntime, source: string) =>
     source === "allow" ? allow : source === "deny" ? deny : defer;
-  const [v1, v2] = await Promise.all([
-    createOpenCodePlugin({ runtime, evaluatePolicies }),
-    createOpenCodeV2Plugin({ runtime, evaluatePolicies }),
-  ]);
+  const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies });
 
   for (let seed = 0; seed < 1_024; seed++) {
-    const source = ["allow", "deny", "defer"][seed % 3]!;
-    const v1Output = { status: "ask" };
-    const v2Output = { status: "ask" };
-    const identity = { sessionID: "session", callID: String(seed) };
+    const source = (["allow", "deny", "defer"] as const)[seed % 3]!;
+    const tool = toolEvent("shell", "session", String(seed), { command: source });
     if (source === "deny") {
-      await expect(
-        (v1["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } }),
-      ).rejects.toThrow();
-      await expect(
-        (v2["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } }),
-      ).rejects.toThrow();
+      await expect(policy.before(tool)).rejects.toThrow();
       continue;
     }
-    for (const plugin of [v1, v2]) {
-      await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } });
-    }
-    await (v1["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, v1Output);
-    await (v2["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, v2Output);
-    for (const plugin of [v1, v2]) {
-      await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...identity }, {});
-    }
-    expect(v2Output.status, `seed ${seed}`).toBe(v1Output.status);
+    await policy.before(tool);
+    const permission = permissionEvent("session", String(seed));
+    await policy.evaluatePermission(permission);
+    policy.after(tool);
+    expect(permission.effect, `seed ${seed}`).toBe(source === "defer" ? "ask" : source);
   }
 });
 
 test("OpenCode reload action replaces the active runtime and keeps it on reload failure", async () => {
   const initial = { ...runtime, revision: 0 } as LoadedPolicyRuntime & { revision: number };
   const replacement = { ...runtime, revision: 1 } as LoadedPolicyRuntime & { revision: number };
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    let reloads = 0;
-    const toasts: unknown[] = [];
-    const plugin = await create(
-      {
-        runtime: initial,
-        loadRuntime: async () => {
-          reloads++;
-          if (reloads === 2) {
-            throw new Error("invalid replacement");
-          }
-          return replacement;
-        },
-        evaluatePolicies: (loaded) => ((loaded as typeof replacement).revision === 1 ? allow : deny),
-      },
-      {
-        tui: {
-          showToast: async (toast: unknown) => {
-            toasts.push(toast);
-          },
-        },
-      } as never,
-    );
-    const event = plugin.event as Function;
-
-    const identity = { sessionID: "session", callID: "before" };
-    await expect(
-      (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "id" } }),
-    ).rejects.toThrow();
-
-    await event({ event: { type: "tui.command.execute", properties: { command: OPENCODE_POLICY_RELOAD_COMMAND } } });
-    const after = { status: "ask" };
-    identity.callID = "after";
-    await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "id" } });
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "id", ...identity }, after);
-    expect(after.status).toBe("allow");
-
-    await event({ event: { type: "tui.command.execute", properties: { command: OPENCODE_POLICY_RELOAD_COMMAND } } });
-    const afterFailure = { status: "ask" };
-    identity.callID = "after-failure";
-    await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "id" } });
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "id", ...identity }, afterFailure);
-    expect(afterFailure.status).toBe("allow");
-    // V2 has no V1 TUI-toast client. Reload state is still applied directly,
-    // while the V1 adapter keeps its legacy toast behavior.
-    if (create === createOpenCodePlugin) {
-      expect(toasts).toEqual([
-        {
-          query: { directory: process.cwd() },
-          body: { title: "Safety policy reload", message: "Safety policies reloaded", variant: "success" },
-        },
-        {
-          query: { directory: process.cwd() },
-          body: {
-            title: "Safety policy reload",
-            message: "Safety policy reload failed: invalid replacement",
-            variant: "error",
-          },
-        },
-      ]);
-    } else {
-      expect(toasts).toEqual([]);
-    }
-  }
-});
-
-test("property: only the exact OpenCode TUI reload command invokes either adapter across 1,024 events", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    let reloads = 0;
-    const plugin = await create({
-      runtime,
+  let reloads = 0;
+  const policy = await createOpenCodeV2PolicyRuntime(
+    {
+      runtime: initial,
       loadRuntime: async () => {
         reloads++;
-        return runtime;
+        if (reloads === 2) {
+          throw new Error("invalid replacement");
+        }
+        return replacement;
       },
-    });
-    const event = plugin.event as Function;
-    for (let seed = 0; seed < 1_024; seed++) {
-      const command = seed % 7 === 0 ? OPENCODE_POLICY_RELOAD_COMMAND : `agent-visible-command-${seed}`;
-      await event({ event: { type: "tui.command.execute", properties: { command } } });
-      expect(reloads, `seed ${seed}`).toBe(Math.floor(seed / 7) + 1);
-    }
-  }
-});
+      evaluatePolicies: (loaded) => ((loaded as typeof replacement).revision === 1 ? allow : deny),
+    },
+    openCodeContext(),
+  );
+  await expect(policy.before(toolEvent("shell", "session", "before", { command: "id" }))).rejects.toThrow();
+  await policy.reload();
+  const after = toolEvent("shell", "session", "after", { command: "id" });
+  await policy.before(after);
+  const allowed = permissionEvent("session", "after");
+  await policy.evaluatePermission(allowed);
+  expect(allowed.effect).toBe("allow");
 
-test("OpenCode ignores agent command events that reuse the reload action name", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    let reloads = 0;
-    const plugin = await create({
-      runtime,
-      loadRuntime: async () => {
-        reloads++;
-        return runtime;
-      },
-    });
-    await (plugin.event as Function)({
-      event: { type: "command.executed", properties: { command: OPENCODE_POLICY_RELOAD_COMMAND } },
-    });
-    expect(reloads).toBe(0);
-  }
+  await policy.reload();
+  const afterFailure = toolEvent("shell", "session", "after-failure", { command: "id" });
+  await policy.before(afterFailure);
+  const stillAllowed = permissionEvent("session", "after-failure");
+  await policy.evaluatePermission(stillAllowed);
+  expect(stillAllowed.effect).toBe("allow");
+  expect(reloads).toBe(2);
 });

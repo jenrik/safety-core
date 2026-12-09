@@ -2,8 +2,12 @@
 
 > **Implementation update (2026-09-26):** The planned shared v1 artifact was
 > replaced with the separate `adapters/opencode-v2.ts` and
-> `opencodeV2PluginFile` package export. The implementations intentionally
-> match today, while separate artifacts allow either plugin API to change.
+> `opencodeV2PluginFile` package export. At that time, both adapters
+> intentionally matched while remaining separately packageable.
+>
+> **Current status (2026-12-09):** OpenCode V1 support was subsequently removed.
+> Only the V2 adapter and `opencodeV2PluginFile` remain; older V1 references
+> below describe the original migration context.
 
 ## Context
 

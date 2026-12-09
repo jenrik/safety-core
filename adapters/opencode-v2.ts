@@ -29,7 +29,6 @@ import {
 } from "@safety-core/core";
 import { buildOpenCodeJudgeProvider } from "./opencode-judge.ts";
 
-/** Dependencies are intentionally independent of the OpenCode v1 client API. */
 export interface OpenCodeV2PluginDependencies {
   readonly runtime?: LoadedPolicyRuntime;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
@@ -107,10 +106,7 @@ export function normalizeOpenCodeV2ToolName(tool: string): string {
   return tool === "shell" ? "bash" : tool;
 }
 
-/**
- * Build the V2 policy lifecycle directly from V2 tool and permission events.
- * This deliberately has no dependency on the V1 hook map or plugin client.
- */
+/** Build the policy lifecycle from native V2 tool and permission events. */
 export async function createOpenCodeV2PolicyRuntime(
   dependencies: OpenCodeV2PluginDependencies,
   context: Pick<OpenCodeV2Context, "location" | "agent" | "session">,
@@ -242,95 +238,6 @@ export async function createOpenCodeV2PolicyRuntime(
   };
 }
 
-/**
- * Compatibility test harness for the pre-V2 fixture suite. Production code
- * enters through `setup()` above; this does not import or delegate to the V1
- * adapter and translates fixture calls into the V2 event model locally.
- */
-export async function createOpenCodeV2Plugin(
-  dependencies: OpenCodeV2PluginDependencies = {},
-  client?: unknown,
-  directory = process.cwd(),
-  worktree?: string,
-) {
-  const legacyClient = client as OpenCodePermissionClient | undefined;
-  const context = {
-    location: { directory, ...(worktree === undefined ? {} : { worktree }) },
-    agent: {
-      list: async () => responseData(await legacyClient?.app?.agents({ query: { directory }, directory })) ?? [],
-    },
-    session: {
-      get: async ({ sessionID }: { sessionID: string }) =>
-        responseData(
-          await legacyClient?.session?.get({ path: { id: sessionID }, query: { directory }, sessionID, directory }),
-        ) ?? {},
-      context: async ({ sessionID }: { sessionID: string }) =>
-        responseData(
-          await legacyClient?.session?.messages({
-            path: { id: sessionID },
-            query: { directory },
-            sessionID,
-            directory,
-          }),
-        ) ?? [],
-    },
-  } satisfies Pick<OpenCodeV2Context, "location" | "agent" | "session">;
-  const policy = await createOpenCodeV2PolicyRuntime(dependencies, context);
-  return {
-    "tool.execute.before": async (input: Record<string, unknown>, output: { readonly args: unknown }) =>
-      policy.before({
-        tool: String(input.tool ?? ""),
-        sessionID: String(input.sessionID ?? ""),
-        id: String(input.callID ?? ""),
-        input: output.args,
-      }),
-    "tool.execute.after": async (input: Record<string, unknown>) =>
-      policy.after({
-        tool: String(input.tool ?? ""),
-        sessionID: String(input.sessionID ?? ""),
-        id: String(input.callID ?? ""),
-        input: input.args,
-      }),
-    "permission.ask": async (input: Record<string, unknown>, output: { status: "allow" | "ask" | "deny" }) => {
-      const event: OpenCodeV2PermissionEvent = {
-        action: String(input.type ?? ""),
-        sessionID: String(input.sessionID ?? ""),
-        ...(typeof input.callID === "string" ? { source: { type: "tool", id: input.callID } } : {}),
-        effect: output.status,
-      };
-      await policy.evaluatePermission(event);
-      output.status = event.effect;
-    },
-    event: async ({ event }: { event: unknown }) => {
-      const record = asRecord(event);
-      if (
-        record.type === "tui.command.execute" &&
-        asRecord(record.properties).command === OPENCODE_POLICY_RELOAD_COMMAND
-      ) {
-        await policy.reload();
-      }
-      if (record.type === "session.deleted") {
-        const id = asRecord(asRecord(record.properties).info).id;
-        if (typeof id === "string") {
-          policy.sessionDeleted(id);
-        }
-      }
-      if (record.type === "message.part.updated") {
-        const part = asRecord(asRecord(record.properties).part);
-        const state = asRecord(part.state);
-        if (part.type === "tool" && (state.status === "completed" || state.status === "error")) {
-          policy.after({
-            tool: "bash",
-            sessionID: String(part.sessionID ?? ""),
-            id: String(part.callID ?? ""),
-            input: state.input,
-          });
-        }
-      }
-    },
-  };
-}
-
 export async function registerOpenCodeV2ReloadCommand(
   command: OpenCodeV2Context["command"],
   reloadPolicies: () => Promise<void>,
@@ -412,11 +319,6 @@ function v2PermissionClient(
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
-function responseData(value: unknown): unknown {
-  const record = asRecord(value);
-  return record.error ? undefined : record.data;
 }
 
 export function blockReason(result: BashPolicyEvaluation): string {

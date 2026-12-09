@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../scripts/build-bash-grammar.ts";
 
 const root = resolve(import.meta.dir, "..");
-const packageDirectories = ["core", "opencode-v1", "pi", "claude-code"] as const;
+const packageDirectories = ["core", "pi", "claude-code"] as const;
 const generatedTarballs: string[] = [];
 const packedTarballs = new Map<(typeof packageDirectories)[number], string>();
 
@@ -108,46 +108,29 @@ test("packed core includes the reproducibly generated patched Bash grammar", () 
   expect([patchedGrammarSha256, nixPatchedGrammarSha256]).toContain(createHash("sha256").update(wasm).digest("hex"));
 });
 
-test("packed packages install and expose the OpenCode v1 server and TUI forms; property: core CLI rejects 1,024 unsupported commands", () => {
+test("packed packages install; property: core CLI rejects 1,024 unsupported commands", () => {
   const core = pack("core");
-  const opencode = pack("opencode-v1");
   const pi = pack("pi");
   const claude = pack("claude-code");
   const installation = mkdtempSync(join(tmpdir(), "safety-core-native-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, opencode, pi, claude], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi, claude], installation);
     const result = run(
       "node",
       [
         "--input-type=module",
         "--eval",
         `
-      import server from "@safety-core/opencode-v1/server";
-      import tui from "@safety-core/opencode-v1/tui";
       import { initBundledBashParser, parseBashProgram } from "@safety-core/core";
       await initBundledBashParser();
       const parsed = parseBashProgram("printf package-installed");
-      console.log(JSON.stringify({
-        id: server.id,
-        server: typeof server.server,
-        tuiId: tui.id,
-        tui: typeof tui.tui,
-        hasTool: "tool" in tui,
-        parsed: parsed.kind,
-      }));
+      console.log(JSON.stringify({ parsed: parsed.kind }));
     `,
       ],
       installation,
     );
-    expect(JSON.parse(result)).toEqual({
-      id: "safety-core.policy-reload",
-      server: "function",
-      tuiId: "safety-core.policy-reload",
-      tui: "function",
-      hasTool: false,
-      parsed: "program",
-    });
+    expect(JSON.parse(result)).toEqual({ parsed: "program" });
     expect(
       run(
         join(installation, "node_modules", ".bin", "safety-core-claude-github-raw-redirect"),
@@ -309,18 +292,6 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
     rmSync(installation, { force: true, recursive: true });
   }
 }, 30_000);
-
-test("property: both native OpenCode exports retain their distinct contracts across 1,024 checks", async () => {
-  const server = (await import("@safety-core/opencode-v1/server")).default;
-  const tui = (await import("@safety-core/opencode-v1/tui")).default;
-  for (let seed = 0; seed < 1_024; seed++) {
-    const plugin = seed % 2 === 0 ? server : tui;
-    expect(plugin.id, `seed ${seed}`).toBe("safety-core.policy-reload");
-    expect("server" in plugin, `seed ${seed}`).toBe(seed % 2 === 0);
-    expect("tui" in plugin, `seed ${seed}`).toBe(seed % 2 === 1);
-    expect("tool" in plugin, `seed ${seed}`).toBe(false);
-  }
-});
 
 function writePiHostStubs(installation: string): void {
   writeModule(

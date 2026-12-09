@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { blockReason, createOpenCodePlugin } from "../adapters/opencode.ts";
+import { blockReason } from "../adapters/opencode-v2.ts";
 import { type BashPolicyEvaluation, type LoadedPolicyRuntime, loadPolicyRuntime } from "../src/index.ts";
+import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 const runtime = {
@@ -27,29 +28,29 @@ const deny: BashPolicyEvaluation = {
 const allow: BashPolicyEvaluation = { decision: "allow", analysis: { complete: true }, events: [], traces: [] };
 const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: false }, events: [], traces: [] };
 
-test("OpenCode uses cached command verdicts and rejects denials during preflight", async () => {
-  const plugin = await createOpenCodePlugin({
+test("OpenCode V2 uses cached command verdicts and rejects denials during preflight", async () => {
+  const policy = await createOpenCodeTestRuntime({
     runtime,
     evaluatePolicies: (_runtime, source) => (source === "deny" ? deny : source === "allow" ? allow : defer),
   });
-  const output = { status: "ask" };
-  const identity = { sessionID: "session", callID: "call" };
-  await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "allow" } });
-  await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "allow", ...identity }, output);
-  expect(output.status).toBe("allow");
-  await expect(
-    (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "deny" } }),
-  ).rejects.toThrow("generic denial");
-  output.status = "ask";
-  await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "defer" } });
-  await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "defer", ...identity }, output);
-  expect(output.status).toBe("ask");
+  const allowEvent = toolEvent("shell", "session", "call", { command: "allow" });
+  await policy.before(allowEvent);
+  const allowed = permissionEvent("session", "call");
+  await policy.evaluatePermission(allowed);
+  expect(allowed.effect).toBe("allow");
+  await expect(policy.before(toolEvent("shell", "session", "call", { command: "deny" }))).rejects.toThrow(
+    "generic denial",
+  );
+  await policy.before(toolEvent("shell", "session", "call", { command: "defer" }));
+  const deferred = permissionEvent("session", "call");
+  await policy.evaluatePermission(deferred);
+  expect(deferred.effect).toBe("ask");
   expect(blockReason(deny)).toBe("Blocked by safety policy: generic denial");
 });
 
-test("OpenCode supplies plugin cwd and an explicit executable resolver", async () => {
+test("OpenCode V2 supplies plugin cwd and an explicit executable resolver", async () => {
   let context: { readonly cwd?: string; readonly executableFilesystem?: unknown } | undefined;
-  const plugin = await createOpenCodePlugin(
+  const policy = await createOpenCodeTestRuntime(
     {
       runtime,
       evaluatePolicies: (_runtime, _source, value) => {
@@ -57,32 +58,27 @@ test("OpenCode supplies plugin cwd and an explicit executable resolver", async (
         return defer;
       },
     },
-    undefined,
-    "/workspace",
+    openCodeContext("/workspace"),
   );
-  await (plugin["tool.execute.before"] as Function)(
-    { tool: "bash", sessionID: "session", callID: "call" },
-    { args: { command: "id" } },
-  );
+  await policy.before(toolEvent("shell", "session", "call", { command: "id" }));
   expect(context).toMatchObject({ cwd: "/workspace", executableFilesystem: expect.any(Object) });
 });
 
-test("OpenCode rejects runtime evaluation failures rather than falling back", async () => {
-  const plugin = await createOpenCodePlugin({
+test("OpenCode V2 rejects runtime evaluation failures rather than falling back", async () => {
+  const policy = await createOpenCodeTestRuntime({
     runtime,
     evaluatePolicies: () => {
       throw new Error("policy failure");
     },
   });
-  await expect(
-    (plugin["tool.execute.before"] as Function)({ tool: "bash" }, { args: { command: "anything" } }),
-  ).rejects.toThrow("policy failure");
+  await expect(policy.before(toolEvent("shell", "session", "call", { command: "anything" }))).rejects.toThrow(
+    "policy failure",
+  );
 });
 
-test("OpenCode rejects the current permission event and poisons later Bash callbacks", async () => {
+test("OpenCode V2 denies permission events after a runtime evaluation failure", async () => {
   let calls = 0;
-  const replies: unknown[] = [];
-  const plugin = await createOpenCodePlugin(
+  const policy = await createOpenCodeTestRuntime(
     {
       runtime,
       evaluatePolicies: () => {
@@ -90,51 +86,26 @@ test("OpenCode rejects the current permission event and poisons later Bash callb
         throw new Error("policy failure");
       },
     },
-    {
-      permission: {
-        reply: async (reply: unknown) => {
-          replies.push(reply);
-        },
-      },
-    } as never,
-    "/workspace",
+    openCodeContext("/workspace"),
   );
-  const event = plugin.event as Function;
-  await expect(
-    (plugin["tool.execute.before"] as Function)(
-      { tool: "bash", sessionID: "session", callID: "call" },
-      { args: { command: "first" } },
-    ),
-  ).rejects.toThrow("policy failure");
-  await event({
-    event: {
-      type: "permission.asked",
-      properties: { id: "first", sessionID: "session", permission: "bash", patterns: ["first"] },
-    },
-  });
-  await event({
-    event: {
-      type: "permission.asked",
-      properties: { id: "second", sessionID: "later-session", permission: "bash", patterns: ["second"] },
-    },
-  });
-  expect(calls).toBe(1);
-  expect(replies).toEqual([
-    { directory: "/workspace", requestID: "first", reply: "reject", message: "Safety policy failed: policy failure" },
-    { directory: "/workspace", requestID: "second", reply: "reject", message: "Safety policy failed: policy failure" },
-  ]);
-  const output = { status: "ask" };
-  await (plugin["permission.ask"] as Function)({ type: "bash", sessionID: "session", pattern: "third" }, output);
-  expect(output.status).toBe("deny");
+  await expect(policy.before(toolEvent("shell", "session", "call", { command: "first" }))).rejects.toThrow(
+    "policy failure",
+  );
+  const poisoned = permissionEvent("session", "call");
+  await policy.evaluatePermission(poisoned);
+  expect(poisoned.effect).toBe("deny");
+  await expect(policy.before(toolEvent("shell", "later-session", "second", { command: "second" }))).rejects.toThrow(
+    "Safety policy failed: policy failure",
+  );
   expect(calls).toBe(1);
 });
 
-test("OpenCode source-load failure aborts startup", async () => {
+test("OpenCode V2 source-load failure aborts startup", async () => {
   const previous = process.env.SAFETY_CORE_CONFIG_HOME;
   const home = mkdtempSync(join(tmpdir(), "safety-core-opencode-startup-"));
   try {
     process.env.SAFETY_CORE_CONFIG_HOME = home;
-    await expect(createOpenCodePlugin()).rejects.toThrow("config.json");
+    await expect(createOpenCodeTestRuntime()).rejects.toThrow("config.json");
   } finally {
     if (previous === undefined) {
       delete process.env.SAFETY_CORE_CONFIG_HOME;
@@ -144,7 +115,7 @@ test("OpenCode source-load failure aborts startup", async () => {
   }
 });
 
-test("property: OpenCode supplies every exact inherited canary to a real DSL permission policy", async () => {
+test("property: OpenCode V2 supplies every exact inherited canary to a real DSL permission policy", async () => {
   const root = mkdtempSync(join(tmpdir(), "safety-core-opencode-environment-"));
   const home = join(root, "home");
   const policy = join(root, "environment.policy.json");
@@ -157,28 +128,22 @@ test("property: OpenCode supplies every exact inherited canary to a real DSL per
   const loaded = await loadPolicyRuntime(root, { SAFETY_CORE_CONFIG_HOME: home });
   const previous = process.env.CANARY_INHERITED;
   try {
-    const plugin = await createOpenCodePlugin({ runtime: loaded }, undefined, root);
+    const policy = await createOpenCodeTestRuntime({ runtime: loaded }, openCodeContext(root));
     for (let index = 0; index < 64; index++) {
       process.env.CANARY_INHERITED = `exact-inherited-${index}-!$%`;
-      const output = { status: "ask" };
-      const identity = { sessionID: "session", callID: String(index) };
-      await (plugin["tool.execute.before"] as Function)(
-        { tool: "bash", ...identity },
-        { args: { command: "printf canary" } },
-      );
-      await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "printf canary", ...identity }, output);
-      await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...identity }, {});
-      expect(output.status, `seed ${index}`).toBe("allow");
+      const event = toolEvent("shell", "session", String(index), { command: "printf canary" });
+      await policy.before(event);
+      const permission = permissionEvent("session", String(index));
+      await policy.evaluatePermission(permission);
+      policy.after(event);
+      expect(permission.effect, `seed ${index}`).toBe("allow");
     }
     delete process.env.CANARY_INHERITED;
-    const output = { status: "ask" };
-    const identity = { sessionID: "session", callID: "unset" };
-    await (plugin["tool.execute.before"] as Function)(
-      { tool: "bash", ...identity },
-      { args: { command: "printf canary" } },
-    );
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "printf canary", ...identity }, output);
-    expect(output.status).toBe("ask");
+    const event = toolEvent("shell", "session", "unset", { command: "printf canary" });
+    await policy.before(event);
+    const permission = permissionEvent("session", "unset");
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe("ask");
   } finally {
     if (previous === undefined) {
       delete process.env.CANARY_INHERITED;
@@ -188,7 +153,7 @@ test("property: OpenCode supplies every exact inherited canary to a real DSL per
   }
 });
 
-test("OpenCode startup loads an all-mode project DSL policy from its plugin directory", async () => {
+test("OpenCode V2 startup loads an all-mode project DSL policy from its plugin directory", async () => {
   const previous = process.env.SAFETY_CORE_CONFIG_HOME;
   const root = mkdtempSync(join(tmpdir(), "safety-core-opencode-project-"));
   const home = join(root, "home");
@@ -223,7 +188,7 @@ test("OpenCode startup loads an all-mode project DSL policy from its plugin dire
       }),
     );
     process.env.SAFETY_CORE_CONFIG_HOME = home;
-    await expect(createOpenCodePlugin({}, undefined, project)).resolves.toBeDefined();
+    await expect(createOpenCodeTestRuntime({}, openCodeContext(project))).resolves.toBeDefined();
   } finally {
     if (previous === undefined) {
       delete process.env.SAFETY_CORE_CONFIG_HOME;
@@ -233,25 +198,25 @@ test("OpenCode startup loads an all-mode project DSL policy from its plugin dire
   }
 });
 
-test("property: generic outcomes map deterministically across 1,024 permission requests", async () => {
-  const plugin = await createOpenCodePlugin({
+test("property: OpenCode V2 outcomes map deterministically across 1,024 permission requests", async () => {
+  const policy = await createOpenCodeTestRuntime({
     runtime,
     evaluatePolicies: (_runtime, source) => (source === "allow" ? allow : source === "deny" ? deny : defer),
   });
   for (let seed = 0; seed < 1_024; seed++) {
-    const source = ["allow", "deny", "defer"][seed % 3]!;
-    const output = { status: "ask" };
-    const identity = { sessionID: "session", callID: String(seed) };
+    const source = (["allow", "deny", "defer"] as const)[seed % 3]!;
     if (source === "deny") {
-      await expect(
-        (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } }),
-      ).rejects.toThrow("generic denial");
+      await expect(policy.before(toolEvent("shell", "session", String(seed), { command: source }))).rejects.toThrow(
+        "generic denial",
+      );
       continue;
     }
-    await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: source } });
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: source, ...identity }, output);
-    await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...identity }, {});
-    expect(output.status, `seed ${seed}`).toBe(source === "defer" ? "ask" : source);
+    const event = toolEvent("shell", "session", String(seed), { command: source });
+    await policy.before(event);
+    const permission = permissionEvent("session", String(seed));
+    await policy.evaluatePermission(permission);
+    policy.after(event);
+    expect(permission.effect, `seed ${seed}`).toBe(source === "defer" ? "ask" : source);
   }
 });
 

@@ -2,7 +2,11 @@
 
 > **Implementation update (2026-09-26):** The v1 artifact reuse described
 > below was superseded by a direct, separately packaged OpenCode v2 adapter.
-> The two adapters intentionally have matching behavior today.
+> At that time, the two adapters intentionally had matching behavior.
+>
+> **Current status (2026-12-09):** OpenCode V1 support and its package outputs
+> have since been removed. References to `opencodePluginFile` below are
+> historical; use `opencodeV2PluginFile`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -16,11 +16,8 @@ changing the adapter packages.
 - `@safety-core/core` owns the shared policy engine, `safety-core` CLI,
   configuration loader, parser initialization, `web-tree-sitter`, and
   `tree-sitter-bash.wasm`.
-- `@safety-core/opencode-v1` provides the OpenCode v1 server and TUI plugin
-  entrypoints.
-- Reserve `@safety-core/opencode-v2` for the v2 adapter, but do not document a
-  public native install flow until OpenCode publishes a stable external v2
-  package-loader and TUI contract.
+- OpenCode support uses the V2 plugin API and is distributed as a Nix extension,
+  not as an npm package.
 
 Shipping the WASM with `@safety-core/core` is preferred over a dedicated WASM
 package. Parser initialization is a core responsibility, and one package avoids
@@ -34,54 +31,13 @@ against its expected SHA-256 before npm creates the tarball. A source checkout
 therefore needs only `npm install` and `npm pack ./packages/core`; it does not
 depend on a Nix shell or a checked-in parser binary.
 
-## OpenCode v1
+## OpenCode V2
 
-The current OpenCode integration has separate server and human-only TUI
-entrypoints. They should be part of the same npm package, not independently
-versioned safety-core packages:
-
-```json
-{
-  "name": "@safety-core/opencode-v1",
-  "type": "module",
-  "exports": {
-    "./server": "./dist/server.js",
-    "./tui": "./dist/tui.js"
-  }
-}
-```
-
-The server entrypoint must default-export the OpenCode `{ id, server }` form;
-the TUI entrypoint must default-export `{ id, tui }`. Both should use the same
-stable plugin id. The TUI entrypoint registers the `/safety-reload` command and
-publishes the existing reload event to the server plugin. It must remain
-human-only and must not register an agent tool.
-
-`@opencode-core/opencode-tui` is not a published package. The supported plugin
-API package is `@opencode-ai/plugin`; its TUI type API is
-`@opencode-ai/plugin/tui`. The current TUI adapter uses that API only for types,
-so it does not need a bundled OpenCode/OpenTUI runtime. Keep the plugin API as a
-development dependency for type-checking unless a future implementation needs a
-runtime import. If that happens, use host-provided OpenTUI packages as peer
-dependencies rather than bundling another renderer instance.
-
-The expected v1 user installation flow is:
-
-```sh
-opencode plugin add @safety-core/opencode-v1
-```
-
-OpenCode's installer recognizes the `./server` and `./tui` exports and registers
-them in the corresponding server and TUI configurations. Manual configuration
-uses the package name in both plugin lists.
-
-## OpenCode v2 constraint
-
-OpenCode exposes experimental v2 authoring APIs, but its externally installable
-plugin manifest and matching TUI contract are not yet sufficiently stable to
-promise a public `@safety-core/opencode-v2` install flow. Keep the package name
-reserved and its adapter code independent, but treat it as preview/internal
-until upstream stabilizes this boundary.
+The integration targets only OpenCode's native V2 plugin API. The flake exposes
+the packaged plugin as `opencodeV2Plugin`, and `package.nix` provides its
+entrypoint at `opencodeV2PluginFile`. The V2 plugin registers the human-only
+policy reload command directly; no separate TUI companion or V1 compatibility
+adapter is shipped. There is no npm install flow for OpenCode.
 
 ## Pi
 
@@ -146,20 +102,16 @@ The package has no Claude Code runtime dependency; it only requires Node and
    boundaries while retaining Nix as a consumer of the resulting artifacts.
 2. Move parser asset discovery and packaging into `@safety-core/core` and test
    installation from a packed npm tarball, not only a workspace checkout.
-3. Give the OpenCode v1 package `./server` and `./tui` exports, package-level
-   integration tests, and a native install smoke test.
+3. Keep OpenCode's V2 extension Nix-packaged until its external package contract
+   is stable.
 4. Keep policies absent from every npm tarball; add a test that fails if policy
    source files are included.
-5. Defer the public v2 package contract pending upstream stabilization.
-6. Publish Pi and Claude Code entrypoint packages without moving policy sources
+5. Publish Pi and Claude Code entrypoint packages without moving policy sources
    out of Nix distribution.
 
 ## Research references
 
-- OpenCode plugin package: <https://www.npmjs.com/package/@opencode-ai/plugin>
 - Upstream plugin manifest: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/package.json>
-- Upstream TUI API: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/src/tui.ts>
-- OpenCode v1 plugin documentation: <https://opencode.ai/docs/plugins/>
 - Experimental v2 Promise API: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/src/v2/promise/README.md>
 - Experimental v2 Effect API: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/src/v2/effect/README.md>
 - Pi package documentation: <https://pi.dev/docs/latest/packages>

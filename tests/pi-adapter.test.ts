@@ -99,8 +99,8 @@ const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: f
 
 test("production adapters distinguish absent, valid, and malformed inherited Bash functions", async () => {
   await initBundledBashParser();
-  const { createOpenCodePlugin } = await import("../adapters/opencode.ts");
-  const { createOpenCodeV2Plugin } = await import("../adapters/opencode-v2.ts");
+  const { createOpenCodeV2PolicyRuntime } = await import("../adapters/opencode-v2.ts");
+  const { openCodeContext, permissionEvent, toolEvent } = await import("./opencode-v2-runtime.ts");
   const { evaluateClaudeBashPolicy } = await import("../adapters/claude-code/_bash_policy.ts");
   const { createPiExtension } = await import("../packages/pi/extension.ts");
   const permission: ValidatedBashPolicy = {
@@ -118,10 +118,7 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
         : { kind: "ignore" },
   };
   const loaded = { ...runtime, policySet: { policies: [permission], sources: [] } } as LoadedPolicyRuntime;
-  const [v1, v2] = await Promise.all([
-    createOpenCodePlugin({ runtime: loaded }),
-    createOpenCodeV2Plugin({ runtime: loaded }),
-  ]);
+  const opencode = await createOpenCodeV2PolicyRuntime({ runtime: loaded }, openCodeContext());
   const handlers = new Map<string, Function>();
   createPiExtension(
     {
@@ -148,16 +145,12 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
         evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(process.env)).decision,
         body ?? "absent",
       ).toBe(allowed ? "allow" : "defer");
-      for (const plugin of [v1, v2]) {
-        const output = { status: "ask" };
-        const identity = { sessionID: "session", callID: "helm" };
-        await (plugin["tool.execute.before"] as Function)(
-          { tool: "bash", ...identity },
-          { args: { command: "helm list" } },
-        );
-        await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "helm list", ...identity }, output);
-        expect(output.status, body ?? "absent").toBe(allowed ? "allow" : "ask");
-      }
+      const event = toolEvent("shell", "session", "helm", { command: "helm list" });
+      await opencode.before(event);
+      const permissionEventForCall = permissionEvent("session", "helm");
+      await opencode.evaluatePermission(permissionEventForCall);
+      opencode.after(event);
+      expect(permissionEventForCall.effect, body ?? "absent").toBe(allowed ? "allow" : "ask");
       const claude = evaluateClaudeBashPolicy(
         { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "helm list" } },
         { runtime: loaded },

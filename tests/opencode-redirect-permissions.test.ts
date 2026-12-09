@@ -2,8 +2,6 @@ import { beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createOpenCodePlugin } from "../adapters/opencode.ts";
-import { createOpenCodeV2Plugin } from "../adapters/opencode-v2.ts";
 import {
   analyzeBashWithPolicies,
   createOpenCodeFilePermissions,
@@ -16,6 +14,7 @@ import {
   type OpenCodePermissionRule,
   type ValidatedBashPolicy,
 } from "../src/index.ts";
+import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 beforeAll(initBundledBashParser);
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
@@ -90,6 +89,23 @@ function sdk(rules: readonly OpenCodePermissionRule[], agent = "build", permissi
       return prompts;
     },
   };
+}
+
+function contextFromSdk(client: OpenCodePermissionClient, directory = "/workspace", worktree?: string) {
+  return {
+    location: { directory, ...(worktree === undefined ? {} : { worktree }) },
+    agent: {
+      list: async () => responseData(await client.app?.agents({ query: { directory }, directory })) ?? [],
+    },
+    session: {
+      get: async (input: unknown) => responseData(await client.session?.get(input)) ?? {},
+      context: async (input: unknown) => responseData(await client.session?.messages(input)) ?? [],
+    },
+  };
+}
+
+function responseData(value: unknown): unknown {
+  return typeof value === "object" && value !== null && !("error" in value) && "data" in value ? value.data : undefined;
 }
 
 test("native read/edit rules use worktree-relative resources and last matching rule", async () => {
@@ -245,103 +261,73 @@ test("file permission resources are lexical identities, not filesystem-existence
   expect(await unknownRoot.check(access("/workspace/out"))).toBe("defer");
 });
 
-test("both adapters preserve redirect permission decisions across preflight, permission hook and event", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    for (const [action, expected] of [
-      ["allow", "allow"],
-      ["ask", "ask"],
-      ["deny", "deny"],
-    ] as const) {
-      const client = sdk([rule("*", "*", "allow"), rule("edit", "sub/out", action)]);
-      const plugin = await create(
-        { runtime, evaluatePolicies, executableFilesystem: filesystem },
-        client as never,
-        "/workspace",
-      );
-      const input = { tool: "bash", sessionID: "session", callID: "call" };
-      const output = { args: { command: "foo >out", workdir: "sub" } };
-      if (action === "deny") {
-        await expect((plugin["tool.execute.before"] as Function)(input, output)).rejects.toThrow("harness denied");
-      } else {
-        await (plugin["tool.execute.before"] as Function)(input, output);
-        const permission = { status: "ask" };
-        // Native command-prefix patterns must not discard original redirects
-        // or the per-call workdir when making the policy decision.
-        await (plugin["permission.ask"] as Function)(
-          { type: "bash", pattern: "foo", sessionID: "session", callID: "call" },
-          permission,
-        );
-        expect(permission.status).toBe(expected);
-        if (action === "ask") {
-          await (plugin.event as Function)({
-            event: {
-              type: "permission.asked",
-              properties: {
-                permission: "bash",
-                patterns: ["foo"],
-                sessionID: "session",
-                id: "request",
-                tool: { callID: "call" },
-              },
-            },
-          });
-          expect(client.prompts).toBe(0);
-        }
-        await (plugin["tool.execute.after"] as Function)({ ...input, args: output.args }, {});
-      }
+test("OpenCode V2 preserves redirect permission decisions through tool and permission hooks", async () => {
+  for (const [action, expected] of [
+    ["allow", "allow"],
+    ["ask", "ask"],
+    ["deny", "deny"],
+  ] as const) {
+    const client = sdk([rule("*", "*", "allow"), rule("edit", "sub/out", action)]);
+    const policy = await createOpenCodeTestRuntime(
+      { runtime, evaluatePolicies, executableFilesystem: filesystem },
+      contextFromSdk(client),
+    );
+    const tool = toolEvent("shell", "session", "call", { command: "foo >out", workdir: "sub" });
+    if (action === "deny") {
+      await expect(policy.before(tool)).rejects.toThrow("harness denied");
+    } else {
+      await policy.before(tool);
+      const permission = permissionEvent("session", "call");
+      // Native command-prefix patterns must not discard original redirects
+      // or the per-call workdir when making the policy decision.
+      await policy.evaluatePermission(permission);
+      expect(permission.effect).toBe(expected);
+      expect(client.prompts).toBe(0);
+      policy.after(tool);
     }
   }
 });
 
-test("adapter host-provided file checker gets actual per-call cwd and cannot override command denial", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    const requests: HarnessFileAccessRequest[] = [];
-    const plugin = await create(
-      {
-        runtime,
-        evaluatePolicies,
-        filePermissions: () => ({
-          check: (request) => {
-            requests.push(request);
-            return "ask";
-          },
-        }),
-      },
-      undefined,
-      "/workspace",
-    );
-    await (plugin["tool.execute.before"] as Function)(
-      { tool: "bash", sessionID: "s", callID: "c" },
-      { args: { command: "foo >out", workdir: "/external" } },
-    );
-    expect(requests[0]).toMatchObject({ path: "/external/out", cwd: "/external" });
-    let checked = 0;
-    const deniedRuntime = {
-      ...runtime,
-      policySet: {
-        ...runtime.policySet,
-        policies: [{ ...commandPolicy, evaluate: () => ({ kind: "deny", reason: [] }) }],
-      },
-    } as LoadedPolicyRuntime;
-    const denied = await create(
-      {
-        runtime: deniedRuntime,
-        evaluatePolicies,
-        filePermissions: () => ({
-          check: () => {
-            checked++;
-            return "allow";
-          },
-        }),
-      },
-      undefined,
-      "/workspace",
-    );
-    await expect(
-      (denied["tool.execute.before"] as Function)({ tool: "bash" }, { args: { command: "foo >out" } }),
-    ).rejects.toThrow();
-    expect(checked).toBe(0);
-  }
+test("host-provided file checker gets actual per-call cwd and cannot override command denial", async () => {
+  const requests: HarnessFileAccessRequest[] = [];
+  const policy = await createOpenCodeTestRuntime(
+    {
+      runtime,
+      evaluatePolicies,
+      filePermissions: () => ({
+        check: (request) => {
+          requests.push(request);
+          return "ask";
+        },
+      }),
+    },
+    openCodeContext("/workspace"),
+  );
+  await policy.before(toolEvent("shell", "s", "c", { command: "foo >out", workdir: "/external" }));
+  expect(requests[0]).toMatchObject({ path: "/external/out", cwd: "/external" });
+  let checked = 0;
+  const deniedRuntime = {
+    ...runtime,
+    policySet: {
+      ...runtime.policySet,
+      policies: [{ ...commandPolicy, evaluate: () => ({ kind: "deny", reason: [] }) }],
+    },
+  } as LoadedPolicyRuntime;
+  const denied = await createOpenCodeTestRuntime(
+    {
+      runtime: deniedRuntime,
+      evaluatePolicies,
+      filePermissions: () => ({
+        check: () => {
+          checked++;
+          return "allow";
+        },
+      }),
+    },
+    openCodeContext("/workspace"),
+  );
+  await expect(denied.before(toolEvent("shell", "s", "c", { command: "foo >out" }))).rejects.toThrow();
+  expect(checked).toBe(0);
 });
 
 test("property: exact native rule order and path glob matching preserve explicit ask over broad allow", () => {

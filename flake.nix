@@ -41,9 +41,7 @@
         {
           inherit (sc)
             piExtensionDir
-            opencodePlugin
             opencodeV2Plugin
-            opencodeTuiPlugin
             claudeCodeHooks
             safetyCoreCli
             core

@@ -1,15 +1,19 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Hooks } from "@opencode-ai/plugin";
 
 import { initBashParser, setJudgeProvider, unavailableExecutableFilesystem } from "../src/index.ts";
+import {
+  createOpenCodeV2PolicyRuntime,
+  type OpenCodeV2PermissionEvent,
+  type OpenCodeV2PolicyRuntime,
+  type OpenCodeV2ToolEvent,
+} from "../adapters/opencode-v2.ts";
 
 /**
- * Replay recorded OpenCode Bash calls through the production plugin hooks.
+ * Replay recorded OpenCode Bash calls through the production V2 policy runtime.
  *
  * The adapter deliberately never executes a command. It supplies the same
- * hook inputs that OpenCode supplies before execution and at its permission
- * gate, making it suitable for offline history analysis and manual fixtures.
+ * V2 tool and permission events without executing commands.
  */
 export interface HistoricalBashEvent {
   readonly command: string;
@@ -23,11 +27,6 @@ export interface HistoricalBashPolicyResult {
   readonly policyDenied: boolean;
   readonly reason: string | null;
 }
-
-type OpenCodePlugin = Pick<Hooks, "tool.execute.before" | "permission.ask" | "tool.execute.after">;
-type OpenCodeToolBefore = NonNullable<OpenCodePlugin["tool.execute.before"]>;
-type OpenCodePermissionAsk = NonNullable<OpenCodePlugin["permission.ask"]>;
-type OpenCodeToolAfter = NonNullable<OpenCodePlugin["tool.execute.after"]>;
 
 export async function replayHistoricalBashEvent(event: HistoricalBashEvent): Promise<HistoricalBashPolicyResult> {
   const [result] = await replayHistoricalBashEvents([event]);
@@ -53,59 +52,45 @@ export async function replayHistoricalBashEvents(
     root,
     existsSync(packagedGrammar) ? packagedGrammar : `${root}/node_modules/tree-sitter-bash/tree-sitter-bash.wasm`,
   );
-  const plugin = await loadPlugin();
-  const before = plugin["tool.execute.before"];
-  const permission = plugin["permission.ask"];
-  if (!before || !permission) {
-    throw new Error("OpenCode plugin did not register required Bash hooks");
-  }
+  const policy = await loadPolicyRuntime();
 
   const results: HistoricalBashPolicyResult[] = [];
   for (const [index, event] of events.entries()) {
-    results.push(await replayWithPlugin(event, before, permission, plugin["tool.execute.after"], String(index)));
+    results.push(await replayWithPolicy(event, policy, String(index)));
   }
   return Object.freeze(results);
 }
 
-async function replayWithPlugin(
+async function replayWithPolicy(
   event: HistoricalBashEvent,
-  before: OpenCodeToolBefore,
-  permission: OpenCodePermissionAsk,
-  after: OpenCodeToolAfter | undefined,
+  policy: OpenCodeV2PolicyRuntime,
   callID: string,
 ): Promise<HistoricalBashPolicyResult> {
   // The production plugin shares this provider at module scope. Clear it for
   // every event so a concurrently loaded plugin cannot enable live judging.
   setJudgeProvider(null);
-  const identity = { sessionID: "safety-core-offline-replay", callID };
-  const args = { command: event.command };
+  const identity = { sessionID: "safety-core-offline-replay", id: callID };
+  const toolEvent: OpenCodeV2ToolEvent = { tool: "shell", ...identity, input: { command: event.command } };
   try {
-    await before({ tool: "bash", ...identity }, { args });
+    await policy.before(toolEvent);
   } catch (error) {
     return result(event.command, "deny", errorMessage(error));
   }
 
-  const output: Parameters<OpenCodePermissionAsk>[1] = { status: event.nativePermission ?? "ask" };
+  const permissionEvent: OpenCodeV2PermissionEvent = {
+    action: "shell",
+    sessionID: identity.sessionID,
+    source: { type: "tool", id: callID },
+    effect: event.nativePermission ?? "ask",
+  };
   try {
-    await permission(
-      {
-        id: `safety-core-offline-replay-${callID}`,
-        type: "bash",
-        pattern: event.command,
-        messageID: `safety-core-offline-replay-${callID}`,
-        title: "Safety-core offline Bash replay",
-        metadata: {},
-        time: { created: 0 },
-        ...identity,
-      },
-      output,
-    );
+    await policy.evaluatePermission(permissionEvent);
   } finally {
-    await after?.({ tool: "bash", ...identity, args }, { title: "", output: "", metadata: {} });
+    policy.after(toolEvent);
   }
-  const policyDecision = output.status;
+  const policyDecision = permissionEvent.effect;
   if (policyDecision !== "allow" && policyDecision !== "ask" && policyDecision !== "deny") {
-    throw new Error(`OpenCode plugin returned an invalid Bash permission status: ${String(policyDecision)}`);
+    throw new Error(`OpenCode V2 runtime returned an invalid Bash permission status: ${String(policyDecision)}`);
   }
   return result(event.command, policyDecision, null);
 }
@@ -119,18 +104,23 @@ function validateEvent(event: HistoricalBashEvent): void {
   }
 }
 
-async function loadPlugin(): Promise<OpenCodePlugin> {
+async function loadPolicyRuntime(): Promise<OpenCodeV2PolicyRuntime> {
   const keys = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"] as const;
   const original = new Map(keys.map((key) => [key, process.env[key]]));
   try {
     for (const key of keys) {
       delete process.env[key];
     }
-    const plugin: OpenCodePlugin = await (await import("../adapters/opencode.ts")).createOpenCodePlugin({
-      executableFilesystem: unavailableExecutableFilesystem,
-    });
+    const policy = await createOpenCodeV2PolicyRuntime(
+      { executableFilesystem: unavailableExecutableFilesystem },
+      {
+        location: { directory: process.cwd() },
+        agent: { list: async () => [] },
+        session: { get: async () => ({}), context: async () => [] },
+      },
+    );
     setJudgeProvider(null);
-    return plugin;
+    return policy;
   } finally {
     for (const key of keys) {
       const value = original.get(key);

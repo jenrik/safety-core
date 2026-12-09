@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createOpenCodePlugin } from "../adapters/opencode.ts";
+import { createOpenCodeTestRuntime, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "../src/index.ts";
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
@@ -15,22 +15,25 @@ const result = (decision: "allow" | "deny" | "defer"): BashPolicyEvaluation => (
   traces: [],
 });
 
-test("OpenCode keeps one immutable loaded policy set across permission callbacks", async () => {
+test("OpenCode V2 keeps one immutable loaded policy set across permission callbacks", async () => {
   let loads = 0;
-  const plugin = await createOpenCodePlugin({
+  const policy = await createOpenCodeTestRuntime({
     loadRuntime: async () => {
       loads++;
       return runtime;
     },
     evaluatePolicies: (_runtime, source) => result(source === "safe" ? "allow" : "defer"),
   });
-  const output = { status: "ask" };
-  const identity = { sessionID: "session", callID: "call" };
-  await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "safe" } });
-  await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "safe", ...identity }, output);
-  expect(output.status).toBe("allow");
-  await (plugin["tool.execute.before"] as Function)({ tool: "bash", ...identity }, { args: { command: "unknown" } });
-  await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "unknown", ...identity }, output);
+  const safe = toolEvent("shell", "session", "safe", { command: "safe" });
+  await policy.before(safe);
+  const allowed = permissionEvent("session", "safe");
+  await policy.evaluatePermission(allowed);
+  expect(allowed.effect).toBe("allow");
+  policy.after(safe);
+  const unknown = toolEvent("shell", "session", "unknown", { command: "unknown" });
+  await policy.before(unknown);
+  const deferred = permissionEvent("session", "unknown");
+  await policy.evaluatePermission(deferred);
   expect(loads).toBe(1);
-  expect(output.status).toBe("ask");
+  expect(deferred.effect).toBe("ask");
 });

@@ -1,6 +1,4 @@
 import { beforeAll, expect, test } from "bun:test";
-import { createOpenCodePlugin } from "../adapters/opencode.ts";
-import { createOpenCodeV2Plugin } from "../adapters/opencode-v2.ts";
 import {
   analyzeBashWithPolicies,
   type BashPolicyEvaluation,
@@ -10,10 +8,10 @@ import {
   type HarnessFilePermission,
   initBundledBashParser,
   type LoadedPolicyRuntime,
-  OPENCODE_POLICY_RELOAD_COMMAND,
   openCodeBashPermissionStatus,
   type ValidatedBashPolicy,
 } from "../src/index.ts";
+import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 beforeAll(initBundledBashParser);
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
@@ -130,133 +128,87 @@ test("property: every command/file verdict combination is reduced restrictively 
   }
 });
 
-test("both adapters use stored file verdicts instead of rechecking or approving reduced patterns", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    let filePermission: HarnessFilePermission = "ask";
-    let evaluated = 0;
-    let checked = 0;
-    const plugin = await create(
-      {
-        runtime,
-        evaluatePolicies: (loaded, source, context) => {
-          evaluated++;
-          return analyzeBashWithPolicies({
-            source,
-            ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
-            policies: loaded.policySet.policies,
-            initialEnvironment: { kind: "verified", values: {} },
-          });
-        },
-        filePermissions: () => ({
-          check: () => {
-            checked++;
-            return filePermission;
-          },
-        }),
+test("OpenCode V2 uses stored file verdicts instead of rechecking or approving reduced patterns", async () => {
+  let filePermission: HarnessFilePermission = "ask";
+  let evaluated = 0;
+  let checked = 0;
+  const policy = await createOpenCodeTestRuntime(
+    {
+      runtime,
+      evaluatePolicies: (loaded, source, context) => {
+        evaluated++;
+        return analyzeBashWithPolicies({
+          source,
+          ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
+          policies: loaded.policySet.policies,
+          initialEnvironment: { kind: "verified", values: {} },
+        });
       },
-      undefined,
-      "/workspace",
-    );
-    for (const initial of ["allow", "ask", "deny"]) {
-      const output = { status: initial };
-      await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, output);
-      expect(output.status).toBe(initial);
-    }
-    expect(evaluated).toBe(0);
-    await (plugin["tool.execute.before"] as Function)(
-      { tool: "bash", ...identity },
-      { args: { command: "foo >out", workdir: "/external" } },
-    );
-    expect(evaluated).toBe(1);
-    expect(checked).toBe(1);
-    filePermission = "allow";
-    for (const initial of ["allow", "ask", "deny"]) {
-      const output = { status: initial };
-      await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, output);
-      expect(output.status).toBe(initial === "deny" ? "deny" : "ask");
-    }
-    expect(evaluated).toBe(1);
-    expect(checked).toBe(1);
+      filePermissions: () => ({
+        check: () => {
+          checked++;
+          return filePermission;
+        },
+      }),
+    },
+    openCodeContext("/workspace"),
+  );
+  for (const initial of ["allow", "ask", "deny"] as const) {
+    const permission = permissionEvent(identity.sessionID, identity.callID, initial);
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe(initial);
   }
+  expect(evaluated).toBe(0);
+  const tool = toolEvent("shell", identity.sessionID, identity.callID, { command: "foo >out", workdir: "/external" });
+  await policy.before(tool);
+  expect(evaluated).toBe(1);
+  expect(checked).toBe(1);
+  filePermission = "allow";
+  for (const initial of ["allow", "ask", "deny"] as const) {
+    const permission = permissionEvent(identity.sessionID, identity.callID, initial);
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe(initial === "deny" ? "deny" : "ask");
+  }
+  expect(evaluated).toBe(1);
+  expect(checked).toBe(1);
+  policy.after(tool);
 });
 
-test("both adapters discard records on replacement failures, completion events, and every reload attempt", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    const replies: unknown[] = [];
-    let reloads = 0;
-    const plugin = await create(
-      {
-        runtime,
-        evaluatePolicies: (_loaded, source) => evaluation(source === "deny" ? "deny" : "allow"),
-        loadRuntime: async () => {
-          if (++reloads === 2) {
-            throw new Error("replacement failed");
-          }
-          return runtime;
-        },
-      },
-      {
-        permission: {
-          reply: async (reply: unknown) => {
-            replies.push(reply);
-          },
-        },
-      } as never,
-    );
-    let call = 0;
-    let currentIdentity = identity;
-    let args: Record<string, unknown> = {};
-    const before = () => {
-      currentIdentity = { sessionID: "session", callID: `call-${++call}` };
-      args = { command: "foo >out" };
-      return (plugin["tool.execute.before"] as Function)({ tool: "bash", ...currentIdentity }, { args });
-    };
-    const native = async () => {
-      const output = { status: "ask" };
-      await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...currentIdentity }, output);
-      return output.status;
-    };
-    expect(await native()).toBe("ask");
-    await before();
-    expect(await native()).toBe("allow");
-    await (plugin["tool.execute.after"] as Function)({ tool: "bash", ...currentIdentity, args }, {});
-    expect(await native()).toBe("ask");
-    for (const status of ["completed", "error"]) {
-      await before();
-      await (plugin.event as Function)({
-        event: {
-          type: "message.part.updated",
-          properties: { part: { type: "tool", ...currentIdentity, state: { status } } },
-        },
-      });
-      expect(await native()).toBe("ask");
-    }
-    for (let attempt = 0; attempt < 2; attempt++) {
-      await before();
-      await (plugin.event as Function)({
-        event: { type: "tui.command.execute", properties: { command: OPENCODE_POLICY_RELOAD_COMMAND } },
-      });
-      expect(await native()).toBe("ask");
-    }
-    await before();
-    await expect(
-      (plugin["tool.execute.before"] as Function)({ tool: "bash", ...currentIdentity }, { args: { command: "deny" } }),
-    ).rejects.toThrow();
-    expect(await native()).toBe("ask");
-    await (plugin.event as Function)({
-      event: {
-        type: "permission.asked",
-        properties: {
-          permission: "bash",
-          patterns: ["foo"],
-          ...currentIdentity,
-          id: "request",
-          tool: { callID: currentIdentity.callID },
-        },
-      },
-    });
-    expect(replies).toHaveLength(0);
+test("OpenCode V2 retires preflight records on tool completion and every reload attempt", async () => {
+  let reloads = 0;
+  const policy = await createOpenCodeTestRuntime({
+    runtime,
+    evaluatePolicies: (_loaded, source) => evaluation(source === "deny" ? "deny" : "allow"),
+    filePermissions: () => ({ check: () => "allow" }),
+    loadRuntime: async () => {
+      if (++reloads === 2) {
+        throw new Error("replacement failed");
+      }
+      return runtime;
+    },
+  });
+  const tool = (id: string, command = "foo >out") => toolEvent("shell", "session", id, { command });
+  const permission = (id: string) => permissionEvent("session", id);
+
+  expect((await permission("missing")).effect).toBe("ask");
+  const completed = tool("completed");
+  await policy.before(completed);
+  const allowed = permission("completed");
+  await policy.evaluatePermission(allowed);
+  expect(allowed.effect).toBe("allow");
+  policy.after(completed);
+  expect((await permission("completed")).effect).toBe("ask");
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const pending = tool(`reload-${attempt}`);
+    await policy.before(pending);
+    await policy.reload();
+    const afterReload = permission(`reload-${attempt}`);
+    await policy.evaluatePermission(afterReload);
+    expect(afterReload.effect).toBe("ask");
   }
+  await expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
+  expect((await permission("denied")).effect).toBe("ask");
 });
 
 test("property: independent calls cannot share preflight records and old retries cannot overwrite new ones", () => {
@@ -278,81 +230,58 @@ test("property: independent calls cannot share preflight records and old retries
   }
 });
 
-test("both adapters retain an older pending file ask after a newer generation retires", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    let checks = 0;
-    let resolveOlder!: (permission: HarnessFilePermission) => void;
-    let started!: () => void;
-    const startedOlder = new Promise<void>((resolve) => {
-      started = resolve;
-    });
-    const replies: unknown[] = [];
-    const plugin = await create(
-      {
-        runtime,
-        evaluatePolicies: (loaded, source, context) =>
-          analyzeBashWithPolicies({
-            source,
-            ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
-            policies: loaded.policySet.policies,
-            initialEnvironment: { kind: "verified", values: {} },
-          }),
-        filePermissions: () => ({
-          check: () => {
-            if (++checks !== 1) {
-              return "allow";
-            }
-            started();
-            return new Promise<HarnessFilePermission>((resolve) => {
-              resolveOlder = resolve;
-            });
-          },
+test("OpenCode V2 retains an older pending file ask after a newer generation retires", async () => {
+  let checks = 0;
+  let resolveOlder!: (permission: HarnessFilePermission) => void;
+  let started!: () => void;
+  const startedOlder = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const policy = await createOpenCodeTestRuntime(
+    {
+      runtime,
+      evaluatePolicies: (loaded, source, context) =>
+        analyzeBashWithPolicies({
+          source,
+          ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
+          policies: loaded.policySet.policies,
+          initialEnvironment: { kind: "verified", values: {} },
         }),
-      },
-      {
-        permission: {
-          reply: async (reply: unknown) => {
-            replies.push(reply);
-          },
+      filePermissions: () => ({
+        check: () => {
+          if (++checks !== 1) {
+            return "allow";
+          }
+          started();
+          return new Promise<HarnessFilePermission>((resolve) => {
+            resolveOlder = resolve;
+          });
         },
-      } as never,
-      "/workspace",
-    );
-    const before = plugin["tool.execute.before"] as Function;
-    const after = plugin["tool.execute.after"] as Function;
-    const olderArgs = { command: "foo >older" };
-    const newerArgs = { command: "foo >newer" };
-    const older = before({ tool: "bash", ...identity }, { args: olderArgs });
-    await startedOlder;
-    await before({ tool: "bash", ...identity }, { args: newerArgs });
-    const whileOverlap = { status: "allow" };
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, whileOverlap);
-    expect(whileOverlap.status).toBe("ask");
-    await after({ tool: "bash", ...identity, args: newerArgs }, {});
-    const stillPending = { status: "allow" };
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, stillPending);
-    expect(stillPending.status).toBe("ask");
-    resolveOlder("ask");
-    await older;
-    const afterNewRetired = { status: "allow" };
-    await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, afterNewRetired);
-    expect(afterNewRetired.status).toBe("ask");
-    await (plugin.event as Function)({
-      event: {
-        type: "permission.asked",
-        properties: {
-          permission: "bash",
-          patterns: ["foo"],
-          ...identity,
-          id: "older-request",
-          tool: { callID: identity.callID },
-        },
-      },
-    });
-    expect(replies).toHaveLength(0);
-    expect(checks).toBe(2);
-    await after({ tool: "bash", ...identity, args: olderArgs }, {});
-  }
+      }),
+    },
+    openCodeContext("/workspace"),
+  );
+  const olderArgs = { command: "foo >older" };
+  const newerArgs = { command: "foo >newer" };
+  const olderTool = toolEvent("shell", identity.sessionID, identity.callID, olderArgs);
+  const older = policy.before(olderTool);
+  await startedOlder;
+  const newerTool = toolEvent("shell", identity.sessionID, identity.callID, newerArgs);
+  await policy.before(newerTool);
+  const whileOverlap = permissionEvent(identity.sessionID, identity.callID, "allow");
+  await policy.evaluatePermission(whileOverlap);
+  expect(whileOverlap.effect).toBe("ask");
+  policy.after(newerTool);
+  const stillPending = permissionEvent(identity.sessionID, identity.callID, "allow");
+  await policy.evaluatePermission(stillPending);
+  expect(stillPending.effect).toBe("ask");
+  resolveOlder("ask");
+  await older;
+  const afterNewRetired = permissionEvent(identity.sessionID, identity.callID, "allow");
+  await policy.evaluatePermission(afterNewRetired);
+  expect(afterNewRetired.effect).toBe("ask");
+  expect(checks).toBe(2);
+  policy.after(olderTool);
 });
 
 test("outstanding older denials are retained and late retired tokens cannot modify survivors", () => {
@@ -495,104 +424,62 @@ test("overlapping permission generations cannot authorize an old request using a
   expect(calls.get(identity)).toBeUndefined();
 });
 
-test("both adapters prevent stale terminal callbacks from dropping a pending retry's file ask", async () => {
-  for (const create of [createOpenCodePlugin, createOpenCodeV2Plugin]) {
-    for (const terminal of ["after-known", "after-missing", "event-known", "event-copy"] as const) {
-      for (const retired of [false, true]) {
-        for (const permission of ["allow", "ask"] as const) {
-          let checks = 0;
-          let resolveCheck!: (permission: HarnessFilePermission) => void;
-          let started!: () => void;
-          const checkStarted = new Promise<void>((resolve) => {
-            started = resolve;
-          });
-          const replies: unknown[] = [];
-          const plugin = await create(
-            {
-              runtime,
-              evaluatePolicies: (loaded, source, context) =>
-                analyzeBashWithPolicies({
-                  source,
-                  ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
-                  policies: loaded.policySet.policies,
-                  initialEnvironment: { kind: "verified", values: {} },
-                }),
-              filePermissions: () => ({
-                check: () => {
-                  if (++checks === 1) {
-                    return "allow";
-                  }
-                  started();
-                  return new Promise<HarnessFilePermission>((resolve) => {
-                    resolveCheck = resolve;
-                  });
-                },
+test("OpenCode V2 stale tool completion cannot drop a pending retry's file ask", async () => {
+  for (const terminal of ["known", "missing"] as const) {
+    for (const retired of [false, true]) {
+      for (const permission of ["allow", "ask"] as const) {
+        let checks = 0;
+        let resolveCheck!: (permission: HarnessFilePermission) => void;
+        let started!: () => void;
+        const checkStarted = new Promise<void>((resolve) => {
+          started = resolve;
+        });
+        const policy = await createOpenCodeTestRuntime(
+          {
+            runtime,
+            evaluatePolicies: (loaded, source, context) =>
+              analyzeBashWithPolicies({
+                source,
+                ...(context?.cwd === undefined ? {} : { cwd: context.cwd }),
+                policies: loaded.policySet.policies,
+                initialEnvironment: { kind: "verified", values: {} },
               }),
-            },
-            {
-              permission: {
-                reply: async (reply: unknown) => {
-                  replies.push(reply);
-                },
+            filePermissions: () => ({
+              check: () => {
+                if (++checks === 1) {
+                  return "allow";
+                }
+                started();
+                return new Promise<HarnessFilePermission>((resolve) => {
+                  resolveCheck = resolve;
+                });
               },
-            } as never,
-            "/workspace",
-          );
-          const firstArgs = { command: "foo >first" };
-          const retryArgs = { command: "foo >second" };
-          const before = plugin["tool.execute.before"] as Function;
-          const after = plugin["tool.execute.after"] as Function;
-          const event = plugin.event as Function;
-          await before({ tool: "bash", ...identity }, { args: firstArgs });
-          if (retired) {
-            await after({ tool: "bash", ...identity, args: firstArgs }, {});
-          }
-          const retry = before({ tool: "bash", ...identity }, { args: retryArgs });
-          await checkStarted;
-          if (terminal.startsWith("after")) {
-            await after({ tool: "bash", ...identity, ...(terminal === "after-known" ? { args: firstArgs } : {}) }, {});
-          } else {
-            await event({
-              event: {
-                type: "message.part.updated",
-                properties: {
-                  part: {
-                    type: "tool",
-                    ...identity,
-                    state: { status: "completed", input: terminal === "event-known" ? firstArgs : { ...firstArgs } },
-                  },
-                },
-              },
-            });
-          }
-          const pending = { status: "allow" };
-          await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, pending);
-          expect(pending.status, `${terminal}, retired=${retired}`).toBe("ask");
-          resolveCheck(permission);
-          await retry;
-          const output = { status: "allow" };
-          await (plugin["permission.ask"] as Function)({ type: "bash", pattern: "foo", ...identity }, output);
-          const correlated = terminal === "after-known" || terminal === "event-known";
-          const expected = retired && correlated && permission === "allow" ? "allow" : "ask";
-          expect(output.status, `${terminal}, retired=${retired}, permission=${permission}`).toBe(expected);
-          if (expected === "ask") {
-            await event({
-              event: {
-                type: "permission.asked",
-                properties: {
-                  permission: "bash",
-                  patterns: ["foo"],
-                  ...identity,
-                  id: "request",
-                  tool: { callID: identity.callID },
-                },
-              },
-            });
-            expect(replies).toHaveLength(0);
-          }
-          expect(checks).toBe(2);
-          await after({ tool: "bash", ...identity, args: retryArgs }, {});
+            }),
+          },
+          openCodeContext("/workspace"),
+        );
+        const firstArgs = { command: "foo >first" };
+        const retryArgs = { command: "foo >second" };
+        const first = toolEvent("shell", identity.sessionID, identity.callID, firstArgs);
+        const retryEvent = toolEvent("shell", identity.sessionID, identity.callID, retryArgs);
+        await policy.before(first);
+        if (retired) {
+          policy.after(first);
         }
+        const retry = policy.before(retryEvent);
+        await checkStarted;
+        policy.after(toolEvent("shell", identity.sessionID, identity.callID, terminal === "known" ? firstArgs : {}));
+        const pending = permissionEvent(identity.sessionID, identity.callID, "allow");
+        await policy.evaluatePermission(pending);
+        expect(pending.effect).toBe("ask");
+        resolveCheck(permission);
+        await retry;
+        const output = permissionEvent(identity.sessionID, identity.callID, "allow");
+        await policy.evaluatePermission(output);
+        const expected = retired && terminal === "known" && permission === "allow" ? "allow" : "ask";
+        expect(output.effect, `${terminal}, retired=${retired}, permission=${permission}`).toBe(expected);
+        expect(checks).toBe(2);
+        policy.after(retryEvent);
       }
     }
   }

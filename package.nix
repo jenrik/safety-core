@@ -221,26 +221,14 @@ let
     adapterFile = ./packages/pi/extension.ts;
     corePackage = coreNodePackage;
   };
-  # OpenCode v1 and v2 receive independent extension directories. They share
-  # behavior today but must remain separately packageable as their APIs evolve.
-  opencodePlugin = mkExtensionDir {
-    name = "opencode";
-    adapterFile = ./adapters/opencode.ts;
-    corePackage = coreNodePackage;
-    localAdapterModules = [ ./adapters/opencode-judge.ts ];
-  };
+  # OpenCode uses its native V2 plugin API and registers its reload command
+  # directly; no separate TUI companion is needed.
   opencodeV2Plugin = mkExtensionDir {
     name = "opencode-v2";
     adapterFile = ./adapters/opencode-v2.ts;
     corePackage = coreNodePackage;
     localAdapterModules = [ ./adapters/opencode-judge.ts ];
   };
-  opencodeTuiPlugin = mkExtensionDir {
-    name = "opencode-tui";
-    adapterFile = ./adapters/opencode-tui.ts;
-    corePackage = coreNodePackage;
-  };
-
   # Trusted code policies are compiled independently. The loader rejects
   # relative imports, so every artifact must be self-contained at this boundary.
   mkCodePolicy =
@@ -295,14 +283,9 @@ in
   # index.ts inside it.
   piExtensionDir = piDir;
 
-  # Path to the OpenCode v1 adapter .ts file inside a store directory that also
-  # contains ./src/, node_modules/, and WASM assets.
-  opencodePluginFile = "${opencodePlugin}/index.ts";
-  # Equivalent packaged artifact for the OpenCode v2 plugin API.
+  # OpenCode V2 plugin entrypoint with ./src/, node_modules/, and WASM assets.
   opencodeV2PluginFile = "${opencodeV2Plugin}/index.ts";
-  # Human-only TUI companion that emits the reload action to either server adapter.
-  opencodeTuiPluginFile = "${opencodeTuiPlugin}/index.ts";
-  inherit opencodePlugin opencodeV2Plugin opencodeTuiPlugin;
+  inherit opencodeV2Plugin;
 
   codePolicies = {
     apiFixture = mkCodePolicy "api-fixture" "policies/code/api-fixture.policy.ts";
