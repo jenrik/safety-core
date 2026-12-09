@@ -102,7 +102,7 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
   const { createOpenCodePlugin } = await import("../adapters/opencode.ts");
   const { createOpenCodeV2Plugin } = await import("../adapters/opencode-v2.ts");
   const { evaluateClaudeBashPolicy } = await import("../adapters/claude-code/_bash_policy.ts");
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const permission: ValidatedBashPolicy = {
     source: { canonicalPath: "/policies/helm" },
     layer: "permission",
@@ -186,7 +186,7 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
 });
 
 test("Pi blocks generic denial and prompts only generic defer", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   createPiExtension(
     {
@@ -213,7 +213,7 @@ test("Pi blocks generic denial and prompts only generic defer", async () => {
 });
 
 test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   let bashTool: { renderCall: Function } | undefined;
   createPiExtension(
@@ -257,7 +257,7 @@ test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", a
 });
 
 test("Pi native judge blocks denials and allows provider failures", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const model = { provider: "test", id: "judge" };
   let response: unknown = {
@@ -323,7 +323,7 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
 });
 
 test("Pi surfaces and de-duplicates defer reasons in the one-time permission prompt", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const deferWithReasons: BashPolicyEvaluation = {
     ...defer,
@@ -387,7 +387,7 @@ test("Pi surfaces and de-duplicates defer reasons in the one-time permission pro
 });
 
 test("Pi root auto-approves nested deferred permissions when configured", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const prompts: string[] = [];
   const configured = {
@@ -430,7 +430,7 @@ test("Pi root auto-approves nested deferred permissions when configured", async 
 });
 
 test("property: Pi root applies the latest auto-approve setting to every nested prompt", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   let prompted = 0;
   createPiExtension(
@@ -481,7 +481,7 @@ test("property: Pi root applies the latest auto-approve setting to every nested 
 });
 
 test("Pi synthesizes a defer reason for uncovered invocations and unmodelled constructs", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const uncovered: BashPolicyEvaluation = {
     ...defer,
     analysis: { complete: true },
@@ -528,7 +528,7 @@ test("Pi synthesizes a defer reason for uncovered invocations and unmodelled con
 });
 
 test("Pi preserves actionable GitHub CLI steering when blocking Bash", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const suggestion = buildGithubSuggestion(
     "https://raw.githubusercontent.com/NixOS/nixpkgs/main/pkgs/by-name/pi/pi-coding-agent/package.nix",
@@ -561,7 +561,7 @@ test("Pi preserves actionable GitHub CLI steering when blocking Bash", async () 
 });
 
 test("Pi supplies tool cwd and an explicit executable resolver", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   let context: { readonly cwd?: string; readonly executableFilesystem?: unknown } | undefined;
   createPiExtension(
@@ -587,7 +587,7 @@ test("Pi supplies tool cwd and an explicit executable resolver", async () => {
 });
 
 test("Pi supplies inherited environment values to a real DSL permission policy", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const root = mkdtempSync(join(tmpdir(), "safety-core-pi-environment-"));
   const home = join(root, "home");
   const policy = join(root, "environment.policy.json");
@@ -628,7 +628,7 @@ test("Pi supplies inherited environment values to a real DSL permission policy",
 });
 
 test("Pi propagates policy startup failure and no active session can evaluate afterward", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   let evaluations = 0;
   createPiExtension(
@@ -658,7 +658,7 @@ test("Pi propagates policy startup failure and no active session can evaluate af
 });
 
 test("Pi persists poison after an evaluation exception without re-evaluating", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   let calls = 0;
   createPiExtension(
@@ -691,7 +691,7 @@ test("Pi persists poison after an evaluation exception without re-evaluating", a
 });
 
 test("Pi loads its immutable runtime from the session project cwd", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const root = mkdtempSync(join(tmpdir(), "safety-core-pi-project-"));
   const home = join(root, "home");
   const project = join(root, "project");
@@ -748,7 +748,7 @@ test("Pi loads its immutable runtime from the session project cwd", async () => 
 });
 
 test("Pi settings put judge selection in a submenu and auto-approve only policy defers", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const commands = new Map<string, { handler: Function }>();
   const entries: unknown[] = [];
@@ -826,7 +826,7 @@ test("Pi settings put judge selection in a submenu and auto-approve only policy 
 });
 
 test("Pi exposes policy reload only through its TUI settings command", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const commands = new Map<string, { handler: Function }>();
   const tools: string[] = [];
   let reloads = 0;
@@ -852,7 +852,7 @@ test("Pi exposes policy reload only through its TUI settings command", async () 
 });
 
 test("property: Pi session settings use the latest valid branch entry across 1,024 histories", async () => {
-  const { resolvePiSessionSettings } = await import("../adapters/pi.ts");
+  const { resolvePiSessionSettings } = await import("../packages/pi/extension.ts");
   for (let seed = 0; seed < 1_024; seed++) {
     const entries: unknown[] = [
       { type: "custom", customType: "other", data: { autoApprove: true, judgeModel: "ignored" } },
@@ -902,7 +902,7 @@ test("property: Pi session settings use the latest valid branch entry across 1,0
 });
 
 test("Pi permission prompt shows the full command unless disabled", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const command = "printf '%s\\n' one\ntwo";
   for (const showFullCommand of [true, false]) {
     const handlers = new Map<string, Function>();
@@ -960,7 +960,7 @@ test("Pi permission prompt shows the full command unless disabled", async () => 
 });
 
 test("Pi root forwards nested permission prompts through its inherited socket", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const prompts: Array<{ title: string; message: string }> = [];
   createPiExtension(
@@ -1001,7 +1001,7 @@ test("Pi root forwards nested permission prompts through its inherited socket", 
 });
 
 test("property: Pi prompt embeds the exact command only when display is enabled", async () => {
-  const { permissionPromptMessage } = await import("../adapters/pi.ts");
+  const { permissionPromptMessage } = await import("../packages/pi/extension.ts");
   for (let seed = 0; seed < 1_024; seed++) {
     const command = `printf '%s\\n' line-${seed}\n${"x".repeat(seed % 40)}`;
     expect(permissionPromptMessage(command, true), `seed ${seed}`).toContain(command);
@@ -1016,7 +1016,7 @@ test("property: Pi prompt embeds the exact command only when display is enabled"
 });
 
 test("Pi permission prompt keeps command details distinct and shows centered scroll availability", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const handlers = new Map<string, Function>();
   const rendered: string[][] = [];
   const customOptions: unknown[] = [];
@@ -1079,7 +1079,7 @@ test("Pi permission prompt keeps command details distinct and shows centered scr
 });
 
 test("property: Pi permission prompt scroll state remains bounded for every action", async () => {
-  const { nextPermissionPromptScrollTop, permissionPromptScrollState } = await import("../adapters/pi.ts");
+  const { nextPermissionPromptScrollTop, permissionPromptScrollState } = await import("../packages/pi/extension.ts");
   for (let seed = 0; seed < 1_024; seed++) {
     const contentHeight = seed % 193;
     const viewportHeight = (seed % 17) + 1;
@@ -1098,7 +1098,7 @@ test("property: Pi permission prompt scroll state remains bounded for every acti
 });
 
 test("Pi settings tolerate entries written before the command-display option existed", async () => {
-  const { resolvePiSessionSettings } = await import("../adapters/pi.ts");
+  const { resolvePiSessionSettings } = await import("../packages/pi/extension.ts");
   const entries = [
     { type: "custom", customType: "safety-core-pi-settings", data: { autoApprove: true, judgeModel: null } },
   ];
@@ -1115,7 +1115,7 @@ test("Pi settings tolerate entries written before the command-display option exi
 });
 
 test("Pi persists showFullCommand to a writable config file without notifying", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-persist-"));
   mkdirSync(join(home, "safety-core"), { recursive: true });
   const configPath = join(home, "safety-core", "config.json");
@@ -1180,7 +1180,7 @@ test("Pi persists showFullCommand to a writable config file without notifying", 
 });
 
 test("Pi keeps showFullCommand runtime-only when the config file is not writable", async () => {
-  const { createPiExtension } = await import("../adapters/pi.ts");
+  const { createPiExtension } = await import("../packages/pi/extension.ts");
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-readonly-"));
   const target = join(home, "managed.json");
   mkdirSync(join(home, "safety-core"), { recursive: true });

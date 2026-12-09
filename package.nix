@@ -218,7 +218,7 @@ let
 
   piDir = mkExtensionDir {
     name = "pi";
-    adapterFile = ./adapters/pi.ts;
+    adapterFile = ./packages/pi/extension.ts;
     corePackage = coreNodePackage;
   };
   # OpenCode v1 and v2 receive independent extension directories. They share
