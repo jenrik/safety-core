@@ -80,7 +80,7 @@ The standalone-output-redirect part of this bug is resolved: `> output` now
 produces an executable-less invocation and a harness file-modification
 requirement. Without that permission check it defers, including when another
 command in the same source is permitted. See
-`tests/bash-redirect-authorization.test.ts`.
+`packages/core/tests/bash-redirect-authorization.test.ts`.
 
 ## Bracket test commands are not policy-visible invocations
 
@@ -122,7 +122,7 @@ content, and appear in effective descriptor context. They do not appear as
 filesystem paths. Their expanded content, including Bash's final newline, is
 known or explicitly unknown. Parser/walker properties compare supported forms
 with Bash; packaged-CLI regressions exercise `allow`, `defer`, and `deny` through
-the scoped `tests/fixtures/redirect-input.policy.json` fixture. Existing
+the scoped `packages/core/tests/fixtures/redirect-input.policy.json` fixture. Existing
 `hasRedirect()` checks now observe here-strings.
 
 ## Command-substitution assignment context can be omitted from nested invocation events

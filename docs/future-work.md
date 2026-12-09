@@ -47,7 +47,7 @@ Project-local declarative policies live in a project's `.safety-core/` directory
 together with a colocated `<policy_name>.test.ts` suite. `bun test` discovery
 skips dot directories, so those suites are not discovered the way
 `policies/dsl/*.test.ts` is. Today the current `.safety-core/` suites still run:
-`tests/project-bun-policies.test.ts` imports them explicitly, and the existing
+`packages/core/tests/project-bun-policies.test.ts` imports them explicitly, and the existing
 pre-commit `bun run test` hook runs that file. The remaining gap is fragility,
 not absent coverage: a newly added project-local suite silently receives no
 execution unless a human also adds it to the integration import list.

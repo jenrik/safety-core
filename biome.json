@@ -8,7 +8,6 @@
       "policies/code/**",
       "policies/dsl/**/*.test.ts",
       "scripts/**",
-      "tests/**",
       "!!.worktrees",
       "!!.pi/fabric",
       "!!result",

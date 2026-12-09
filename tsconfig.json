@@ -20,6 +20,6 @@
       "@safety-core/core/cli": ["packages/core/src/cli.ts"]
     }
   },
-  "include": ["packages/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
-  "exclude": ["tests/e2e/**"]
+  "include": ["packages/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["packages/opencode/tests/e2e/**"]
 }
