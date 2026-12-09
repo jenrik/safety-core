@@ -53,7 +53,7 @@ for (const hook of [
   "secrets_policy",
 ]) {
   await build(
-    `adapters/claude-code/${hook}.ts`,
+    `packages/claude-code/${hook}.ts`,
     "packages/claude-code/dist",
     ["@safety-core/core"],
     "#!/usr/bin/env node\n",

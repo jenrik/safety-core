@@ -101,7 +101,7 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
   await initBundledBashParser();
   const { createOpenCodeV2PolicyRuntime } = await import("../packages/opencode/extension.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("./opencode-v2-runtime.ts");
-  const { evaluateClaudeBashPolicy } = await import("../adapters/claude-code/_bash_policy.ts");
+  const { evaluateClaudeBashPolicy } = await import("../packages/claude-code/_bash_policy.ts");
   const { createPiExtension } = await import("../packages/pi/extension.ts");
   const permission: ValidatedBashPolicy = {
     source: { canonicalPath: "/policies/helm" },

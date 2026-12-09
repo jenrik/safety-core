@@ -35,7 +35,7 @@ test("Claude secrets handler retains session context and direct Read exit-2 bloc
   const home = mkdtempSync(join(tmpdir(), "safety-core-claude-secrets-"));
   try {
     const session = runHook(
-      "adapters/claude-code/secrets_policy.ts",
+      "packages/claude-code/secrets_policy.ts",
       { hook_event_name: "SessionStart" },
       { ...process.env, HOME: home },
     );
@@ -43,7 +43,7 @@ test("Claude secrets handler retains session context and direct Read exit-2 bloc
     expect(session.stdout).toContain("secret");
 
     const read = runHook(
-      "adapters/claude-code/secrets_policy.ts",
+      "packages/claude-code/secrets_policy.ts",
       {
         hook_event_name: "PreToolUse",
         tool_name: "Read",
@@ -56,7 +56,7 @@ test("Claude secrets handler retains session context and direct Read exit-2 bloc
     expect(read.stderr).toContain("credentials.json");
 
     const bash = runHook(
-      "adapters/claude-code/secrets_policy.ts",
+      "packages/claude-code/secrets_policy.ts",
       {
         hook_event_name: "PreToolUse",
         tool_name: "Bash",
@@ -92,7 +92,7 @@ test("Claude SessionStart creates the immutable policy manifest before Bash call
       }),
     );
     const preToolUse = runHook(
-      "adapters/claude-code/bash_policy.ts",
+      "packages/claude-code/bash_policy.ts",
       {
         hook_event_name: "PreToolUse",
         tool_name: "Bash",
@@ -105,7 +105,7 @@ test("Claude SessionStart creates the immutable policy manifest before Bash call
     expect(preToolUse.status).toBe(2);
     expect(preToolUse.stderr).toContain("SessionStart must establish it before PreToolUse");
     const session = runHook(
-      "adapters/claude-code/bash_policy.ts",
+      "packages/claude-code/bash_policy.ts",
       {
         hook_event_name: "SessionStart",
         session_id: "session-start",
@@ -126,7 +126,7 @@ test("Claude SessionStart creates the immutable policy manifest before Bash call
       sources: [{ canonicalPath: policy, sha256: expect.any(String) }],
     });
     const establishedPreToolUse = runHook(
-      "adapters/claude-code/bash_policy.ts",
+      "packages/claude-code/bash_policy.ts",
       {
         hook_event_name: "PreToolUse",
         tool_name: "Bash",
@@ -172,13 +172,13 @@ test("Claude forwards deferred nested Bash permissions to the Pi root socket", a
       }),
     );
     const session = await runHookAsync(
-      "adapters/claude-code/bash_policy.ts",
+      "packages/claude-code/bash_policy.ts",
       { hook_event_name: "SessionStart", session_id: "nested-prompt", cwd: root },
       env,
     );
     expect(session.status).toBe(0);
     const preToolUse = await runHookAsync(
-      "adapters/claude-code/bash_policy.ts",
+      "packages/claude-code/bash_policy.ts",
       {
         hook_event_name: "PreToolUse",
         tool_name: "Bash",
@@ -198,7 +198,7 @@ test("Claude forwards deferred nested Bash permissions to the Pi root socket", a
 });
 
 test("Claude GitHub handler limits parsing and fallback enforcement to WebFetch", () => {
-  const webFetch = runHook("adapters/claude-code/github_raw_redirect.ts", {
+  const webFetch = runHook("packages/claude-code/github_raw_redirect.ts", {
     hook_event_name: "PreToolUse",
     tool_name: "WebFetch",
     tool_input: { url: "https://api.github.com/user" },
@@ -208,7 +208,7 @@ test("Claude GitHub handler limits parsing and fallback enforcement to WebFetch"
   expect(webFetch.stderr).toBe("");
 
   const canary = "safety-core-auth-canary";
-  const redacted = runHook("adapters/claude-code/github_raw_redirect.ts", {
+  const redacted = runHook("packages/claude-code/github_raw_redirect.ts", {
     hook_event_name: "PreToolUse",
     tool_name: "WebFetch",
     tool_input: { url: `https://API.GITHUB.COM/user?access_token=${canary}#${canary}` },
@@ -216,7 +216,7 @@ test("Claude GitHub handler limits parsing and fallback enforcement to WebFetch"
   expect(redacted.stdout).toContain('"permissionDecision":"deny"');
   expect(redacted.stdout).not.toContain(canary);
 
-  const malformed = spawnSync(process.execPath, ["adapters/claude-code/github_raw_redirect.ts"], {
+  const malformed = spawnSync(process.execPath, ["packages/claude-code/github_raw_redirect.ts"], {
     cwd: process.cwd(),
     input: "not-json https://raw.githubusercontent.com/acme/widgets/main/README.md",
     encoding: "utf8",
@@ -224,7 +224,7 @@ test("Claude GitHub handler limits parsing and fallback enforcement to WebFetch"
   expect(malformed.status).toBe(0);
   expect(malformed.stdout).toContain('"permissionDecision":"deny"');
 
-  const postTool = runHook("adapters/claude-code/github_raw_redirect.ts", {
+  const postTool = runHook("packages/claude-code/github_raw_redirect.ts", {
     hook_event_name: "PostToolUse",
     tool_name: "WebFetch",
     tool_input: { url: "https://api.github.com/user" },
@@ -234,7 +234,7 @@ test("Claude GitHub handler limits parsing and fallback enforcement to WebFetch"
 });
 
 test("Claude PostToolUse secret reminder emits only additional context", () => {
-  const result = runHook("adapters/claude-code/secret_command_reminder.ts", {
+  const result = runHook("packages/claude-code/secret_command_reminder.ts", {
     hook_event_name: "PostToolUse",
     tool_name: "Bash",
     tool_input: { command: "kubectl get Secret application" },

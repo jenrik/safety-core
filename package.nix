@@ -305,7 +305,7 @@ in
       cp -r ${wasmAssets}/node_modules $out/
       cp ${wasmAssets}/tree-sitter-bash.wasm $out/
 
-      for f in adapters/claude-code/*.ts; do
+      for f in packages/claude-code/*.ts; do
         name=$(basename "$f" .ts)
         # Underscore-prefixed files are shared internals, not hook entrypoints.
         case "$name" in _*) continue ;; esac

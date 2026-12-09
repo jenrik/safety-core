@@ -2,13 +2,13 @@ import { beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { evaluateClaudeBashPolicy } from "../adapters/claude-code/_bash_policy.ts";
+import { evaluateClaudeBashPolicy } from "../packages/claude-code/_bash_policy.ts";
 import {
   establishClaudeSessionRuntime,
   loadClaudeSessionRuntime,
   poisonClaudeSession,
-} from "../adapters/claude-code/bash_policy.ts";
-import { classifyKubectlSecretAudit } from "../adapters/claude-code/kubectl_secret_audit_log.ts";
+} from "../packages/claude-code/bash_policy.ts";
+import { classifyKubectlSecretAudit } from "../packages/claude-code/kubectl_secret_audit_log.ts";
 import {
   type BashPolicyEvent,
   initBundledBashParser,

@@ -21,7 +21,7 @@ test("resolves generated source, packed core, and source adapter grammars indepe
   for (const modulePath of [
     join(root, "packages", "core", "src", "shell.ts"),
     join(root, "packages", "core", "dist", "index.js"),
-    join(root, "adapters", "claude-code", "bash_policy.ts"),
+    join(root, "packages", "claude-code", "bash_policy.ts"),
   ]) {
     expect(resolveBundledBashAssets(pathToFileURL(modulePath).href, runtimePath), modulePath).toEqual({
       grammarPath,
