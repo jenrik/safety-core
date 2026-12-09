@@ -35,7 +35,7 @@ describe("published pre-commit hooks", () => {
   test("installs the collection lint hook in this repository's pre-commit configuration", () => {
     expect(config).toContain("- id: safety-core-lint-policy-collection");
     expect(config).toContain("entry: >-");
-    expect(config).toContain("safety-core policy validate");
+    expect(config).toContain("bun packages/core/src/cli.ts policy validate");
     expect(config).toContain("language: system");
   });
 
