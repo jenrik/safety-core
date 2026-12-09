@@ -99,7 +99,7 @@ const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: f
 
 test("production adapters distinguish absent, valid, and malformed inherited Bash functions", async () => {
   await initBundledBashParser();
-  const { createOpenCodeV2PolicyRuntime } = await import("../adapters/opencode-v2.ts");
+  const { createOpenCodeV2PolicyRuntime } = await import("../packages/opencode/extension.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("./opencode-v2-runtime.ts");
   const { evaluateClaudeBashPolicy } = await import("../adapters/claude-code/_bash_policy.ts");
   const { createPiExtension } = await import("../packages/pi/extension.ts");

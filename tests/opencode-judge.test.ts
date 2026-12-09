@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createAnthropicJudge, createOpenAIJudge } from "../adapters/opencode-judge.ts";
+import { createAnthropicJudge, createOpenAIJudge } from "../packages/opencode/extension.ts";
 
 test("OpenCode judge factories own provider HTTP requests and use core parsing", async () => {
   const requests: Array<{ path: string; body: Record<string, unknown> }> = [];

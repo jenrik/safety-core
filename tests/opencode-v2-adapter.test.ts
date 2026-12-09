@@ -2,12 +2,6 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import OpenCodeV2Plugin, {
-  createOpenCodeV2PolicyRuntime,
-  normalizeOpenCodeV2ToolName,
-  registerOpenCodeV2ReloadCommand,
-} from "../adapters/opencode-v2.ts";
 import {
   type BashPolicyEvaluation,
   createPermissionPromptServer,
@@ -15,6 +9,11 @@ import {
   type LoadedPolicyRuntime,
   OPENCODE_POLICY_RELOAD_COMMAND,
 } from "../packages/core/src/index.ts";
+import OpenCodeV2Plugin, {
+  createOpenCodeV2PolicyRuntime,
+  normalizeOpenCodeV2ToolName,
+  registerOpenCodeV2ReloadCommand,
+} from "../packages/opencode/extension.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));

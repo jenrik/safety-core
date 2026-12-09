@@ -4,7 +4,6 @@
   buildNpmPackage,
   nodejs_22,
   esbuild,
-  gnused,
   pkgs,
 }:
 # Shared TypeScript core for the LLM safety hook, plus per-harness artifacts
@@ -12,17 +11,13 @@
 #
 # Design notes
 # ------------
-# * The core lives under ./packages/core/src. Each ./adapters/<harness>.ts (or subdirectory)
-#   wires the core into a harness-specific API.
+# * The core lives under ./packages/core/src. Harness entrypoints live under
+#   ./packages/<harness>/ or ./adapters/<harness>/ and wire the core into each API.
 #
-# * Pi and opencode load TypeScript at runtime. Their adapters import
-#   `../src/index.js` relative to themselves — but when the adapter is loaded
-#   through a symlink, jiti resolves relative imports from the symlink
-#   location, not the realpath.  To avoid this we package each extension as a
-#   *directory* with an index.ts at the root, rewriting adapter imports from
-#   `../src/` to `./src/`.  The directory symlink means index.ts and src/ are
-#   children of the symlink target, so relative resolution works regardless
-#   of whether jiti resolves symlinks.
+# * Pi and OpenCode load TypeScript at runtime and import the shared engine
+#   through `@safety-core/core`. Each Nix extension is a directory containing
+#   index.ts, node_modules/, and the parser assets; this keeps bare imports
+#   resolvable through Home Manager's extension symlink.
 #
 # * Claude Code invokes hooks as bare commands, so its adapters must be
 #   self-contained node scripts. We esbuild-bundle each hook script into an
@@ -172,16 +167,13 @@ let
     '';
   };
 
-  # Package a harness adapter as a directory extension (index.ts at root +
-  # src/ + data/ + node_modules/ + WASM).  Rewrites `../src/` → `./src/` and
-  # `../data/` → `./data/` in the adapter so it works when placed as
-  # index.ts at the root of the output directory.
+  # Package a harness adapter as a directory extension with index.ts at root,
+  # shared source in node_modules/@safety-core/core, and parser assets.
   mkExtensionDir =
     {
       name,
       adapterFile,
       corePackage,
-      localAdapterModules ? [ ],
     }:
     stdenv.mkDerivation {
       name = "safety-core-${name}";
@@ -207,12 +199,8 @@ let
            cp -r ${corePackage} $out/node_modules/@safety-core/core
          fi
 
-          # Place the adapter as index.ts at the root, rewriting imports so they
-          # resolve relative to the new location.
-          ${gnused}/bin/sed 's|../src/|./src/|g; s|../data/|./data/|g' ${adapterFile} > $out/index.ts
-          ${lib.concatMapStringsSep "\n" (
-            module: "cp ${module} $out/${baseNameOf module}"
-          ) localAdapterModules}
+          # Place the adapter at the root so the harness can load it directly.
+          cp ${adapterFile} $out/index.ts
       '';
     };
 
@@ -225,9 +213,8 @@ let
   # directly; no separate TUI companion is needed.
   opencodeV2Plugin = mkExtensionDir {
     name = "opencode-v2";
-    adapterFile = ./adapters/opencode-v2.ts;
+    adapterFile = ./packages/opencode/extension.ts;
     corePackage = coreNodePackage;
-    localAdapterModules = [ ./adapters/opencode-judge.ts ];
   };
   # Trusted code policies are compiled independently. The loader rejects
   # relative imports, so every artifact must be self-contained at this boundary.
