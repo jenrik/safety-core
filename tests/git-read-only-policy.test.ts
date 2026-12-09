@@ -89,6 +89,8 @@ describe("Git read-only policy", () => {
       ["for-each-ref", "--format=%(refname)"],
       ["log", "--oneline", "HEAD"],
       ["log", "--show-signature", "HEAD"],
+      ["log", "--oneline", "HEAD", "--", "src/a.ts", "src/b.ts"],
+      ["log", "HEAD", "--", "--output", "src/b.ts"],
       ["ls-files", "--cached"],
       ["ls-tree", "-r", "HEAD"],
       ["merge-base", "HEAD", "origin/main"],
@@ -172,6 +174,18 @@ describe("Git read-only policy", () => {
         )) {
           expect(decision(...args), args.join(" ")).toBe("defer");
         }
+      }
+    }
+  });
+
+  test("property: multiple log pathspecs after `--` are allowed, while unsafe options before it defer", () => {
+    const unsafeOptions = ["--ext-diff", "--no-index", "--open-files-in-pager=sh", "--output=patch", "--textconv"];
+    for (let count = 2; count <= 16; count++) {
+      const pathspecs = Array.from({ length: count }, (_, index) => `src/file-${index}.ts`);
+      expect(decision("log", "--oneline", "HEAD", "--", ...pathspecs), pathspecs.join(" ")).toBe("allow");
+
+      for (const unsafeOption of unsafeOptions) {
+        expect(decision("log", unsafeOption, "--oneline", "HEAD", "--", ...pathspecs), unsafeOption).toBe("defer");
       }
     }
   });

@@ -186,7 +186,7 @@ export const BUILTINS_V1: Readonly<Record<string, BuiltinDefinition>> = Object.f
     ["stringish", "string-set"],
     "bool",
     "O(ns)",
-    "Whether a long option is a prefix of an audited finite option table.",
+    "Whether a pre-terminator long option is a prefix of an audited finite option table.",
   ),
   hasProvenanceRoute: builtin(["string"], "bool", "O(p)", "Exact execution provenance route membership."),
   isInPipeline: builtin([], "bool", "O(1)", "Pipeline-context predicate."),

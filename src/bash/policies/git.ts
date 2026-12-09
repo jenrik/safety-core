@@ -92,8 +92,10 @@ export function analyzeGitReadOnlyInvocation(args: readonly string[]): ReadOnlyI
 }
 
 export function hasUnsafeGitOption(args: readonly string[]): boolean {
-  return args.some((argument) => {
-    if (!argument.startsWith("--") || argument === "--") {
+  const endOfOptions = args.indexOf("--");
+  const options = endOfOptions === -1 ? args : args.slice(0, endOfOptions);
+  return options.some((argument) => {
+    if (!argument.startsWith("--")) {
       return false;
     }
     const option = argument.split("=", 1)[0]!;

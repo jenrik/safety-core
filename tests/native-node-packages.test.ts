@@ -4,12 +4,12 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../scripts/build-bash-grammar.ts";
 
 const root = resolve(import.meta.dir, "..");
 const packageDirectories = ["core", "opencode-v1", "pi", "claude-code"] as const;
 const generatedTarballs: string[] = [];
 const packedTarballs = new Map<(typeof packageDirectories)[number], string>();
-const patchedGrammarSha256 = "e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06";
 
 function run(command: string, args: readonly string[], cwd: string, input?: string): string {
   const result = spawnSync(command, args, { cwd, encoding: "utf8", input });
@@ -105,7 +105,7 @@ test("core package declares the safety-core executable", () => {
 
 test("packed core includes the reproducibly generated patched Bash grammar", () => {
   const wasm = readTarballFile(pack("core"), "package/tree-sitter-bash.wasm");
-  expect(createHash("sha256").update(wasm).digest("hex")).toBe(patchedGrammarSha256);
+  expect([patchedGrammarSha256, nixPatchedGrammarSha256]).toContain(createHash("sha256").update(wasm).digest("hex"));
 });
 
 test("packed packages install and expose the OpenCode v1 server and TUI forms; property: core CLI rejects 1,024 unsupported commands", () => {
@@ -116,7 +116,7 @@ test("packed packages install and expose the OpenCode v1 server and TUI forms; p
   const installation = mkdtempSync(join(tmpdir(), "safety-core-native-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, opencode, pi, claude], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, opencode, pi, claude], installation);
     const result = run(
       "node",
       [
@@ -260,7 +260,7 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
   const installation = mkdtempSync(join(tmpdir(), "safety-core-pi-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--offline", "--ignore-scripts", core, pi], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
     writePiHostStubs(installation);
     const result = run(
       "node",

@@ -5,7 +5,6 @@ metadata:
   annotations:
     pipelinesascode.tekton.dev/on-event: "[pull_request, push]"
     pipelinesascode.tekton.dev/on-target-branch: "[main, refs/heads/main]"
-    pipelinesascode.tekton.dev/task: "[git-clone:0.9]"
     pipelinesascode.tekton.dev/cancel-in-progress: "true"
     pipelinesascode.tekton.dev/max-keep-runs: "10"
 spec:
@@ -14,41 +13,29 @@ spec:
       value: "{{ repo_url }}"
     - name: revision
       value: "{{ revision }}"
+  taskRunTemplate:
+    podTemplate:
+      securityContext:
+        fsGroup: 65532
   pipelineSpec:
     params:
       - name: repo-url
       - name: revision
-      - name: lint-ids
-        type: array
-        default:
-          - check-added-large-files
-          - check-case-conflict
-          - check-json
-          - check-merge-conflict
-          - check-symlinks
-          - check-yaml
-          - check-toml
-          - detect-private-key
-          - end-of-file-fixer
-          - mixed-line-ending
-          - trailing-whitespace
-          - safety-core-lint-policy-collection
-          - typescript-typescheck
-          - typescript-test
-          - nix-flake-check
-          - biome-format
-          - biome-lint
-          - nixfmt
-          - markdownlint
-          - ruff-check
-          - ruff-format
     workspaces:
       - name: source
       - name: basic-auth
     tasks:
       - name: checkout
+        # Resolve through the registry; the cluster cannot fetch raw GitHub manifests.
         taskRef:
-          name: git-clone
+          resolver: bundles
+          params:
+            - name: bundle
+              value: ghcr.io/tektoncd-catalog/git-clone/bundle:v1.7.1
+            - name: name
+              value: git-clone
+            - name: kind
+              value: task
         params:
           - name: url
             value: $(params.repo-url)
@@ -60,19 +47,10 @@ spec:
           - name: basic-auth
             workspace: basic-auth
       # Pipelines as Code reports the run status; lint code needs no API token.
-      # A matrix runs every hook in parallel.
+      # Use one Nix environment and install JS dependencies once before all hooks.
       - name: lint
         runAfter: [checkout]
-        matrix:
-          params:
-            - name: lint-id
-              value: $(params.lint-ids[*])
-        params:
-          - name: lint-id
-            value: $(params.lint-id)
         taskSpec:
-          params:
-            - name: lint-id
           workspaces:
             - name: source
           steps:
@@ -83,15 +61,32 @@ spec:
                 #!/usr/bin/env sh
                 set -eu
 
-                lint_id='$(params.lint-id)'
-                nix --extra-experimental-features 'nix-command flakes' develop .#default --command \
-                  pre-commit run "$lint_id" --all-files
+                git config --global --add safe.directory "$PWD"
+                nix --extra-experimental-features 'nix-command flakes' build .#default --out-link /tmp/safety-core-build
+                cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm
+                nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
+                  set -eu
+                  printf "%s\n" "$PATH" > /tmp/tekton-path
+                  bun install --no-save
+                  IFS= read -r PATH < /tmp/tekton-path
+                  export PATH
+                  export NIX_CONFIG="experimental-features = nix-command flakes"
+                  export SAFETY_CORE_DEV_ROOT="$PWD"
+                  rm /tmp/tekton-path
+                  pre-commit run --all-files
+                '
         workspaces:
           - name: source
             workspace: source
   workspaces:
     - name: source
-      emptyDir: {}
+      volumeClaimTemplate:
+        spec:
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 1Gi
     - name: basic-auth
       secret:
         secretName: "{{ git_auth_secret }}"

@@ -1085,8 +1085,18 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
     case "longOptionPrefixesAny": {
       const input = string(0);
       const options = args[1];
+      const endOfOptions =
+        context.event.kind === "invocation"
+          ? context.event.argv.findIndex((argument) => isKnown(argument) && argument.value === "--")
+          : -1;
+      const argumentIndex =
+        context.event.kind === "invocation" && isInputReference(context.foldItem)
+          ? context.event.argv.indexOf(context.foldItem.word)
+          : -1;
       return (
         !isUnknown(input) &&
+        input !== "--" &&
+        !(endOfOptions !== -1 && argumentIndex > endOfOptions) &&
         input.startsWith("--") &&
         Array.isArray(options) &&
         options.some((option) => typeof option === "string" && option.startsWith(input.split("=", 1)[0] ?? ""))

@@ -102,6 +102,71 @@ describe("DCRM evaluation", () => {
     }
   });
 
+  test("longOptionPrefixesAny does not match the end-of-options marker", () => {
+    const document = base();
+    document.options = {};
+    document.states.command.cases = [
+      {
+        when: {
+          call: "longOptionPrefixesAny",
+          args: [{ ref: "word" }, ["--ext-diff", "--no-index", "--open-files-in-pager", "--output", "--textconv"]],
+        },
+        action: { decision: "allow", reason: ["unsafe option"] },
+      },
+    ];
+    document.states.command.default = { decision: "deny", reason: ["not an unsafe option"] };
+
+    expect(policy(document).evaluate(event([{ kind: "known", value: "--" }])).kind).toBe("deny");
+  });
+
+  test("property: every prefix of audited long options still matches, except the bare marker", () => {
+    const options = ["--ext-diff", "--no-index", "--open-files-in-pager", "--output", "--textconv"];
+    const document = base();
+    document.options = {};
+    document.states.command.cases = [
+      {
+        when: { call: "longOptionPrefixesAny", args: [{ ref: "word" }, options] },
+        action: { decision: "allow", reason: ["option prefix"] },
+      },
+    ];
+    document.states.command.default = { decision: "deny", reason: ["not an option prefix"] };
+    const candidate = policy(document);
+
+    expect(candidate.evaluate(event([{ kind: "known", value: "--" }])).kind).toBe("deny");
+    for (const option of options) {
+      for (let length = 3; length <= option.length; length++) {
+        const prefix = option.slice(0, length);
+        expect(candidate.evaluate(event([{ kind: "known", value: prefix }])).kind, prefix).toBe("allow");
+      }
+    }
+  });
+
+  test("property: the generic Git DSL allows multiple pathspecs after `--`", () => {
+    const gitPolicy = policy(loadPolicyDocument("generic-read-only"));
+    const invokeGit = (args: readonly string[]) =>
+      gitPolicy.evaluate({
+        ...event(args.map((value) => ({ kind: "known" as const, value }))),
+        executable: { kind: "known", value: "git" },
+        executableIdentity: {
+          qualification: "incomplete",
+          spelling: "git",
+          basename: "git",
+          chain: [],
+          failure: { kind: "not-found" },
+        },
+        environment: {
+          __SAFETY_CORE_BASH_FUNCTIONS_CAPTURED: { kind: "known", value: "__SAFETY_CORE_PRESENT" },
+        },
+      });
+
+    for (let count = 2; count <= 16; count++) {
+      const pathspecs = Array.from({ length: count }, (_, index) => `src/file-${index}.ts`);
+      expect(invokeGit(["log", "--oneline", "HEAD", "--", ...pathspecs]).kind, pathspecs.join(" ")).toBe("allow");
+    }
+    expect(invokeGit(["log", "--oneline", "HEAD", "--", "--output", "--no-index"]).kind).toBe("allow");
+    expect(invokeGit(["log", "--output=patch", "HEAD", "--", "src/a.ts", "src/b.ts"]).kind).toBe("defer");
+  });
+
   test("preserves an environment-independent executable selector", () => {
     const document = base();
     document.select = [

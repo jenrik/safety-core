@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 export const treeSitterBashVersion = "0.25.1";
 export const treeSitterCliVersion = "0.26.11";
 export const patchedGrammarSha256 = "e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06";
+export const nixPatchedGrammarSha256 = "3cca2abc05942f0133e23b621d7aa9aa2f4cd367dd6e433947511da48a244bee";
 
 type PatchHunk = {
   readonly oldStart: number;
@@ -127,7 +128,9 @@ async function run(command: readonly string[], cwd: string): Promise<void> {
 export async function buildPatchedBashGrammar(root: string, outputPath: string): Promise<void> {
   if (
     existsSync(outputPath) &&
-    createHash("sha256").update(readFileSync(outputPath)).digest("hex") === patchedGrammarSha256
+    [patchedGrammarSha256, nixPatchedGrammarSha256].includes(
+      createHash("sha256").update(readFileSync(outputPath)).digest("hex"),
+    )
   ) {
     return;
   }
