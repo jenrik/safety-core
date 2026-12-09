@@ -314,7 +314,7 @@ their bodies and syntax-level attributes. It must not smuggle bodies through an
 `unsupported-word`, infer coprocess names from capitalization, or recognize an
 ever-growing Bash grammar with regular expressions.
 
-The former source-blanking and reparsing recovery in `src/shell.ts` was a failed
+The former source-blanking and reparsing recovery in `packages/core/src/shell.ts` was a failed
 approach and has been deleted in favor of explicit syntax projection.
 
 ### Walker
@@ -339,7 +339,7 @@ GNU unique long-option abbreviations are executable grammar. Each supporting
 handler must opt into one shared canonicalization primitive backed by its exact
 option table. Ambiguous and unsupported prefixes remain opaque.
 
-Implemented refinement: `src/bash/options.ts` provides the shared declarative
+Implemented refinement: `packages/core/src/bash/options.ts` provides the shared declarative
 scanner for no-value and required-value options, separate/attached/equals
 values, short clusters, `--`, immediate and deferred terminal options, operand
 stopping, and explicit exact or unique-prefix long-option resolution. Deferred
@@ -435,9 +435,9 @@ evidence was reached before exhaustion.
 
 Former references:
 
-- `src/shell.ts` compound recovery and synthetic unsupported word;
-- `src/bash/walker.ts` retained statements always using subshell scope; and
-- `src/bash/handlers/command-executors.ts` `time` and `coproc` reconstruction.
+- `packages/core/src/shell.ts` compound recovery and synthetic unsupported word;
+- `packages/core/src/bash/walker.ts` retained statements always using subshell scope; and
+- `packages/core/src/bash/handlers/command-executors.ts` `time` and `coproc` reconstruction.
 
 Former effects included timed brace writes being lost, protected reads becoming
 invisible after a timed assignment, and named coprocess subshell bodies being

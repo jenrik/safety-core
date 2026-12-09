@@ -31,31 +31,31 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `src/bash/cst.ts` | Backend-neutral projected Bash program, statement, word, redirect, and source-span types. |
-| `src/bash/environment.ts` | Immutable persistent frames, binding deltas, command overlays, checkpoints, branch joins, and taint. |
-| `src/bash/expand.ts` | Pure static word and assignment expansion against an environment snapshot. |
-| `src/bash/outcome.ts` | `safe`/`indeterminate`/`failure`/`deny` accumulation and final verdict conversion. |
-| `src/bash/runner.ts` | Iterative `continue`/`fork`/`result` work agenda and budget enforcement. |
-| `src/bash/walker.ts` | Bash statement traversal, function frames, groups, subshells, lists, and branch state merging. |
-| `src/bash/dispatch.ts` | Normalized invocation cursor, handler registry, and pure command dispatch. |
-| `src/bash/handlers/*.ts` | Dedicated handlers for shell builtins, transparent wrappers, `sh`, `gh`, HTTP tools, secret readers, kubectl, and read-only CLIs. |
-| `src/bash/policies/*.ts` | Small invocation-level policy functions, separated from shell and command grammar. |
-| `src/shell.ts` | Parser initialization plus projection from `web-tree-sitter` into `src/bash/cst.ts`; retains `parseBash()` temporarily. |
-| `src/authorization.ts` | Public walker-backed authorization API and compatibility adapters for existing policy exports. |
-| `src/config.ts`, `nix/permissions.nix` | Validated analysis-limit config and Home Manager rendering. |
+| `packages/core/src/bash/cst.ts` | Backend-neutral projected Bash program, statement, word, redirect, and source-span types. |
+| `packages/core/src/bash/environment.ts` | Immutable persistent frames, binding deltas, command overlays, checkpoints, branch joins, and taint. |
+| `packages/core/src/bash/expand.ts` | Pure static word and assignment expansion against an environment snapshot. |
+| `packages/core/src/bash/outcome.ts` | `safe`/`indeterminate`/`failure`/`deny` accumulation and final verdict conversion. |
+| `packages/core/src/bash/runner.ts` | Iterative `continue`/`fork`/`result` work agenda and budget enforcement. |
+| `packages/core/src/bash/walker.ts` | Bash statement traversal, function frames, groups, subshells, lists, and branch state merging. |
+| `packages/core/src/bash/dispatch.ts` | Normalized invocation cursor, handler registry, and pure command dispatch. |
+| `packages/core/src/bash/handlers/*.ts` | Dedicated handlers for shell builtins, transparent wrappers, `sh`, `gh`, HTTP tools, secret readers, kubectl, and read-only CLIs. |
+| `packages/core/src/bash/policies/*.ts` | Small invocation-level policy functions, separated from shell and command grammar. |
+| `packages/core/src/shell.ts` | Parser initialization plus projection from `web-tree-sitter` into `packages/core/src/bash/cst.ts`; retains `parseBash()` temporarily. |
+| `packages/core/src/authorization.ts` | Public walker-backed authorization API and compatibility adapters for existing policy exports. |
+| `packages/core/src/config.ts`, `nix/permissions.nix` | Validated analysis-limit config and Home Manager rendering. |
 | `adapters/*.ts`, `adapters/claude-code/*.ts` | Harness-specific initial-environment capability and verdict-to-harness mapping. |
 | `tests/bash-*.test.ts` | Core unit/property, dispatch, migration, equivalence, and performance calibration coverage. |
 
 ## Task 1: Project the Bash CST into a backend-neutral program model
 
 **Files:**
-- Create: `src/bash/cst.ts`
-- Modify: `src/shell.ts:96-256`
-- Modify: `src/index.ts:6-14`
+- Create: `packages/core/src/bash/cst.ts`
+- Modify: `packages/core/src/shell.ts:96-256`
+- Modify: `packages/core/src/index.ts:6-14`
 - Create: `tests/bash-cst.test.ts`
 
 **Interfaces:**
-- Consumes: initialized `web-tree-sitter` parser in `src/shell.ts`.
+- Consumes: initialized `web-tree-sitter` parser in `packages/core/src/shell.ts`.
 - Produces: `parseBashProgram(source): BashProgram | BashParseFailure` and projected node types consumed by every later walker task.
 
 - [ ] **Step 1: Write projection tests before adding the projection API**
@@ -79,7 +79,7 @@
 
 - [ ] **Step 3: Define the normalized syntax model and parser projection**
 
-  Add these discriminated types in `src/bash/cst.ts`:
+  Add these discriminated types in `packages/core/src/bash/cst.ts`:
 
   ```ts
   export interface SourceSpan { readonly start: number; readonly end: number }
@@ -89,11 +89,11 @@
   export interface BashUnsupported { readonly kind: "unsupported"; readonly reason: string; readonly span: SourceSpan }
   ```
 
-  In `src/shell.ts`, add `parseBashProgram()` that returns `BashParseFailure` when the parser is unavailable or CST error nodes affect a policy-relevant region. Project only immutable plain objects. Reimplement the existing `parseBash()` as a compatibility flattening projection from `BashProgram`, preserving its current `SimpleCommand` output for callers not migrated yet.
+  In `packages/core/src/shell.ts`, add `parseBashProgram()` that returns `BashParseFailure` when the parser is unavailable or CST error nodes affect a policy-relevant region. Project only immutable plain objects. Reimplement the existing `parseBash()` as a compatibility flattening projection from `BashProgram`, preserving its current `SimpleCommand` output for callers not migrated yet.
 
 - [ ] **Step 4: Export and verify parser compatibility**
 
-  Export `parseBashProgram` and projected CST types from `src/index.ts`. Extend the test with existing `parseBash("A=1 echo x")` assertions to prove callers retain the current flattened output while the new program model preserves assignments.
+  Export `parseBashProgram` and projected CST types from `packages/core/src/index.ts`. Extend the test with existing `parseBash("A=1 echo x")` assertions to prove callers retain the current flattened output while the new program model preserves assignments.
 
   Run: `bun test tests/bash-cst.test.ts tests/gh-pr-create.test.ts tests/read-only-cli.test.ts`
 
@@ -101,16 +101,16 @@
 
 - [ ] **Step 5: Review the projection boundary**
 
-  Confirm `src/bash/cst.ts` imports no `web-tree-sitter` type and no result exposes a live parser node. Confirm unsupported source nodes have source provenance and cannot silently disappear.
+  Confirm `packages/core/src/bash/cst.ts` imports no `web-tree-sitter` type and no result exposes a live parser node. Confirm unsupported source nodes have source provenance and cannot silently disappear.
 
 ## Task 2: Implement persistent frames, deltas, checkpoints, and taint
 
 **Files:**
-- Create: `src/bash/environment.ts`
+- Create: `packages/core/src/bash/environment.ts`
 - Create: `tests/bash-environment.test.ts`
 
 **Interfaces:**
-- Consumes: `SourceSpan` from `src/bash/cst.ts`.
+- Consumes: `SourceSpan` from `packages/core/src/bash/cst.ts`.
 - Produces: immutable `Environment`, `Binding`, `EnvironmentPatch`, `BranchCheckpoint`, lookup, assignment, scope, overlay, fork, merge, and taint operations for the expander and walker.
 
 - [ ] **Step 1: Write failing lifetime, persistence, and merge tests**
@@ -159,12 +159,12 @@
 ## Task 3: Add static word expansion and command normalization
 
 **Files:**
-- Create: `src/bash/expand.ts`
+- Create: `packages/core/src/bash/expand.ts`
 - Create: `tests/bash-expand.test.ts`
 
 **Interfaces:**
 - Consumes: `BashWord`, `BashAssignment`, and `BashCommand`; `Environment` lookup and overlay operations.
-- Produces: `ResolvedWord`, `NormalizedCommand`, and assignment-prefix patches consumed by `src/bash/dispatch.ts`.
+- Produces: `ResolvedWord`, `NormalizedCommand`, and assignment-prefix patches consumed by `packages/core/src/bash/dispatch.ts`.
 
 - [ ] **Step 1: Write failing expansion tests**
 
@@ -204,8 +204,8 @@
 ## Task 4: Implement outcomes, budgets, and the iterative work runner
 
 **Files:**
-- Create: `src/bash/outcome.ts`
-- Create: `src/bash/runner.ts`
+- Create: `packages/core/src/bash/outcome.ts`
+- Create: `packages/core/src/bash/runner.ts`
 - Create: `tests/bash-runner.test.ts`
 
 **Interfaces:**
@@ -246,8 +246,8 @@
 ## Task 5: Walk Bash statements, functions, scopes, and control flow
 
 **Files:**
-- Create: `src/bash/walker.ts`
-- Create: `src/bash/handlers/builtins.ts`
+- Create: `packages/core/src/bash/walker.ts`
+- Create: `packages/core/src/bash/handlers/builtins.ts`
 - Create: `tests/bash-walker.test.ts`
 
 **Interfaces:**
@@ -288,10 +288,10 @@
 ## Task 6: Introduce dedicated command dispatch and nested-execution handlers
 
 **Files:**
-- Create: `src/bash/dispatch.ts`
-- Create: `src/bash/handlers/unknown.ts`
-- Create: `src/bash/handlers/wrappers.ts`
-- Create: `src/bash/handlers/sh.ts`
+- Create: `packages/core/src/bash/dispatch.ts`
+- Create: `packages/core/src/bash/handlers/unknown.ts`
+- Create: `packages/core/src/bash/handlers/wrappers.ts`
+- Create: `packages/core/src/bash/handlers/sh.ts`
 - Create: `tests/bash-dispatch.test.ts`
 
 **Interfaces:**
@@ -341,16 +341,16 @@
 ## Task 7: Migrate secret-read, GitHub HTTP, and kubectl policy to invocation policies
 
 **Files:**
-- Create: `src/bash/handlers/readers.ts`
-- Create: `src/bash/handlers/http.ts`
-- Create: `src/bash/handlers/kubectl.ts`
-- Create: `src/bash/policies/secrets.ts`
-- Create: `src/bash/policies/github.ts`
-- Create: `src/bash/policies/kubectl.ts`
-- Create: `src/authorization.ts`
-- Modify: `src/secrets.ts:1-65`
-- Modify: `src/github.ts:1-164`
-- Modify: `src/kubectl.ts:1-204`
+- Create: `packages/core/src/bash/handlers/readers.ts`
+- Create: `packages/core/src/bash/handlers/http.ts`
+- Create: `packages/core/src/bash/handlers/kubectl.ts`
+- Create: `packages/core/src/bash/policies/secrets.ts`
+- Create: `packages/core/src/bash/policies/github.ts`
+- Create: `packages/core/src/bash/policies/kubectl.ts`
+- Create: `packages/core/src/authorization.ts`
+- Modify: `packages/core/src/secrets.ts:1-65`
+- Modify: `packages/core/src/github.ts:1-164`
+- Modify: `packages/core/src/kubectl.ts:1-204`
 - Create: `tests/bash-hard-block-policies.test.ts`
 
 **Interfaces:**
@@ -379,7 +379,7 @@
 
 - [ ] **Step 4: Preserve public APIs through walker-backed compatibility wrappers**
 
-  Define `analyzeBashAuthorization()` in `src/authorization.ts` using the walker and registry from Tasks 5–6, then reimplement `parseBashForSecretRead`, `checkBashForGithub`, `analyzeKubectl`, `checkBashForKubectlSecret`, and `summariseKubectlSecret` using that API or its redacted invocation trace. Remove their direct `parseBash()` scans. Keep return discriminants and canonical reason strings compatible with existing adapter tests.
+  Define `analyzeBashAuthorization()` in `packages/core/src/authorization.ts` using the walker and registry from Tasks 5–6, then reimplement `parseBashForSecretRead`, `checkBashForGithub`, `analyzeKubectl`, `checkBashForKubectlSecret`, and `summariseKubectlSecret` using that API or its redacted invocation trace. Remove their direct `parseBash()` scans. Keep return discriminants and canonical reason strings compatible with existing adapter tests.
 
   Run: `bun test tests/bash-hard-block-policies.test.ts tests/read-only-cli.test.ts`
 
@@ -392,15 +392,15 @@
 ## Task 8: Migrate `gh` and credential-safe read-only command policies
 
 **Files:**
-- Create: `src/bash/handlers/gh.ts`
-- Create: `src/bash/handlers/read-only.ts`
-- Create: `src/bash/policies/gh-api.ts`
-- Create: `src/bash/policies/gh-pr-create.ts`
-- Create: `src/bash/policies/read-only.ts`
-- Modify: `src/gh.ts:1-89`
-- Modify: `src/gh-pr-create.ts:1-515`
-- Modify: `src/read-only-cli.ts:1-271`
-- Modify: `src/index.ts:15-23`
+- Create: `packages/core/src/bash/handlers/gh.ts`
+- Create: `packages/core/src/bash/handlers/read-only.ts`
+- Create: `packages/core/src/bash/policies/gh-api.ts`
+- Create: `packages/core/src/bash/policies/gh-pr-create.ts`
+- Create: `packages/core/src/bash/policies/read-only.ts`
+- Modify: `packages/core/src/gh.ts:1-89`
+- Modify: `packages/core/src/gh-pr-create.ts:1-515`
+- Modify: `packages/core/src/read-only-cli.ts:1-271`
+- Modify: `packages/core/src/index.ts:15-23`
 - Create: `tests/bash-gh-policies.test.ts`
 - Modify: `tests/gh-pr-create.test.ts:45-174`
 - Modify: `tests/read-only-cli.test.ts:48-305`
@@ -445,7 +445,7 @@
 ## Task 9: Wire configuration, adapters, and package checks
 
 **Files:**
-- Modify: `src/config.ts:10-80`
+- Modify: `packages/core/src/config.ts:10-80`
 - Modify: `nix/permissions.nix:30-103`
 - Modify: `adapters/opencode.ts:63-147`
 - Modify: `adapters/pi.ts:170-229`

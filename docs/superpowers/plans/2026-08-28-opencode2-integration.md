@@ -12,7 +12,7 @@
 
 **Goal:** Extend safety-core's OpenCode safety plugin and `readOnlyBash` permission profile to OpenCode2 (nixos-config's experimental, config-isolated OpenCode build), fixing the shared-profile-config resolution bug that OpenCode2's `XDG_CONFIG_HOME` override would otherwise cause.
 
-**Architecture:** Three self-contained changes. (1) `src/config.ts` gains a `SAFETY_CORE_CONFIG_HOME` override so the shared `profiles.json` lookup survives a harness overriding `XDG_CONFIG_HOME` for its own isolation. (2) `nix/permissions.nix` gains a third `readOnlyBash` target for nixos-config's `modules.opencode2.settings`. (3) In `nixos-config`, OpenCode2's home-manager module is wired to symlink the existing (unmodified) `opencodePluginFile` output and export the new override env var. Each change lands with its own runtime/eval check before commit.
+**Architecture:** Three self-contained changes. (1) `packages/core/src/config.ts` gains a `SAFETY_CORE_CONFIG_HOME` override so the shared `profiles.json` lookup survives a harness overriding `XDG_CONFIG_HOME` for its own isolation. (2) `nix/permissions.nix` gains a third `readOnlyBash` target for nixos-config's `modules.opencode2.settings`. (3) In `nixos-config`, OpenCode2's home-manager module is wired to symlink the existing (unmodified) `opencodePluginFile` output and export the new override env var. Each change lands with its own runtime/eval check before commit.
 
 **Tech Stack:** TypeScript (Node 22, ESM), Nix (flake checks, home-manager modules), esbuild (existing bundling, untouched).
 
@@ -28,14 +28,14 @@
 
 ---
 
-### Task 1: `SAFETY_CORE_CONFIG_HOME` override in `src/config.ts`
+### Task 1: `SAFETY_CORE_CONFIG_HOME` override in `packages/core/src/config.ts`
 
 **Files:**
-- Modify: `src/config.ts:15-19`
+- Modify: `packages/core/src/config.ts:15-19`
 - Modify: `flake.nix:43-69` (insert a new check after `gh-api-hook-runtime`)
 
 **Interfaces:**
-- Produces: `defaultProfileConfigPath(): string` (unchanged signature, `src/config.ts:16`) — now checks `process.env.SAFETY_CORE_CONFIG_HOME` before `process.env.XDG_CONFIG_HOME`.
+- Produces: `defaultProfileConfigPath(): string` (unchanged signature, `packages/core/src/config.ts:16`) — now checks `process.env.SAFETY_CORE_CONFIG_HOME` before `process.env.XDG_CONFIG_HOME`.
 
 - [ ] **Step 1: Add the failing check to `flake.nix`**
 
@@ -104,7 +104,7 @@ expected SAFETY_CORE_CONFIG_HOME to take precedence over XDG_CONFIG_HOME, got:
 
 - [ ] **Step 3: Implement the `SAFETY_CORE_CONFIG_HOME` override**
 
-In `src/config.ts`, replace lines 15-19:
+In `packages/core/src/config.ts`, replace lines 15-19:
 
 ```ts
 /** Default profile-config path under $XDG_CONFIG_HOME (falling back to ~/.config). */
@@ -151,7 +151,7 @@ Expected: both succeed.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/config.ts flake.nix
+git add packages/core/src/config.ts flake.nix
 git commit -m "config: add SAFETY_CORE_CONFIG_HOME override for isolated-XDG harnesses"
 ```
 
@@ -313,7 +313,7 @@ git commit -m "permissions: extend readOnlyBash profile to OpenCode2"
 - Modify: `modules/home-manager/llm/opencode2/default.nix`
 
 **Interfaces:**
-- Consumes: `pkgs.safety-core.opencodePluginFile` (string path, produced by `safety-core`'s `overlays.default`, unchanged by Task 1/2 — already used identically by `modules/home-manager/llm/opencode/default.nix:307`). Consumes `SAFETY_CORE_CONFIG_HOME` semantics from Task 1 (`src/config.ts`'s `defaultProfileConfigPath()`).
+- Consumes: `pkgs.safety-core.opencodePluginFile` (string path, produced by `safety-core`'s `overlays.default`, unchanged by Task 1/2 — already used identically by `modules/home-manager/llm/opencode/default.nix:307`). Consumes `SAFETY_CORE_CONFIG_HOME` semantics from Task 1 (`packages/core/src/config.ts`'s `defaultProfileConfigPath()`).
 - Produces: `~/.config/opencode2/opencode/plugin/safety.ts` symlink; `"./plugin/safety.ts"` always present in OpenCode2's rendered `plugin` config list; the `opencode2` launcher script exports `SAFETY_CORE_CONFIG_HOME`.
 
 - [ ] **Step 1: Modify `modules/home-manager/llm/opencode2/default.nix`**
@@ -419,4 +419,4 @@ git commit -m "opencode2: wire safety-core plugin and readOnlyBash profile"
 
 - **Spec coverage:** "Change 1" (config.ts) → Task 1. "Change 2" (plugin reuse, no safety-core change) → reflected in Task 3's Step 1 (symlinks the existing, unmodified `opencodePluginFile`; no safety-core file touched for this part). "Change 3" (`nix/permissions.nix`) → Task 2. "Change 4" (nixos-config wiring) → Task 3. Testing section → each task's check steps (Tasks 1-2) and Task 3 Steps 2-3.
 - **Placeholder scan:** no TBD/TODO; all code blocks are complete and were hand-verified against the real repos before writing (Task 1 and Task 2's checks were prototyped live with `nix build` / `nix eval` against real builds of `claudeCodeHooks` and a scratch copy of `nix/permissions.nix`; Task 3 follows the proven-working v1 pattern at `modules/home-manager/llm/opencode/default.nix:307` but was not independently built due to the full-OS-eval cost — flagged via its own eval-only verification step).
-- **Type/name consistency:** `SAFETY_CORE_CONFIG_HOME` is spelled identically in Task 1 (`src/config.ts`) and Task 3 (`opencode2/default.nix`'s launcher). `defaultProfileConfigPath()` signature is unchanged. `readOnlyBashCommands` / `modules.opencode2.settings.permission.bash` naming in Task 2 matches the sibling `programs.opencode.settings.permission.bash` line immediately above it.
+- **Type/name consistency:** `SAFETY_CORE_CONFIG_HOME` is spelled identically in Task 1 (`packages/core/src/config.ts`) and Task 3 (`opencode2/default.nix`'s launcher). `defaultProfileConfigPath()` signature is unchanged. `readOnlyBashCommands` / `modules.opencode2.settings.permission.bash` naming in Task 2 matches the sibling `programs.opencode.settings.permission.bash` line immediately above it.

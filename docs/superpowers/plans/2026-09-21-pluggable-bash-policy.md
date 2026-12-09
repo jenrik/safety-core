@@ -35,21 +35,21 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `src/policy/types.ts` | Stable event, selector, decision, source-provenance, trace, and loaded-policy contracts. |
-| `src/policy/evaluate.ts` | Order-independent per-event and whole-request policy algebra. |
-| `src/policy/config.ts` | Authoritative global/project config parsing, path precedence, and immutable session configuration. |
-| `src/policy/load.ts` | Canonical source resolution, digesting, trusted code import, DSL compilation, and fatal diagnostics. |
-| `src/policy/events.ts` | Projection from walker/dispatch state into complete policy events. |
-| `src/policy/executable.ts` | Modeled PATH lookup and exact executable identity projections. |
-| `src/policy/filesystem.ts` | Injectable filesystem-resolution interface and production implementation. |
-| `src/policy/trace.ts` | Structured explain traces and human/JSON rendering. |
-| `src/policy/session.ts` | In-process immutable snapshots and Claude manifest/digest verification. |
-| `src/policy/dsl/ast.ts` | JSON AST and statically typed DCRM source model. |
-| `src/policy/dsl/validate.ts` | Strict schema/type/progress validator and desugaring checks. |
-| `src/policy/dsl/compile.ts` | Option/state convenience lowering into compiled DCRM programs. |
-| `src/policy/dsl/evaluate.ts` | Deterministic consuming machine evaluator. |
-| `src/policy/dsl/builtins.ts` | Closed, versioned total builtin catalogue. |
-| `src/cli.ts` | `safety-core validate` and `safety-core explain`. |
+| `packages/core/src/policy/types.ts` | Stable event, selector, decision, source-provenance, trace, and loaded-policy contracts. |
+| `packages/core/src/policy/evaluate.ts` | Order-independent per-event and whole-request policy algebra. |
+| `packages/core/src/policy/config.ts` | Authoritative global/project config parsing, path precedence, and immutable session configuration. |
+| `packages/core/src/policy/load.ts` | Canonical source resolution, digesting, trusted code import, DSL compilation, and fatal diagnostics. |
+| `packages/core/src/policy/events.ts` | Projection from walker/dispatch state into complete policy events. |
+| `packages/core/src/policy/executable.ts` | Modeled PATH lookup and exact executable identity projections. |
+| `packages/core/src/policy/filesystem.ts` | Injectable filesystem-resolution interface and production implementation. |
+| `packages/core/src/policy/trace.ts` | Structured explain traces and human/JSON rendering. |
+| `packages/core/src/policy/session.ts` | In-process immutable snapshots and Claude manifest/digest verification. |
+| `packages/core/src/policy/dsl/ast.ts` | JSON AST and statically typed DCRM source model. |
+| `packages/core/src/policy/dsl/validate.ts` | Strict schema/type/progress validator and desugaring checks. |
+| `packages/core/src/policy/dsl/compile.ts` | Option/state convenience lowering into compiled DCRM programs. |
+| `packages/core/src/policy/dsl/evaluate.ts` | Deterministic consuming machine evaluator. |
+| `packages/core/src/policy/dsl/builtins.ts` | Closed, versioned total builtin catalogue. |
+| `packages/core/src/cli.ts` | `safety-core validate` and `safety-core explain`. |
 | `policies/dsl/*.policy.json` | Final DSL forms of all current Bash policy families. |
 | `tests/policy-*.test.ts` | Policy algebra, source, config, session, executable, trace, and CLI tests. |
 | `tests/policy-dsl-*.test.ts` | DSL grammar, validator, evaluator, properties, and complexity tests. |
@@ -59,10 +59,10 @@
 ## Task 1: Define the Open Policy Event and Decision Algebra
 
 **Files:**
-- Create: `src/policy/types.ts`
-- Create: `src/policy/evaluate.ts`
+- Create: `packages/core/src/policy/types.ts`
+- Create: `packages/core/src/policy/evaluate.ts`
 - Create: `tests/policy-evaluate.test.ts`
-- Modify: `src/index.ts`
+- Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
 - Produces: `BashPolicyEvent`, `InvocationView`, `ExecutionGapView`, `BashPolicy`, `PolicyDecision`, `PolicyTrace`, and `evaluatePolicyEvents(events, policies, analysis)`.
@@ -87,7 +87,7 @@
 
   Run: `bun test tests/policy-evaluate.test.ts`
 
-  Expected: FAIL because `src/policy/types.ts` and `evaluatePolicyEvents` do not exist.
+  Expected: FAIL because `packages/core/src/policy/types.ts` and `evaluatePolicyEvents` do not exist.
 
 - [ ] **Step 3: Implement immutable open contracts and aggregation**
 
@@ -128,11 +128,11 @@
 ## Task 2: Implement Authoritative Configuration and Source Loading
 
 **Files:**
-- Create: `src/policy/config.ts`
-- Create: `src/policy/load.ts`
+- Create: `packages/core/src/policy/config.ts`
+- Create: `packages/core/src/policy/load.ts`
 - Create: `tests/policy-config.test.ts`
 - Create: `tests/policy-loader.test.ts`
-- Modify: `src/index.ts`
+- Modify: `packages/core/src/index.ts`
 
 **Interfaces:**
 - Consumes: `LoadedBashPolicy` from Task 1.
@@ -173,13 +173,13 @@
 ## Task 3: Bridge the Bash Walker to Generic Policy Events
 
 **Files:**
-- Create: `src/policy/events.ts`
-- Modify: `src/bash/dispatch.ts`
-- Modify: `src/bash/walker.ts`
-- Modify: `src/bash/runner.ts`
-- Modify: `src/bash/outcome.ts`
-- Modify: `src/authorization.ts`
-- Modify: `src/index.ts`
+- Create: `packages/core/src/policy/events.ts`
+- Modify: `packages/core/src/bash/dispatch.ts`
+- Modify: `packages/core/src/bash/walker.ts`
+- Modify: `packages/core/src/bash/runner.ts`
+- Modify: `packages/core/src/bash/outcome.ts`
+- Modify: `packages/core/src/authorization.ts`
+- Modify: `packages/core/src/index.ts`
 - Create: `tests/policy-events.test.ts`
 - Modify: `tests/bash-dispatch.test.ts`
 - Modify: `tests/bash-configured.test.ts`
@@ -299,11 +299,11 @@
 ## Task 6: Cut Over Global Config, Adapters, and Add Validate/Explain
 
 **Files:**
-- Create: `src/policy/trace.ts`
-- Create: `src/cli.ts`
+- Create: `packages/core/src/policy/trace.ts`
+- Create: `packages/core/src/cli.ts`
 - Create: `tests/policy-cli.test.ts`
-- Modify: `src/config.ts`
-- Modify: `src/authorization.ts`
+- Modify: `packages/core/src/config.ts`
+- Modify: `packages/core/src/authorization.ts`
 - Modify: `adapters/opencode.ts`
 - Modify: `adapters/pi.ts`
 - Modify: `adapters/claude-code/_bash_policy.ts`
@@ -330,7 +330,7 @@
 
 - [ ] **Step 3: Atomically replace runtime profile configuration**
 
-  Make `src/config.ts` a compatibility-free re-export or remove it after updating imports. Render `xdg.configFile."safety-core/config.json"` with `version`, source paths, project mode/roots, and analysis limits. Replace all profile toggles with `policySources: listOf path` and project-policy options. Nix generates the transitional PR source when requested by an explicit helper option, not a runtime config payload.
+  Make `packages/core/src/config.ts` a compatibility-free re-export or remove it after updating imports. Render `xdg.configFile."safety-core/config.json"` with `version`, source paths, project mode/roots, and analysis limits. Replace all profile toggles with `policySources: listOf path` and project-policy options. Nix generates the transitional PR source when requested by an explicit helper option, not a runtime config payload.
 
 - [ ] **Step 4: Implement production trace and CLI paths**
 
@@ -349,11 +349,11 @@
 ## Task 7: Add Executable PATH and Symlink Identity Resolution
 
 **Files:**
-- Create: `src/policy/filesystem.ts`
-- Create: `src/policy/executable.ts`
+- Create: `packages/core/src/policy/filesystem.ts`
+- Create: `packages/core/src/policy/executable.ts`
 - Create: `tests/policy-executable.test.ts`
-- Modify: `src/policy/types.ts`
-- Modify: `src/policy/events.ts`
+- Modify: `packages/core/src/policy/types.ts`
+- Modify: `packages/core/src/policy/events.ts`
 - Modify: adapters to supply working directory/resolver context
 
 **Interfaces:**
@@ -387,10 +387,10 @@
 ## Task 8: Define and Validate the JSON DCRM Language
 
 **Files:**
-- Create: `src/policy/dsl/ast.ts`
-- Create: `src/policy/dsl/validate.ts`
-- Create: `src/policy/dsl/compile.ts`
-- Create: `src/policy/dsl/builtins.ts`
+- Create: `packages/core/src/policy/dsl/ast.ts`
+- Create: `packages/core/src/policy/dsl/validate.ts`
+- Create: `packages/core/src/policy/dsl/compile.ts`
+- Create: `packages/core/src/policy/dsl/builtins.ts`
 - Create: `tests/policy-dsl-validate.test.ts`
 - Create: `docs/policy-dsl.md`
 
@@ -428,11 +428,11 @@
 ## Task 9: Implement the Deterministic DSL Evaluator and Resource Tests
 
 **Files:**
-- Create: `src/policy/dsl/evaluate.ts`
+- Create: `packages/core/src/policy/dsl/evaluate.ts`
 - Create: `tests/policy-dsl-evaluate.test.ts`
 - Create: `tests/policy-dsl-performance.test.ts`
-- Modify: `src/policy/load.ts`
-- Modify: `src/policy/trace.ts`
+- Modify: `packages/core/src/policy/load.ts`
+- Modify: `packages/core/src/policy/trace.ts`
 
 **Interfaces:**
 - Consumes: `CompiledPolicyProgram` from Task 8.
@@ -469,8 +469,8 @@
 ## Task 10: Enable Globally Gated Project DSL Policies
 
 **Files:**
-- Modify: `src/policy/config.ts`
-- Modify: `src/policy/load.ts`
+- Modify: `packages/core/src/policy/config.ts`
+- Modify: `packages/core/src/policy/load.ts`
 - Create: `tests/policy-project-config.test.ts`
 - Modify: `tests/policy-cli.test.ts`
 - Modify: adapter startup tests
@@ -587,10 +587,10 @@
 ## Task 13: Enforce Session Immutability and Finalize Packaging/Documentation
 
 **Files:**
-- Create: `src/policy/session.ts`
+- Create: `packages/core/src/policy/session.ts`
 - Create: `tests/policy-session.test.ts`
 - Modify: Claude/OpenCode/Pi adapters
-- Modify: `src/cli.ts`
+- Modify: `packages/core/src/cli.ts`
 - Modify: `nix/permissions.nix`
 - Modify: `package.nix`
 - Modify: `flake.nix`

@@ -30,7 +30,7 @@ profile to OpenCode2, plus a config-resolution fix required to make the
 
 ## Problem: profile config resolution under an isolated `XDG_CONFIG_HOME`
 
-`src/config.ts`'s `defaultProfileConfigPath()` resolves the shared
+`packages/core/src/config.ts`'s `defaultProfileConfigPath()` resolves the shared
 `safety-core/profiles.json` (which every harness adapter reads via
 `isProfileEnabled()`) relative to `process.env.XDG_CONFIG_HOME`, falling back
 to `~/.config`.
@@ -67,15 +67,15 @@ touch it. OpenCode2's launcher additionally exports
 capture), so safety-core's own shared state stays resolvable regardless of
 what an individual harness does with `XDG_CONFIG_HOME` for its own purposes.
 
-`defaultAuditPath()` in `src/audit.ts` is unaffected: it's keyed by
+`defaultAuditPath()` in `packages/core/src/audit.ts` is unaffected: it's keyed by
 `XDG_STATE_HOME`, which OpenCode2's launcher doesn't override, and audit
 paths are already namespaced per-harness (`defaultAuditPath("opencode2")`
 would resolve under the real `~/.local/state/opencode2/`).
 
-## Change 1: `src/config.ts`
+## Change 1: `packages/core/src/config.ts`
 
 Add the `SAFETY_CORE_CONFIG_HOME` override to `defaultProfileConfigPath()`
-as shown above. No other source changes in `src/`.
+as shown above. No other source changes in `packages/core/src/`.
 
 ## Change 2: OpenCode plugin reuse (no safety-core change)
 
