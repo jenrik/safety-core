@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { SourceSpan } from "../src/bash/cst.ts";
-import { fromInitialEnvironment, lookupBinding } from "../src/bash/environment.ts";
-import type { Outcome } from "../src/bash/outcome.ts";
+import type { SourceSpan } from "../packages/core/src/bash/cst.ts";
+import { fromInitialEnvironment, lookupBinding } from "../packages/core/src/bash/environment.ts";
+import type { Outcome } from "../packages/core/src/bash/outcome.ts";
 import {
   analysisFailure,
   appendOutcomeSummary,
@@ -16,15 +16,15 @@ import {
   policySafe,
   safe,
   strongestOutcome,
-} from "../src/bash/outcome.ts";
+} from "../packages/core/src/bash/outcome.ts";
 import {
   type BashAnalysisLimits,
   DEFAULT_BASH_ANALYSIS_LIMITS,
   type DispatchTarget,
   runSteps,
   type Step,
-} from "../src/bash/runner.ts";
-import { BashParserFailure } from "../src/shell.ts";
+} from "../packages/core/src/bash/runner.ts";
+import { BashParserFailure } from "../packages/core/src/shell.ts";
 
 const span: SourceSpan = { start: 3, end: 9 };
 

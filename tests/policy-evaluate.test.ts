@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { fromVerifiedInitialEnvironment, modeledBindings } from "../src/bash/environment.ts";
-import { evaluatePolicyEvents, validateLoadedBashPolicy } from "../src/policy/evaluate.ts";
+import { fromVerifiedInitialEnvironment, modeledBindings } from "../packages/core/src/bash/environment.ts";
+import { evaluatePolicyEvents, validateLoadedBashPolicy } from "../packages/core/src/policy/evaluate.ts";
 import type {
   BashPolicyAnalysis,
   BashPolicyEvent,
@@ -10,7 +10,7 @@ import type {
   PermissionBashPolicy,
   PolicyDecision,
   ValidatedBashPolicy,
-} from "../src/policy/types.ts";
+} from "../packages/core/src/policy/types.ts";
 
 const allow = (reason: string) => ({ kind: "allow" as const, reason: literal(reason) });
 const deny = (reason: string) => ({ kind: "deny" as const, reason: literal(reason) });

@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import type { BashFunction } from "../src/bash/cst.ts";
-import { assignBinding, fromInitialEnvironment, known, lookupBinding } from "../src/bash/environment.ts";
-import { BASH_FUNCTIONS_CAPTURED_FACT, inheritedBashFunctionFact } from "../src/bash/policy-environment.ts";
+import type { BashFunction } from "../packages/core/src/bash/cst.ts";
+import { assignBinding, fromInitialEnvironment, known, lookupBinding } from "../packages/core/src/bash/environment.ts";
+import {
+  BASH_FUNCTIONS_CAPTURED_FACT,
+  inheritedBashFunctionFact,
+} from "../packages/core/src/bash/policy-environment.ts";
 import {
   completeShellState,
   defineShellFunction,
@@ -14,7 +17,7 @@ import {
   removeShellFunction,
   withDirectoryChange,
   withShellEnvironment,
-} from "../src/bash/state.ts";
+} from "../packages/core/src/bash/state.ts";
 
 describe("complete abstract Bash shell state", () => {
   test("propagates every modeled domain from one current-scope child", () => {

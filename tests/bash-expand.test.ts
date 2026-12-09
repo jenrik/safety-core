@@ -2,16 +2,16 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BashCommand, BashConcatenationWord, BashWord } from "../src/bash/cst.ts";
-import { fromInitialEnvironment, known, lookupBinding, unknown, unset } from "../src/bash/environment.ts";
+import type { BashCommand, BashConcatenationWord, BashWord } from "../packages/core/src/bash/cst.ts";
+import { fromInitialEnvironment, known, lookupBinding, unknown, unset } from "../packages/core/src/bash/environment.ts";
 import {
   expandWord,
   normalizeCommand,
   normalizedInvocation,
   type ResolvedWord,
   symbolicWordShape,
-} from "../src/bash/expand.ts";
-import { initBashParser, parseBashProgram } from "../src/index.ts";
+} from "../packages/core/src/bash/expand.ts";
+import { initBashParser, parseBashProgram } from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-expand-"));
 

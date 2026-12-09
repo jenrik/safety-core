@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { analyzeBashAuthorization, evaluateBashGuards, initBashParser } from "../src/index.ts";
+import { analyzeBashAuthorization, evaluateBashGuards, initBashParser } from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-hard-block-policies-"));
 

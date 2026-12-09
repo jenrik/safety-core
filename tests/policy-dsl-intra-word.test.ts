@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { ResolvedWord } from "../src/bash/expand.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { POLICY_LANGUAGE_V1, POLICY_LANGUAGE_V2, validatePolicyDocument } from "../src/policy/dsl/validate.ts";
-import type { InvocationView } from "../src/policy/types.ts";
+import type { ResolvedWord } from "../packages/core/src/bash/expand.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import {
+  POLICY_LANGUAGE_V1,
+  POLICY_LANGUAGE_V2,
+  validatePolicyDocument,
+} from "../packages/core/src/policy/dsl/validate.ts";
+import type { InvocationView } from "../packages/core/src/policy/types.ts";
 
 function invocation(argv: readonly ResolvedWord[]): InvocationView {
   return {

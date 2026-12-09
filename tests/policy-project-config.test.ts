@@ -3,11 +3,15 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadGlobalPolicyConfig, PolicyStartupError, resolveSessionPolicyConfig } from "../src/policy/config.ts";
-import { evaluatePolicyEvents } from "../src/policy/evaluate.ts";
-import { loadPolicySet } from "../src/policy/load.ts";
-import { loadPolicyRuntime, policyRuntimeManifest } from "../src/policy/runtime.ts";
-import type { InvocationView } from "../src/policy/types.ts";
+import {
+  loadGlobalPolicyConfig,
+  PolicyStartupError,
+  resolveSessionPolicyConfig,
+} from "../packages/core/src/policy/config.ts";
+import { evaluatePolicyEvents } from "../packages/core/src/policy/evaluate.ts";
+import { loadPolicySet } from "../packages/core/src/policy/load.ts";
+import { loadPolicyRuntime, policyRuntimeManifest } from "../packages/core/src/policy/runtime.ts";
+import type { InvocationView } from "../packages/core/src/policy/types.ts";
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 

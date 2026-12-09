@@ -8,9 +8,9 @@ import {
   PolicyStartupError,
   type ResolvedSessionPolicyConfig,
   resolveSessionPolicyConfig,
-} from "../src/policy/config.ts";
-import { loadPolicySet } from "../src/policy/load.ts";
-import type { BashPolicySelector } from "../src/policy/types.ts";
+} from "../packages/core/src/policy/config.ts";
+import { loadPolicySet } from "../packages/core/src/policy/load.ts";
+import type { BashPolicySelector } from "../packages/core/src/policy/types.ts";
 
 function fixtureDirectory(): string {
   return mkdtempSync(join(tmpdir(), "safety-core-policy-loader-"));

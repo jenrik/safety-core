@@ -119,7 +119,7 @@ standard input.
 ## Handler boundary
 
 The native structural wrapper handler `findHandler`
-(`src/bash/handlers/command-find.ts`) only extracts commands that a GNU
+(`packages/core/src/bash/handlers/command-find.ts`) only extracts commands that a GNU
 `find` expression can run: each `-exec`/`-execdir`/`-ok`/`-okdir` body
 becomes a child invocation, and unresolved regions become opaque child
 executions. The handler returns a neutral (safe) outcome for the `find`

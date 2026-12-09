@@ -14,7 +14,7 @@ import {
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
   type ValidatedBashPolicy,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: string) => unknown }> = [];
 const initialPromptSocket = process.env.SAFETY_CORE_PROMPT_SOCKET;

@@ -168,7 +168,7 @@ try {
       fixtureSha256: sha256(canonicalJson(withoutChecksum)),
     },
   };
-  const output = resolve(args.output ?? "data/gh-cli-2.100.0-reference.json");
+  const output = resolve(args.output ?? "packages/core/data/gh-cli-2.100.0-reference.json");
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, `${canonicalJson(fixture)}\n`);
   console.log(`captured ${commands.length} command nodes to ${output}`);

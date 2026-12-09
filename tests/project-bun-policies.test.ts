@@ -12,8 +12,12 @@ import { fileURLToPath } from "node:url";
 import "../.safety-core/bun-run.test.ts";
 import "../.safety-core/bun-test.test.ts";
 
-import { analyzeBashWithPolicies, completePolicyInitialEnvironment, initBundledBashParser } from "../src/index.ts";
-import { type LoadedPolicySet, loadPolicySources } from "../src/policy/load.ts";
+import {
+  analyzeBashWithPolicies,
+  completePolicyInitialEnvironment,
+  initBundledBashParser,
+} from "../packages/core/src/index.ts";
+import { type LoadedPolicySet, loadPolicySources } from "../packages/core/src/policy/load.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(resolve(root, ".safety-core/config.json"), "utf8")) as {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const fixturePath = new URL("../data/gh-cli-2.100.0-reference.json", import.meta.url);
+const fixturePath = new URL("../packages/core/data/gh-cli-2.100.0-reference.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as {
   schemaVersion: number;
   metadata: Record<string, string>;

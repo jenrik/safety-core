@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type PolicyTestFilesystem, resolvePolicyTestInvocation } from "../src/policy/test-invocation.ts";
+import { type PolicyTestFilesystem, resolvePolicyTestInvocation } from "../packages/core/src/policy/test-invocation.ts";
 
 function memoryFilesystem(paths: readonly string[]): PolicyTestFilesystem {
   const present = new Set(paths);

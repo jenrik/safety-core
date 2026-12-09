@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type InvocationCursor, observePolicy, type PolicyObserver } from "../src/bash/dispatch.ts";
-import { lookupBinding } from "../src/bash/environment.ts";
-import { safe } from "../src/bash/outcome.ts";
-import { analyzeBashAuthorization, initBashParser } from "../src/index.ts";
+import { type InvocationCursor, observePolicy, type PolicyObserver } from "../packages/core/src/bash/dispatch.ts";
+import { lookupBinding } from "../packages/core/src/bash/environment.ts";
+import { safe } from "../packages/core/src/bash/outcome.ts";
+import { analyzeBashAuthorization, initBashParser } from "../packages/core/src/index.ts";
 import {
   assertEquivalentOracleFinalBindings,
   assertEquivalentOracleTrace,

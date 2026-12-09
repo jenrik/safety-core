@@ -7,10 +7,10 @@ import {
   completePolicyInitialEnvironment,
   type InvocationView,
   initBundledBashParser,
-} from "../src/index.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+} from "../packages/core/src/index.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { parsePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
 
 const envPath = new URL("../policies/dsl/env-command.policy.json", import.meta.url);
 const commandPath = new URL("../policies/dsl/command-discovery.policy.json", import.meta.url);

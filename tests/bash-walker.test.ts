@@ -2,16 +2,23 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BashFunction, BashProgram } from "../src/bash/cst.ts";
-import { dispatchCommand, preflightCommand } from "../src/bash/dispatch.ts";
-import { fromInitialEnvironment, fromVerifiedInitialEnvironment, lookupBinding } from "../src/bash/environment.ts";
-import type { NormalizedCommand, ResolvedWord } from "../src/bash/expand.ts";
-import { safe } from "../src/bash/outcome.ts";
-import { BASH_FUNCTIONS_CAPTURED_FACT, inheritedBashFunctionFact } from "../src/bash/policy-environment.ts";
-import type { BashExecutionTargetKind } from "../src/bash/resolution.ts";
-import { runSteps } from "../src/bash/runner.ts";
-import { walkProgram } from "../src/bash/walker.ts";
-import { type InvocationView, initBashParser, parseBashProgram } from "../src/index.ts";
+import type { BashFunction, BashProgram } from "../packages/core/src/bash/cst.ts";
+import { dispatchCommand, preflightCommand } from "../packages/core/src/bash/dispatch.ts";
+import {
+  fromInitialEnvironment,
+  fromVerifiedInitialEnvironment,
+  lookupBinding,
+} from "../packages/core/src/bash/environment.ts";
+import type { NormalizedCommand, ResolvedWord } from "../packages/core/src/bash/expand.ts";
+import { safe } from "../packages/core/src/bash/outcome.ts";
+import {
+  BASH_FUNCTIONS_CAPTURED_FACT,
+  inheritedBashFunctionFact,
+} from "../packages/core/src/bash/policy-environment.ts";
+import type { BashExecutionTargetKind } from "../packages/core/src/bash/resolution.ts";
+import { runSteps } from "../packages/core/src/bash/runner.ts";
+import { walkProgram } from "../packages/core/src/bash/walker.ts";
+import { type InvocationView, initBashParser, parseBashProgram } from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-walker-"));
 

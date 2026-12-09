@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { main } from "../src/cli.ts";
+import { main } from "../packages/core/src/cli.ts";
 
 const fixtures: string[] = [];
 
@@ -42,7 +42,7 @@ function cli(
   extraEnv: Record<string, string> = {},
   cwd: string = process.cwd(),
 ) {
-  return spawnSync("bun", [join(process.cwd(), "src/cli.ts"), ...args], {
+  return spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), ...args], {
     cwd,
     encoding: "utf8",
     env: { ...process.env, SAFETY_CORE_CONFIG_HOME: home, ...extraEnv },

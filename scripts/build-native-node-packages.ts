@@ -31,10 +31,10 @@ for (const packageName of ["core", "pi", "claude-code"]) {
   mkdirSync(resolve(root, "packages", packageName, "dist"), { recursive: true });
 }
 
-await build("src/index.ts", "packages/core/dist", ["web-tree-sitter"]);
-await build("src/cli.ts", "packages/core/dist", ["web-tree-sitter"], "#!/usr/bin/env node\n");
-await build("src/policy/testing.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
-await build("src/test-preload.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
+await build("packages/core/src/index.ts", "packages/core/dist", ["web-tree-sitter"]);
+await build("packages/core/src/cli.ts", "packages/core/dist", ["web-tree-sitter"], "#!/usr/bin/env node\n");
+await build("packages/core/src/policy/testing.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
+await build("packages/core/src/test-preload.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
 await buildPatchedBashGrammar(root, resolve(root, "packages/core/tree-sitter-bash.wasm"));
 
 await build("packages/pi/extension.ts", "packages/pi/extensions", [

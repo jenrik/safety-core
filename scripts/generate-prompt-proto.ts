@@ -8,7 +8,7 @@ const result = Bun.spawnSync({
     "protoc",
     "-I",
     "proto",
-    "--es_out=src/prompt/gen",
+    "--es_out=packages/core/src/prompt/gen",
     "--es_opt=target=ts",
     "--plugin=protoc-gen-es=./node_modules/.bin/protoc-gen-es",
     ...files.map((file) => `proto/${file}.proto`),
@@ -23,6 +23,6 @@ if (result.exitCode !== 0) {
 
 // protoc-gen-es leaves an extra blank line at EOF; keep generated files diff-clean.
 for (const file of files) {
-  const path = resolve(root, "src/prompt/gen", `${file}_pb.ts`);
+  const path = resolve(root, "packages/core/src/prompt/gen", `${file}_pb.ts`);
   writeFileSync(path, readFileSync(path, "utf8").replace(/\n+$/u, "\n"));
 }

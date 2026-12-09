@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BindingValue } from "../src/bash/environment.ts";
+import type { BindingValue } from "../packages/core/src/bash/environment.ts";
 import {
   analyzeBashWithPolicies,
   type ExecutableFilesystem,
@@ -12,7 +12,7 @@ import {
   type PermissionBashPolicy,
   type PolicyDecision,
   resolveExecutableIdentity,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-executable-"));
 const known = (value: string): BindingValue => Object.freeze({ kind: "known", value });

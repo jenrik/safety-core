@@ -10,15 +10,19 @@ import {
   observePolicy,
   type PolicyObserver,
   preflightCommand,
-} from "../src/bash/dispatch.ts";
-import { fromInitialEnvironment, fromVerifiedInitialEnvironment, unknown } from "../src/bash/environment.ts";
-import { readerHandlers } from "../src/bash/handlers/readers.ts";
-import { structuralHandlers } from "../src/bash/handlers/registry.ts";
-import { safe } from "../src/bash/outcome.ts";
-import { runSteps } from "../src/bash/runner.ts";
-import { type BashDispatchRequest, type BashDispatchResult, walkProgram } from "../src/bash/walker.ts";
-import { initBashParser, parseBashProgram } from "../src/index.ts";
-import { READING_COMMANDS } from "../src/patterns.ts";
+} from "../packages/core/src/bash/dispatch.ts";
+import {
+  fromInitialEnvironment,
+  fromVerifiedInitialEnvironment,
+  unknown,
+} from "../packages/core/src/bash/environment.ts";
+import { readerHandlers } from "../packages/core/src/bash/handlers/readers.ts";
+import { structuralHandlers } from "../packages/core/src/bash/handlers/registry.ts";
+import { safe } from "../packages/core/src/bash/outcome.ts";
+import { runSteps } from "../packages/core/src/bash/runner.ts";
+import { type BashDispatchRequest, type BashDispatchResult, walkProgram } from "../packages/core/src/bash/walker.ts";
+import { initBashParser, parseBashProgram } from "../packages/core/src/index.ts";
+import { READING_COMMANDS } from "../packages/core/src/patterns.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-dispatch-"));
 

@@ -5,7 +5,7 @@ import {
   getJudgeVerdict,
   parseJudgeResponse,
   setJudgeVerdict,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 test("property: judge verdict cleanup removes individual and session verdicts", () => {
   const ids = Array.from({ length: 100 }, (_, index) => `call-${index}`);

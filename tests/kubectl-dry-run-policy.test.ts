@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-import { BUILTINS_V1 } from "../src/policy/dsl/builtins.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+import { BUILTINS_V1 } from "../packages/core/src/policy/dsl/builtins.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { parsePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
 
 const strictArtifactPath = new URL("../policies/dsl/kubernetes/strict-kubectl.policy.json", import.meta.url);
 const strictArtifact = JSON.parse(readFileSync(strictArtifactPath, "utf8")) as Record<string, any>;

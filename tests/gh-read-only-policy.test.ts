@@ -1,20 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { renderGhReadOnlyAudit } from "../scripts/render-gh-read-only-audit.ts";
 import {
   ghCommandGrammarMatches,
   ghNativeAliasesForRule,
   parseGhCommandLine,
-} from "../src/bash/handlers/gh-command-line.ts";
-import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES, type GhCommandRule } from "../src/bash/policies/gh-read-only.ts";
+} from "../packages/core/src/bash/handlers/gh-command-line.ts";
+import {
+  GH_HELP_TOPIC_RULES,
+  GH_READ_ONLY_RULES,
+  type GhCommandRule,
+} from "../packages/core/src/bash/policies/gh-read-only.ts";
 import {
   BASH_FUNCTIONS_CAPTURED_FACT,
   completePolicyInitialEnvironment,
   POLICY_ENVIRONMENT_ROUTES,
   policyInitialEnvironment,
-} from "../src/bash/policy-environment.ts";
+} from "../packages/core/src/bash/policy-environment.ts";
+import { renderGhReadOnlyAudit } from "../scripts/render-gh-read-only-audit.ts";
 
-const fixture = JSON.parse(readFileSync(new URL("../data/gh-cli-2.100.0-reference.json", import.meta.url), "utf8")) as {
+const fixture = JSON.parse(
+  readFileSync(new URL("../packages/core/data/gh-cli-2.100.0-reference.json", import.meta.url), "utf8"),
+) as {
   commands: Array<{
     path: string[];
     aliases: string[][];

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { validatePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
 
 test("property: generated finite machines halt within their token-and-byte consumption bound", () => {
   for (let seed = 0; seed < 128; seed++) {

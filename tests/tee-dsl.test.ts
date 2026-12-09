@@ -6,10 +6,10 @@ import {
   completePolicyInitialEnvironment,
   type InvocationView,
   initBundledBashParser,
-} from "../src/index.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+} from "../packages/core/src/index.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { parsePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
 
 const teePath = new URL("../policies/dsl/tee.policy.json", import.meta.url);
 const teePolicy = createDslPolicy(

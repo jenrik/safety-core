@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { loadPolicySources } from "../../../src/policy/load.ts";
-import { policyTestForFile } from "../../../src/policy/testing.ts";
-import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../../../src/policy/types.ts";
+import { loadPolicySources } from "../../../packages/core/src/policy/load.ts";
+import { policyTestForFile } from "../../../packages/core/src/policy/testing.ts";
+import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 const profile = { config: "tea-read-only.config.json" };

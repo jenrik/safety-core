@@ -22,9 +22,9 @@ test("Bash policy author requires hermetic safety-core CLI evidence", () => {
 });
 
 test("Bash policy reviewer requires independently verifiable CLI evidence", () => {
-  expect(reviewer).toContain("bun src/cli.ts --config /absolute/config.json validate");
+  expect(reviewer).toContain("bun packages/core/src/cli.ts --config /absolute/config.json validate");
   expect(reviewer).toContain(
-    "bun src/cli.ts --config /absolute/config.json explain --json --env-var NAME=VALUE -- '<bash-source>'",
+    "bun packages/core/src/cli.ts --config /absolute/config.json explain --json --env-var NAME=VALUE -- '<bash-source>'",
   );
   expect(reviewer).toContain("--inherit-env");
   expect(reviewer).toContain("report the review as inconclusive");

@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyzeBashWithPolicies, completePolicyInitialEnvironment, initBundledBashParser } from "../src/index.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+import {
+  analyzeBashWithPolicies,
+  completePolicyInitialEnvironment,
+  initBundledBashParser,
+} from "../packages/core/src/index.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { parsePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
 
 const path = new URL("../policies/dsl/kubernetes/helm-read-only.policy.json", import.meta.url);
 const policy = createDslPolicy(compilePolicyDocument(parsePolicyDocument(readFileSync(path, "utf8"))), path.pathname);

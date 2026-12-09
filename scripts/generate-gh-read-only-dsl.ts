@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES } from "../src/bash/policies/gh-read-only.ts";
+import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES } from "../packages/core/src/bash/policies/gh-read-only.ts";
 
 type Node = { children: Map<string, Node>; owner?: "api" | "pr" };
 

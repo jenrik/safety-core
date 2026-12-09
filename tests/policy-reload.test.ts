@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { createPolicyRuntimeReloader, type LoadedPolicyRuntime } from "../src/index.ts";
+import { createPolicyRuntimeReloader, type LoadedPolicyRuntime } from "../packages/core/src/index.ts";
 
 function runtime(revision: number): LoadedPolicyRuntime {
   return { revision } as unknown as LoadedPolicyRuntime;

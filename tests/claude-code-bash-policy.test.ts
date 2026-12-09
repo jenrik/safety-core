@@ -15,7 +15,7 @@ import {
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
   type ValidatedBashPolicy,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const policies: readonly ValidatedBashPolicy[] = [
   {

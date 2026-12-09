@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { buildFallbackGithubBlock, buildGithubSuggestion } from "../src/index.ts";
+import { buildFallbackGithubBlock, buildGithubSuggestion } from "../packages/core/src/index.ts";
 
 test("raw GitHub content steering distinguishes the gh API fallback from native subcommands", () => {
   const suggestion = buildGithubSuggestion(

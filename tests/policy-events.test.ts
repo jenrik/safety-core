@@ -11,7 +11,7 @@ import {
   type InvocationView,
   initBashParser,
   type ValidatedBashPolicy,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-events-"));
 const allow = Object.freeze({

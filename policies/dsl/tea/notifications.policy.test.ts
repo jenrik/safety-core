@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import { policyTestForFile } from "../../../src/policy/testing.ts";
+import { policyTestForFile } from "../../../packages/core/src/policy/testing.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 const profile = { config: "tea-read-only.config.json" };

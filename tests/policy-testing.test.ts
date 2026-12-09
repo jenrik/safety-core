@@ -75,7 +75,7 @@ afterEach(() => {
 describe("policy test runner", () => {
   test("runs unit and seeded property cases with test-local policy setup", () => {
     const { root, testPath } = fixture();
-    const result = spawnSync("bun", [join(process.cwd(), "src/cli.ts"), "test", testPath], {
+    const result = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", testPath], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env },
@@ -87,7 +87,7 @@ describe("policy test runner", () => {
   test("requires a colocated policy source with exactly one supported extension", () => {
     const { root, testPath } = fixture();
     rmSync(join(root, "example.policy.mjs"));
-    const missing = spawnSync("bun", [join(process.cwd(), "src/cli.ts"), "test", testPath], {
+    const missing = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", testPath], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env },
@@ -97,7 +97,7 @@ describe("policy test runner", () => {
 
     writePolicy(join(root, "example.policy.mjs"), "example");
     writeFileSync(join(root, "example.policy.json"), "{}");
-    const ambiguous = spawnSync("bun", [join(process.cwd(), "src/cli.ts"), "test", testPath], {
+    const ambiguous = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", testPath], {
       cwd: root,
       encoding: "utf8",
       env: { ...process.env },
@@ -110,7 +110,7 @@ describe("policy test runner", () => {
     const { root } = fixture();
     writeFileSync(join(root, "example.scope.md"), "# example policy scope\n");
     for (const alias of ["example.policy.mjs", "example.scope.md"]) {
-      const result = spawnSync("bun", [join(process.cwd(), "src/cli.ts"), "test", join(root, alias)], {
+      const result = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", join(root, alias)], {
         cwd: root,
         encoding: "utf8",
         env: { ...process.env },

@@ -17,17 +17,17 @@ Reject the review as inconclusive when `<policy_name>.scope.md` is missing. When
 ## CLI Evidence
 
 Use the latest checked-out `safety-core` CLI as independent runtime evidence:
-run `bun src/cli.ts` from the repository root, rather than a globally installed
+run `bun packages/core/src/cli.ts` from the repository root, rather than a globally installed
 or stale Nix-packaged CLI. Review only a supplied existing or temporary
 non-secret configuration that selects the exact policy under review. Run `bun
-src/cli.ts --config /absolute/config.json validate` and verify its canonical
+packages/core/src/cli.ts --config /absolute/config.json validate` and verify its canonical
 paths and digests include that policy. If the policy is absent, startup fails,
 or the evidence does not identify the loaded source, report the review as
 inconclusive. If a packaged CLI is also supplied, report any behavioral
 disagreement as packaging evidence, but treat the checked-out CLI as
 authoritative for the review.
 
-Run `bun src/cli.ts --config /absolute/config.json explain --json --env-var NAME=VALUE -- '<bash-source>'`
+Run `bun packages/core/src/cli.ts --config /absolute/config.json explain --json --env-var NAME=VALUE -- '<bash-source>'`
 for the supplied expected `permit`, `defer`, and `deny` examples and for any
 natural gaps you identify within scope. `explain` does not read the ambient
 environment; supply policy-relevant variables with `--env-var`, or use

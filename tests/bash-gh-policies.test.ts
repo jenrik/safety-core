@@ -6,7 +6,7 @@ import {
   GH_API_DEFER_ENVIRONMENT_NAMES,
   GH_GLOBAL_DEFER_ENVIRONMENT_NAMES,
   policyInitialEnvironment,
-} from "../src/bash/policy-environment.ts";
+} from "../packages/core/src/bash/policy-environment.ts";
 import {
   type BashProfileSnapshot,
   evaluateBashGuards,
@@ -14,7 +14,7 @@ import {
   type GhPrCreatePolicy,
   initBashParser,
   STRICT_BASH_PROFILE_EXECUTABLES,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const policy: GhPrCreatePolicy = {
   enabled: true,

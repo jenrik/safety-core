@@ -14,7 +14,7 @@ import {
   initBundledBashParser,
   type LoadedPolicyRuntime,
   OPENCODE_POLICY_RELOAD_COMMAND,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));

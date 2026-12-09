@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { fromInitialEnvironment } from "../src/bash/environment.ts";
-import { expandWord, type ResolvedWord } from "../src/bash/expand.ts";
-import { type OptionGrammar, scanOptions } from "../src/bash/options.ts";
+import { fromInitialEnvironment } from "../packages/core/src/bash/environment.ts";
+import { expandWord, type ResolvedWord } from "../packages/core/src/bash/expand.ts";
+import { type OptionGrammar, scanOptions } from "../packages/core/src/bash/options.ts";
 
 const GRAMMAR: OptionGrammar = Object.freeze({
   longResolution: "unique-prefix",

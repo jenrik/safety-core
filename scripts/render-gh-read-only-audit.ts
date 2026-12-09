@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { ghNativeAliasesForRule } from "../src/bash/handlers/gh-command-line.js";
-import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES } from "../src/bash/policies/gh-read-only.js";
-import { POLICY_ENVIRONMENT_ROUTES } from "../src/bash/policy-environment.js";
+import { ghNativeAliasesForRule } from "../packages/core/src/bash/handlers/gh-command-line.js";
+import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES } from "../packages/core/src/bash/policies/gh-read-only.js";
+import { POLICY_ENVIRONMENT_ROUTES } from "../packages/core/src/bash/policy-environment.js";
 
 interface Fixture {
   readonly metadata: Readonly<Record<string, string>>;
@@ -149,7 +149,7 @@ export function renderGhReadOnlyAudit(fixture: Fixture): string {
 }
 
 if (import.meta.main) {
-  const fixturePath = resolve(process.argv[2] ?? "data/gh-cli-2.100.0-reference.json");
+  const fixturePath = resolve(process.argv[2] ?? "packages/core/data/gh-cli-2.100.0-reference.json");
   const outputPath = resolve(process.argv[3] ?? "docs/gh-read-only-command-audit.md");
   const fixture = JSON.parse(readFileSync(fixturePath, "utf8")) as Fixture;
   writeFileSync(outputPath, renderGhReadOnlyAudit(fixture));

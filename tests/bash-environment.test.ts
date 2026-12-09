@@ -23,7 +23,7 @@ import {
   unknown,
   unset,
   unsetBinding,
-} from "../src/bash/environment.ts";
+} from "../packages/core/src/bash/environment.ts";
 
 describe("persistent Bash environment", () => {
   test("looks up known, unknown, and explicitly unset bindings", () => {

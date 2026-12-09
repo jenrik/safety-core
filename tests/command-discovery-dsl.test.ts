@@ -3,11 +3,11 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
-import { initBashParser } from "../src/shell.ts";
+import { analyzeBashWithPolicies } from "../packages/core/src/authorization.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { parsePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
+import { initBashParser } from "../packages/core/src/shell.ts";
 
 const discoveryPath = new URL("../policies/dsl/command-discovery.policy.json", import.meta.url);
 const discovery = createDslPolicy(

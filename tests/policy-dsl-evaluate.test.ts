@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { ResolvedWord } from "../src/bash/expand.ts";
-import { type CompiledPolicyProgram, compilePolicyDocument } from "../src/policy/dsl/compile.ts";
-import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
-import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
-import { evaluatePolicyEvents } from "../src/policy/evaluate.ts";
-import { renderExplainTrace } from "../src/policy/trace.ts";
-import type { InvocationView, ValidatedBashPolicy } from "../src/policy/types.ts";
+import type { ResolvedWord } from "../packages/core/src/bash/expand.ts";
+import { type CompiledPolicyProgram, compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../packages/core/src/policy/dsl/evaluate.ts";
+import { validatePolicyDocument } from "../packages/core/src/policy/dsl/validate.ts";
+import { evaluatePolicyEvents } from "../packages/core/src/policy/evaluate.ts";
+import { renderExplainTrace } from "../packages/core/src/policy/trace.ts";
+import type { InvocationView, ValidatedBashPolicy } from "../packages/core/src/policy/types.ts";
 
 const source = "/policy/example.policy.json";
 

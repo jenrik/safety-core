@@ -3,7 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createPermissionPromptServer } from "../src/index.ts";
+import { createPermissionPromptServer } from "../packages/core/src/index.ts";
 
 function runHook(path: string, input: unknown, env: NodeJS.ProcessEnv = process.env) {
   return spawnSync(process.execPath, [path], {

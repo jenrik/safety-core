@@ -13,7 +13,7 @@ import {
   type OpenCodePermissionClient,
   type OpenCodePermissionRule,
   type ValidatedBashPolicy,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 beforeAll(initBundledBashParser);

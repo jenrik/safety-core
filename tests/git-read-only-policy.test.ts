@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { analyzeGitReadOnlyInvocation } from "../src/bash/policies/git.ts";
-import { policyInitialEnvironment } from "../src/bash/policy-environment.ts";
+import { analyzeGitReadOnlyInvocation } from "../packages/core/src/bash/policies/git.ts";
+import { policyInitialEnvironment } from "../packages/core/src/bash/policy-environment.ts";
 
 function decision(...args: string[]): string {
   return analyzeGitReadOnlyInvocation(args).kind;

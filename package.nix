@@ -12,7 +12,7 @@
 #
 # Design notes
 # ------------
-# * The core lives under ./src. Each ./adapters/<harness>.ts (or subdirectory)
+# * The core lives under ./packages/core/src. Each ./adapters/<harness>.ts (or subdirectory)
 #   wires the core into a harness-specific API.
 #
 # * Pi and opencode load TypeScript at runtime. Their adapters import
@@ -78,8 +78,8 @@ let
     '';
   };
 
-  src = ./src;
-  data = ./data;
+  src = ./packages/core/src;
+  data = ./packages/core/data;
   policyArtifacts = import ./nix/dsl-policies.nix { inherit lib stdenv; };
   inherit (policyArtifacts) policySources dslPolicies;
   checkPrPolicy = mkGhPrCreateDslPolicy {
@@ -329,7 +329,7 @@ in
           --target=node20 \
            --external:web-tree-sitter \
            --external:@bufbuild/protobuf \
-           --alias:@safety-core/core=./src/index.ts \
+           --alias:@safety-core/core=./packages/core/src/index.ts \
           --outfile="$out/$name.mjs" \
           --banner:js='#!${nodejs_22}/bin/node' \
           "$f"

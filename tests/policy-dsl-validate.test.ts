@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUILTINS_V1, BUILTINS_V2 } from "../src/policy/dsl/builtins.ts";
-import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
+import { BUILTINS_V1, BUILTINS_V2 } from "../packages/core/src/policy/dsl/builtins.ts";
+import { compilePolicyDocument } from "../packages/core/src/policy/dsl/compile.ts";
 import {
   POLICY_LANGUAGE_V1,
   POLICY_LANGUAGE_V2,
@@ -11,7 +11,7 @@ import {
   validatePolicyDecisionReachability,
   validatePolicyDocument,
   validatePolicyStateReachability,
-} from "../src/policy/dsl/validate.ts";
+} from "../packages/core/src/policy/dsl/validate.ts";
 
 type RawPolicyDocument = Record<string, any>;
 

@@ -9,7 +9,7 @@ import {
   evaluateConfiguredBash,
   initBashParser,
   STRICT_BASH_PROFILE_EXECUTABLES,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-guards-"));
 const profileSnapshot: BashProfileSnapshot = Object.freeze({

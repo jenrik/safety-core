@@ -28,7 +28,7 @@
               echo "SAFETY_CORE_DEV_ROOT must point to the safety-core checkout" >&2
               exit 1
             fi
-            exec bun "$SAFETY_CORE_DEV_ROOT/src/cli.ts" "$@"
+            exec bun "$SAFETY_CORE_DEV_ROOT/packages/core/src/cli.ts" "$@"
           '';
         };
     in
@@ -83,11 +83,11 @@
             in
             pkgs.runCommand "safety-core-devshell-cli-check" { } ''
               set -e
-              mkdir -p source/src
-              printf '%s\n' 'console.log("first " + process.argv.slice(2).join(" "))' > source/src/cli.ts
+              mkdir -p source/packages/core/src
+              printf '%s\n' 'console.log("first " + process.argv.slice(2).join(" "))' > source/packages/core/src/cli.ts
               SAFETY_CORE_DEV_ROOT="$PWD/source" ${developmentCli}/bin/safety-core argument > first
               grep -Fx 'first argument' first
-              printf '%s\n' 'console.log("latest " + process.argv.slice(2).join(" "))' > source/src/cli.ts
+              printf '%s\n' 'console.log("latest " + process.argv.slice(2).join(" "))' > source/packages/core/src/cli.ts
               SAFETY_CORE_DEV_ROOT="$PWD/source" ${developmentCli}/bin/safety-core argument > latest
               grep -Fx 'latest argument' latest
               touch $out

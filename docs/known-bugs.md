@@ -30,7 +30,7 @@ invocation.
 
 The resulting event and permission trace is safe-side but inaccurate: policy
 evaluation can include a command that GNU `env` would never start. The likely
-repair location is `src/bash/handlers/command-env.ts`; no implementation change
+repair location is `packages/core/src/bash/handlers/command-env.ts`; no implementation change
 has been made pending scope approval.
 
 ## Executable-basename selectors cannot also exclude shell-function declarations
@@ -244,7 +244,8 @@ wrapped command may not be modeled as its own event, so automatic authorization
 must not depend on it. Policies must not encode wrapper-specific workarounds;
 affected scopes should state the wrapper as an accepted engine limitation and
 rely on aggregate `defer`. The core should extend
-`src/bash/handlers/wrappers.ts` and the individual `src/bash/handlers/command-*.ts`
+`packages/core/src/bash/handlers/wrappers.ts` and the individual
+`packages/core/src/bash/handlers/command-*.ts`
 wrappers to cover each supported transparent wrapper, with Bash-oracle property
 tests showing that both the wrapper and the child are emitted.
 

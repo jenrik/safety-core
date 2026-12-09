@@ -5,7 +5,7 @@ test("treats an unavailable Bash parser as a deployment assertion failure", () =
   // Other test files initialize the module-global parser. Exercise this
   // deployment boundary in a fresh Bun process so file scheduling cannot
   // accidentally turn an unavailable-parser regression into a false pass.
-  const moduleUrl = new URL("../src/index.ts", import.meta.url).href;
+  const moduleUrl = new URL("../packages/core/src/index.ts", import.meta.url).href;
   const result = spawnSync(
     process.execPath,
     [

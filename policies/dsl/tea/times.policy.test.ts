@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { policyTestForFile } from "../../../src/policy/testing.ts";
-import type { InvocationView, ValidatedBashPolicy } from "../../../src/policy/types.ts";
+import { policyTestForFile } from "../../../packages/core/src/policy/testing.ts";
+import type { InvocationView, ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 

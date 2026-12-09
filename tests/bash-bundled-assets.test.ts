@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { resolveBundledBashAssets } from "../src/index.ts";
+import { resolveBundledBashAssets } from "../packages/core/src/index.ts";
 
 const root = resolve(import.meta.dir, "..");
 const fixtures: string[] = [];
@@ -19,7 +19,7 @@ test("resolves generated source, packed core, and source adapter grammars indepe
   const runtimePath = join(root, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm");
   const grammarPath = join(root, "packages", "core", "tree-sitter-bash.wasm");
   for (const modulePath of [
-    join(root, "src", "shell.ts"),
+    join(root, "packages", "core", "src", "shell.ts"),
     join(root, "packages", "core", "dist", "index.js"),
     join(root, "adapters", "claude-code", "bash_policy.ts"),
   ]) {

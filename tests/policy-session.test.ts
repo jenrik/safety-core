@@ -3,12 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadPolicyRuntime } from "../src/policy/runtime.ts";
+import { loadPolicyRuntime } from "../packages/core/src/policy/runtime.ts";
 import {
   createPolicySessionManifest,
   loadPolicySessionRuntime,
   verifyPolicySessionSnapshot,
-} from "../src/policy/session.ts";
+} from "../packages/core/src/policy/session.ts";
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 

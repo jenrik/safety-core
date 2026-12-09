@@ -2,15 +2,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ghNativeAliasesForRule } from "../src/bash/handlers/gh-command-line.ts";
-import { GH_READ_ONLY_RULES } from "../src/bash/policies/gh-read-only.ts";
+import { ghNativeAliasesForRule } from "../packages/core/src/bash/handlers/gh-command-line.ts";
+import { GH_READ_ONLY_RULES } from "../packages/core/src/bash/policies/gh-read-only.ts";
 import {
   type BashProfileSnapshot,
   evaluateConfiguredBash,
   type GhPrCreatePolicy,
   initBashParser,
   STRICT_BASH_PROFILE_EXECUTABLES,
-} from "../src/index.ts";
+} from "../packages/core/src/index.ts";
 
 const policy: GhPrCreatePolicy = {
   enabled: true,

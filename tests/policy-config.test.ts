@@ -18,7 +18,7 @@ import {
   PolicyStartupError,
   persistPiAdapterConfig,
   resolveSessionPolicyConfig,
-} from "../src/policy/config.ts";
+} from "../packages/core/src/policy/config.ts";
 
 function fixtureDirectory(): string {
   return mkdtempSync(join(tmpdir(), "safety-core-policy-config-"));

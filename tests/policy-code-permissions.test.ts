@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
-
+import type { BashPolicyEvent } from "../packages/core/src/policy/types.ts";
 import fixture from "../policies/code/api-fixture.policy.ts";
-import type { BashPolicyEvent } from "../src/policy/types.ts";
 
 const event: BashPolicyEvent = {
   kind: "execution-gap",

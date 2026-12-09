@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { appendAuditRecord } from "../src/index.ts";
+import { appendAuditRecord } from "../packages/core/src/index.ts";
 
 test("audit sinks correct pre-existing permissions and serialize only declared fields", async () => {
   const root = mkdtempSync(join(tmpdir(), "safety-core-audit-"));

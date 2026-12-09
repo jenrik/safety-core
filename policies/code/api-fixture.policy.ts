@@ -1,4 +1,4 @@
-import type { BashPolicyEvent, PermissionBashPolicy, PolicyDecision } from "../../src/policy/types.js";
+import type { BashPolicyEvent, PermissionBashPolicy, PolicyDecision } from "../../packages/core/src/policy/types.js";
 
 const policy: Omit<PermissionBashPolicy, "source" | "evaluate"> & {
   readonly apiVersion: 1;

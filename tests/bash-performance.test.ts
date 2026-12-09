@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Environment, fromInitialEnvironment } from "../src/bash/environment.ts";
-import { safe } from "../src/bash/outcome.ts";
-import { DEFAULT_BASH_ANALYSIS_LIMITS, type DispatchTarget, runSteps } from "../src/bash/runner.ts";
-import { analyzeBashAuthorization, initBashParser, parseBashProgram } from "../src/index.ts";
+import { type Environment, fromInitialEnvironment } from "../packages/core/src/bash/environment.ts";
+import { safe } from "../packages/core/src/bash/outcome.ts";
+import { DEFAULT_BASH_ANALYSIS_LIMITS, type DispatchTarget, runSteps } from "../packages/core/src/bash/runner.ts";
+import { analyzeBashAuthorization, initBashParser, parseBashProgram } from "../packages/core/src/index.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-performance-"));
 
