@@ -51,13 +51,7 @@ test("OpenCode v2 exports a native plugin definition", () => {
 
 test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async () => {
   const hooks = new Map<string, (event: any) => Promise<void>>();
-  const tools = new Map<
-    string,
-    {
-      id: string;
-      execute(input: unknown, context: { sessionID: string; id: string }): Promise<unknown>;
-    }
-  >([["read", { id: "read", execute: async () => ({ content: "unreachable" }) }]]);
+  const toolHooks = new Map<string, (event: any) => Promise<void> | void>();
   let command: { execute: (input: unknown) => Promise<void> } | undefined;
   const cleanup = await OpenCodeV2Plugin.setup({
     location: { directory: process.cwd() },
@@ -70,16 +64,8 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
       },
     },
     tool: {
-      transform: async (callback) => {
-        callback({
-          get: (id) => tools.get(id),
-          update: (id, update) => {
-            const tool = tools.get(id);
-            if (tool) {
-              update(tool);
-            }
-          },
-        });
+      hook: async (name, callback) => {
+        toolHooks.set(name, callback);
         return { dispose: async () => {} };
       },
     },
@@ -92,12 +78,14 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
   });
 
   expect([...hooks.keys()]).toEqual(["permission.evaluate"]);
-  await expect(tools.get("read")!.execute({ path: ".env" }, { sessionID: "s", id: "c" })).rejects.toThrow(
+  expect([...toolHooks.keys()]).toEqual(["execute.before", "execute.after"]);
+  const before = toolHooks.get("execute.before")!;
+  await expect(before({ tool: "read", sessionID: "s", id: "c", input: { path: ".env" } })).rejects.toThrow(
     "Blocked by safety policy",
   );
   for (let seed = 0; seed < 1_024; seed++) {
     await expect(
-      tools.get("read")!.execute({ path: `private-${seed}.pem` }, { sessionID: "s", id: `c-${seed}` }),
+      before({ tool: "read", sessionID: "s", id: `c-${seed}`, input: { path: `private-${seed}.pem` } }),
       `seed ${seed}`,
     ).rejects.toThrow("Blocked by safety policy");
   }

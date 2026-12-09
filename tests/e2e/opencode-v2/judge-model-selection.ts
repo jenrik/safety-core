@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 import { Llm, OpenCodeDriver } from "opencode-drive";
 
-import { configHome, executable, isolatedEnvironment, plugin } from "./support.ts";
+import { configHome, executable, isolatedEnvironment, plugin, poll } from "./support.ts";
 
 type JudgeRequest = {
   readonly path: string;
@@ -17,10 +17,12 @@ const judge = Bun.serve({
     const url = new URL(request.url);
     const body = (await request.json()) as { readonly model?: unknown };
     requests.push({ path: url.pathname, body });
-    if (url.pathname.endsWith("/messages"))
+    if (url.pathname.endsWith("/messages")) {
       return Response.json({ content: [{ type: "text", text: '{"ok":true,"reason":"deterministic test judge"}' }] });
-    if (url.pathname.endsWith("/chat/completions"))
+    }
+    if (url.pathname.endsWith("/chat/completions")) {
       return Response.json({ choices: [{ message: { content: '{"ok":true,"reason":"deterministic test judge"}' } }] });
+    }
     return new Response("not found", { status: 404 });
   },
 });
@@ -41,19 +43,34 @@ function runJudgeCase(name: string, env: Record<string, string>) {
     },
     ({ llm, ui }) =>
       Effect.gen(function* () {
-        yield* llm.queue(
-          Llm.toolCall({
-            index: 0,
-            id: `call_judge_${name}`,
-            name: "shell",
-            // This is allowed by the status policy but intentionally matches the judge trigger.
-            input: { command: "true credentials" },
-          }),
-          Llm.finish("tool-calls"),
-        );
-        yield* llm.queue(Llm.text(`SAFETY_CORE_JUDGE_${name}`, { delay: 0 }));
+        let shellCalled = false;
+        let finalResponseReceived = false;
+        yield* llm.serve((request) => {
+          const tools = (request.body as { tools?: { name?: string; function?: { name?: string } }[] }).tools ?? [];
+          if (!tools.some((tool) => (tool.function?.name ?? tool.name) === "shell")) {
+            return Stream.make(Llm.text("Safety-core judge test", { delay: 0 }));
+          }
+          if (!shellCalled) {
+            shellCalled = true;
+            return Stream.make(
+              Llm.toolCall({
+                index: 0,
+                id: `call_judge_${name}`,
+                name: "shell",
+                // This is allowed by the status policy but intentionally matches the judge trigger.
+                input: { command: "true credentials" },
+              }),
+              Llm.finish("tool-calls"),
+            );
+          }
+          finalResponseReceived = true;
+          return Stream.make(Llm.text(`SAFETY_CORE_JUDGE_${name}`, { delay: 0 }));
+        });
         yield* ui.submit("Run the deterministic judge selection scenario.");
-        yield* ui.waitFor(`SAFETY_CORE_JUDGE_${name}`);
+        yield* poll(
+          Effect.sync(() => (finalResponseReceived ? true : undefined)),
+          `the ${name} judge scenario completing`,
+        );
       }),
   );
 }

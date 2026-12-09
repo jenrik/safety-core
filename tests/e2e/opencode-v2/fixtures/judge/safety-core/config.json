@@ -1,7 +1,7 @@
 {
   "version": 1,
   "policies": [
-    "../../../../../policies/dsl/secret-read.policy.json"
+    "../../../../../../policies/dsl/bash/bash-status.policy.json"
   ],
   "projectPolicies": {
     "mode": "disabled"

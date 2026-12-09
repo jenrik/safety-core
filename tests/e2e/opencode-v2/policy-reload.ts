@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-import { Effect } from "effect";
+import { Effect, Stream } from "effect";
 import { Llm, OpenCodeDriver } from "opencode-drive";
 
 import { configHome, executable, isolatedEnvironment, plugin, poll, root } from "./support.ts";
@@ -32,13 +32,34 @@ export default OpenCodeDriver.use(
   },
   ({ directory, llm, opencode, ui }) =>
     Effect.gen(function* () {
-      yield* llm.queue(
-        Llm.toolCall({ index: 0, id: initialCallID, name: "shell", input: { command: "true" } }),
-        Llm.finish("tool-calls"),
-      );
-      yield* llm.queue(Llm.text("SAFETY_CORE_BEFORE_RELOAD", { delay: 0 }));
+      let shellCalls = 0;
+      let awaitingToolResult = false;
+      let completedShellCalls = 0;
+      yield* llm.serve((request) => {
+        const tools = (request.body as { tools?: { name?: string; function?: { name?: string } }[] }).tools ?? [];
+        if (!tools.some((tool) => (tool.function?.name ?? tool.name) === "shell")) {
+          return Stream.make(Llm.text("Safety-core policy reload test", { delay: 0 }));
+        }
+        if (awaitingToolResult) {
+          awaitingToolResult = false;
+          completedShellCalls++;
+          return Stream.make(
+            Llm.text(shellCalls === 1 ? "SAFETY_CORE_BEFORE_RELOAD" : "SAFETY_CORE_AFTER_RELOAD", { delay: 0 }),
+          );
+        }
+        const id = shellCalls === 0 ? initialCallID : reloadedCallID;
+        shellCalls++;
+        awaitingToolResult = true;
+        return Stream.make(
+          Llm.toolCall({ index: 0, id, name: "shell", input: { command: "true" } }),
+          Llm.finish("tool-calls"),
+        );
+      });
       yield* ui.submit("Run the policy-allowed shell command.");
-      yield* ui.waitFor("SAFETY_CORE_BEFORE_RELOAD");
+      yield* poll(
+        Effect.sync(() => (completedShellCalls >= 1 ? completedShellCalls : undefined)),
+        "the first shell call completing",
+      );
 
       const sessionID = yield* poll(
         opencode.session.list({ limit: 1, order: "desc" }).pipe(Effect.map((sessions) => sessions.data[0]?.id)),
@@ -50,20 +71,22 @@ export default OpenCodeDriver.use(
       yield* Effect.tryPromise(() => Bun.write(join(directory, ".safety-core/config.json"), noPolicyProjectConfig));
       yield* opencode.session.command({ sessionID, name: "safety-core.policy.reload", text: "" });
 
-      yield* llm.queue(
-        Llm.toolCall({ index: 0, id: reloadedCallID, name: "shell", input: { command: "true" } }),
-        Llm.finish("tool-calls"),
-      );
-      yield* llm.queue(Llm.text("SAFETY_CORE_AFTER_RELOAD", { delay: 0 }));
       yield* ui.submit("Run the command after reloading its policy.");
       const permission = yield* poll(
-        opencode.permission.list({ sessionID }).pipe(
-          Effect.map((requests) => requests.find((request) => request.source?.type === "tool" && request.source.id === reloadedCallID)),
-        ),
+        opencode.permission
+          .list({ sessionID })
+          .pipe(
+            Effect.map((requests) =>
+              requests.find((request) => request.source?.type === "tool" && request.source.id === reloadedCallID),
+            ),
+          ),
         "permission prompt after policy reload",
       );
       assert.equal(permission.action, "shell");
       yield* opencode.permission.reply({ sessionID, requestID: permission.id, decision: "once" });
-      yield* ui.waitFor("SAFETY_CORE_AFTER_RELOAD");
+      yield* poll(
+        Effect.sync(() => (completedShellCalls >= 2 ? completedShellCalls : undefined)),
+        "the reloaded shell call completing",
+      );
     }),
 );

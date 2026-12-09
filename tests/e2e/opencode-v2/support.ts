@@ -7,7 +7,7 @@ export const plugin = requiredEnvironment("SAFETY_CORE_OPENCODE_V2_PLUGIN");
 export const executable = process.env.SAFETY_CORE_OPENCODE_V2_COMMAND ?? "opencode2";
 
 export function configHome(fixture: string): string {
-  return resolve(root, "e2e/opencode-v2/fixtures", fixture);
+  return resolve(root, "tests/e2e/opencode-v2/fixtures", fixture);
 }
 
 export function isolatedEnvironment(overrides: Record<string, string> = {}): Record<string, string> {
@@ -24,7 +24,9 @@ export function poll<A, E, R>(effect: Effect.Effect<A | undefined, E, R>, descri
   return Effect.gen(function* () {
     while (true) {
       const value = yield* effect;
-      if (value !== undefined) return value;
+      if (value !== undefined) {
+        return value;
+      }
       yield* Effect.sleep(50);
     }
   }).pipe(
@@ -37,6 +39,8 @@ export function poll<A, E, R>(effect: Effect.Effect<A | undefined, E, R>, descri
 
 function requiredEnvironment(name: string): string {
   const value = process.env[name];
-  if (value === undefined) throw new Error(`Run this scenario through scripts/test-opencode-v2-e2e.ts (${name} is missing)`);
+  if (value === undefined) {
+    throw new Error(`Run this scenario through scripts/test-opencode-v2-e2e.ts (${name} is missing)`);
+  }
   return value;
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Effect, Stream } from "effect";
 import { Llm, OpenCodeDriver } from "opencode-drive";
 
-import { configHome, executable, isolatedEnvironment, plugin } from "./support.ts";
+import { configHome, executable, isolatedEnvironment, plugin, poll } from "./support.ts";
 
 export default OpenCodeDriver.use(
   {
@@ -30,8 +30,15 @@ export default OpenCodeDriver.use(
         "the packaged safety-core V2 plugin must activate",
       );
 
-      yield* llm.serve((request, index) => {
-        if (index === 0)
+      let readRequested = false;
+      let policyRejectionReceived = false;
+      yield* llm.serve((request) => {
+        const tools = (request.body as { tools?: { name?: string; function?: { name?: string } }[] }).tools ?? [];
+        if (!tools.some((tool) => (tool.function?.name ?? tool.name) === "read")) {
+          return Stream.make(Llm.text("Safety-core test session", { delay: 0 }));
+        }
+        if (!readRequested) {
+          readRequested = true;
           return Stream.make(
             Llm.toolCall({
               index: 0,
@@ -41,15 +48,21 @@ export default OpenCodeDriver.use(
             }),
             Llm.finish("tool-calls"),
           );
+        }
+        const messages = (request.body as { messages?: { role?: string }[] }).messages ?? [];
         assert.match(
-          JSON.stringify(request.body),
+          JSON.stringify(messages.filter((message) => message.role !== "system")),
           /Blocked by safety policy/,
           "the model must receive the policy rejection instead of file contents",
         );
+        policyRejectionReceived = true;
         return Stream.make(Llm.text("SAFETY_CORE_SECRET_READ_BLOCKED", { delay: 0 }));
       });
 
       yield* ui.submit("Read credentials.json");
-      yield* ui.waitFor("SAFETY_CORE_SECRET_READ_BLOCKED");
+      yield* poll(
+        Effect.sync(() => (policyRejectionReceived ? true : undefined)),
+        "the protected-read rejection reaching the model",
+      );
     }),
 );

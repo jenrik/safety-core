@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
-const e2e = resolve(root, "e2e/opencode-v2");
+const e2e = resolve(root, "tests/e2e/opencode-v2");
 
 async function run(command: string[], cwd: string, env: Record<string, string | undefined> = {}): Promise<string> {
   const child = Bun.spawn(command, {
