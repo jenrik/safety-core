@@ -14,23 +14,15 @@
   },
   "commands": [
     {
-      "path": [
-        "accessibility"
-      ],
+      "path": ["accessibility"],
       "usage": "gh accessibility",
       "summary": "Built-in route hidden from gh help reference",
-      "aliases": [
-        [
-          "a11y"
-        ]
-      ],
+      "aliases": [["a11y"]],
       "kind": "hidden-command",
       "preview": false
     },
     {
-      "path": [
-        "actions"
-      ],
+      "path": ["actions"],
       "usage": "gh actions",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -38,30 +30,15 @@
       "preview": false
     },
     {
-      "path": [
-        "agent-task"
-      ],
+      "path": ["agent-task"],
       "usage": "gh agent-task <command>",
       "summary": "Work with agent tasks (preview)",
-      "aliases": [
-        [
-          "agent-tasks"
-        ],
-        [
-          "agent"
-        ],
-        [
-          "agents"
-        ]
-      ],
+      "aliases": [["agent-tasks"], ["agent"], ["agents"]],
       "kind": "group",
       "preview": true
     },
     {
-      "path": [
-        "agent-task",
-        "create"
-      ],
+      "path": ["agent-task", "create"],
       "usage": "gh agent-task create [<task description>] [flags]",
       "summary": "Create an agent task (preview)",
       "aliases": [],
@@ -69,10 +46,7 @@
       "preview": true
     },
     {
-      "path": [
-        "agent-task",
-        "list"
-      ],
+      "path": ["agent-task", "list"],
       "usage": "gh agent-task list [flags]",
       "summary": "List agent tasks (preview)",
       "aliases": [],
@@ -80,10 +54,7 @@
       "preview": true
     },
     {
-      "path": [
-        "agent-task",
-        "view"
-      ],
+      "path": ["agent-task", "view"],
       "usage": "gh agent-task view [<session-id> | <pr-number> | <pr-url> | <pr-branch>] [flags]",
       "summary": "View an agent task session (preview)",
       "aliases": [],
@@ -91,9 +62,7 @@
       "preview": true
     },
     {
-      "path": [
-        "alias"
-      ],
+      "path": ["alias"],
       "usage": "gh alias <command>",
       "summary": "Create command shortcuts",
       "aliases": [],
@@ -101,10 +70,7 @@
       "preview": false
     },
     {
-      "path": [
-        "alias",
-        "delete"
-      ],
+      "path": ["alias", "delete"],
       "usage": "gh alias delete {<alias> | --all} [flags]",
       "summary": "Delete set aliases",
       "aliases": [],
@@ -112,10 +78,7 @@
       "preview": false
     },
     {
-      "path": [
-        "alias",
-        "import"
-      ],
+      "path": ["alias", "import"],
       "usage": "gh alias import [<filename> | -] [flags]",
       "summary": "Import aliases from a YAML file",
       "aliases": [],
@@ -123,26 +86,15 @@
       "preview": false
     },
     {
-      "path": [
-        "alias",
-        "list"
-      ],
+      "path": ["alias", "list"],
       "usage": "gh alias list",
       "summary": "List your aliases",
-      "aliases": [
-        [
-          "alias",
-          "ls"
-        ]
-      ],
+      "aliases": [["alias", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "alias",
-        "set"
-      ],
+      "path": ["alias", "set"],
       "usage": "gh alias set <alias> <expansion> [flags]",
       "summary": "Create a shortcut for a gh command",
       "aliases": [],
@@ -150,9 +102,7 @@
       "preview": false
     },
     {
-      "path": [
-        "api"
-      ],
+      "path": ["api"],
       "usage": "gh api <endpoint> [flags]",
       "summary": "Make an authenticated GitHub API request",
       "aliases": [],
@@ -160,24 +110,15 @@
       "preview": false
     },
     {
-      "path": [
-        "attestation"
-      ],
+      "path": ["attestation"],
       "usage": "gh attestation [subcommand]",
       "summary": "Work with artifact attestations",
-      "aliases": [
-        [
-          "at"
-        ]
-      ],
+      "aliases": [["at"]],
       "kind": "group",
       "preview": false
     },
     {
-      "path": [
-        "attestation",
-        "download"
-      ],
+      "path": ["attestation", "download"],
       "usage": "gh attestation download [<file-path> | oci://<image-uri>] [--owner | --repo] [flags]",
       "summary": "Download an artifact's attestations for offline use",
       "aliases": [],
@@ -185,10 +126,7 @@
       "preview": false
     },
     {
-      "path": [
-        "attestation",
-        "inspect"
-      ],
+      "path": ["attestation", "inspect"],
       "usage": "gh attestation inspect",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -196,10 +134,7 @@
       "preview": false
     },
     {
-      "path": [
-        "attestation",
-        "trusted-root"
-      ],
+      "path": ["attestation", "trusted-root"],
       "usage": "gh attestation trusted-root [--tuf-url <url> --tuf-root <file-path>] [--verify-only] [flags]",
       "summary": "Output trusted_root.jsonl contents, likely for offline verification",
       "aliases": [],
@@ -207,10 +142,7 @@
       "preview": false
     },
     {
-      "path": [
-        "attestation",
-        "verify"
-      ],
+      "path": ["attestation", "verify"],
       "usage": "gh attestation verify [<file-path> | oci://<image-uri>] [--owner | --repo] [flags]",
       "summary": "Verify an artifact's integrity using attestations",
       "aliases": [],
@@ -218,9 +150,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth"
-      ],
+      "path": ["auth"],
       "usage": "gh auth <command>",
       "summary": "Authenticate gh and git with GitHub",
       "aliases": [],
@@ -228,10 +158,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "git-credential"
-      ],
+      "path": ["auth", "git-credential"],
       "usage": "gh auth git-credential",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -239,10 +166,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "login"
-      ],
+      "path": ["auth", "login"],
       "usage": "gh auth login [flags]",
       "summary": "Log in to a GitHub account",
       "aliases": [],
@@ -250,10 +174,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "logout"
-      ],
+      "path": ["auth", "logout"],
       "usage": "gh auth logout [flags]",
       "summary": "Log out of a GitHub account",
       "aliases": [],
@@ -261,10 +182,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "refresh"
-      ],
+      "path": ["auth", "refresh"],
       "usage": "gh auth refresh [flags]",
       "summary": "Refresh stored authentication credentials",
       "aliases": [],
@@ -272,10 +190,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "setup-git"
-      ],
+      "path": ["auth", "setup-git"],
       "usage": "gh auth setup-git [flags]",
       "summary": "Setup git with GitHub CLI",
       "aliases": [],
@@ -283,10 +198,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "status"
-      ],
+      "path": ["auth", "status"],
       "usage": "gh auth status [flags]",
       "summary": "Display active account and authentication state on each known GitHub host",
       "aliases": [],
@@ -294,10 +206,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "switch"
-      ],
+      "path": ["auth", "switch"],
       "usage": "gh auth switch [flags]",
       "summary": "Switch active GitHub account",
       "aliases": [],
@@ -305,10 +214,7 @@
       "preview": false
     },
     {
-      "path": [
-        "auth",
-        "token"
-      ],
+      "path": ["auth", "token"],
       "usage": "gh auth token [flags]",
       "summary": "Print the authentication token gh uses for a hostname and account",
       "aliases": [],
@@ -316,9 +222,7 @@
       "preview": false
     },
     {
-      "path": [
-        "browse"
-      ],
+      "path": ["browse"],
       "usage": "gh browse [<number> | <path> | <commit-sha>] [flags]",
       "summary": "Open repositories, issues, pull requests, and more in the browser",
       "aliases": [],
@@ -326,9 +230,7 @@
       "preview": false
     },
     {
-      "path": [
-        "cache"
-      ],
+      "path": ["cache"],
       "usage": "gh cache <command>",
       "summary": "Manage GitHub Actions caches",
       "aliases": [],
@@ -336,10 +238,7 @@
       "preview": false
     },
     {
-      "path": [
-        "cache",
-        "delete"
-      ],
+      "path": ["cache", "delete"],
       "usage": "gh cache delete [<cache-id> | <cache-key> | --all] [flags]",
       "summary": "Delete GitHub Actions caches",
       "aliases": [],
@@ -347,40 +246,23 @@
       "preview": false
     },
     {
-      "path": [
-        "cache",
-        "list"
-      ],
+      "path": ["cache", "list"],
       "usage": "gh cache list [flags]",
       "summary": "List GitHub Actions caches",
-      "aliases": [
-        [
-          "cache",
-          "ls"
-        ]
-      ],
+      "aliases": [["cache", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "codespace"
-      ],
+      "path": ["codespace"],
       "usage": "gh codespace",
       "summary": "Connect to and manage codespaces",
-      "aliases": [
-        [
-          "cs"
-        ]
-      ],
+      "aliases": [["cs"]],
       "kind": "group",
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "code"
-      ],
+      "path": ["codespace", "code"],
       "usage": "gh codespace code [flags]",
       "summary": "Open a codespace in Visual Studio Code",
       "aliases": [],
@@ -388,10 +270,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "cp"
-      ],
+      "path": ["codespace", "cp"],
       "usage": "gh codespace cp [-e] [-r] [-- [<scp flags>...]] <sources>... <dest>",
       "summary": "Copy files between local and remote file systems",
       "aliases": [],
@@ -399,10 +278,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "create"
-      ],
+      "path": ["codespace", "create"],
       "usage": "gh codespace create [flags]",
       "summary": "Create a codespace",
       "aliases": [],
@@ -410,10 +286,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "delete"
-      ],
+      "path": ["codespace", "delete"],
       "usage": "gh codespace delete [flags]",
       "summary": "Delete codespaces",
       "aliases": [],
@@ -421,10 +294,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "edit"
-      ],
+      "path": ["codespace", "edit"],
       "usage": "gh codespace edit [flags]",
       "summary": "Edit a codespace",
       "aliases": [],
@@ -432,10 +302,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "jupyter"
-      ],
+      "path": ["codespace", "jupyter"],
       "usage": "gh codespace jupyter [flags]",
       "summary": "Open a codespace in JupyterLab",
       "aliases": [],
@@ -443,30 +310,15 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "list"
-      ],
+      "path": ["codespace", "list"],
       "usage": "gh codespace list [flags]",
       "summary": "List codespaces",
-      "aliases": [
-        [
-          "codespace",
-          "ls"
-        ],
-        [
-          "cs",
-          "ls"
-        ]
-      ],
+      "aliases": [["codespace", "ls"], ["cs", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "logs"
-      ],
+      "path": ["codespace", "logs"],
       "usage": "gh codespace logs [flags]",
       "summary": "Access codespace logs",
       "aliases": [],
@@ -474,10 +326,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "ports"
-      ],
+      "path": ["codespace", "ports"],
       "usage": "gh codespace ports [flags]",
       "summary": "List ports in a codespace",
       "aliases": [],
@@ -485,11 +334,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "ports",
-        "forward"
-      ],
+      "path": ["codespace", "ports", "forward"],
       "usage": "gh codespace ports forward <remote-port>:<local-port>... [flags]",
       "summary": "Forward ports",
       "aliases": [],
@@ -497,11 +342,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "ports",
-        "visibility"
-      ],
+      "path": ["codespace", "ports", "visibility"],
       "usage": "gh codespace ports visibility <port>:{public|private|org}...",
       "summary": "Change the visibility of the forwarded port",
       "aliases": [],
@@ -509,10 +350,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "rebuild"
-      ],
+      "path": ["codespace", "rebuild"],
       "usage": "gh codespace rebuild [flags]",
       "summary": "Rebuild a codespace",
       "aliases": [],
@@ -520,10 +358,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "select"
-      ],
+      "path": ["codespace", "select"],
       "usage": "gh codespace select",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -531,10 +366,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "ssh"
-      ],
+      "path": ["codespace", "ssh"],
       "usage": "gh codespace ssh [<flags>...] [-- <ssh-flags>...] [<command>]",
       "summary": "SSH into a codespace",
       "aliases": [],
@@ -542,10 +374,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "stop"
-      ],
+      "path": ["codespace", "stop"],
       "usage": "gh codespace stop [flags]",
       "summary": "Stop a running codespace",
       "aliases": [],
@@ -553,10 +382,7 @@
       "preview": false
     },
     {
-      "path": [
-        "codespace",
-        "view"
-      ],
+      "path": ["codespace", "view"],
       "usage": "gh codespace view [flags]",
       "summary": "View details about a codespace",
       "aliases": [],
@@ -564,9 +390,7 @@
       "preview": false
     },
     {
-      "path": [
-        "completion"
-      ],
+      "path": ["completion"],
       "usage": "gh completion -s <shell>",
       "summary": "Generate shell completion scripts",
       "aliases": [],
@@ -574,9 +398,7 @@
       "preview": false
     },
     {
-      "path": [
-        "config"
-      ],
+      "path": ["config"],
       "usage": "gh config <command>",
       "summary": "Manage configuration for gh",
       "aliases": [],
@@ -584,10 +406,7 @@
       "preview": false
     },
     {
-      "path": [
-        "config",
-        "clear-cache"
-      ],
+      "path": ["config", "clear-cache"],
       "usage": "gh config clear-cache",
       "summary": "Clear the cli cache",
       "aliases": [],
@@ -595,10 +414,7 @@
       "preview": false
     },
     {
-      "path": [
-        "config",
-        "get"
-      ],
+      "path": ["config", "get"],
       "usage": "gh config get <key> [flags]",
       "summary": "Print the value of a given configuration key",
       "aliases": [],
@@ -606,26 +422,15 @@
       "preview": false
     },
     {
-      "path": [
-        "config",
-        "list"
-      ],
+      "path": ["config", "list"],
       "usage": "gh config list [flags]",
       "summary": "Print a list of configuration keys and values",
-      "aliases": [
-        [
-          "config",
-          "ls"
-        ]
-      ],
+      "aliases": [["config", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "config",
-        "set"
-      ],
+      "path": ["config", "set"],
       "usage": "gh config set <key> <value> [flags]",
       "summary": "Update configuration with a value for the given key",
       "aliases": [],
@@ -633,9 +438,7 @@
       "preview": false
     },
     {
-      "path": [
-        "copilot"
-      ],
+      "path": ["copilot"],
       "usage": "gh copilot [flags] [args]",
       "summary": "Run the GitHub Copilot CLI (preview)",
       "aliases": [],
@@ -643,9 +446,7 @@
       "preview": true
     },
     {
-      "path": [
-        "credits"
-      ],
+      "path": ["credits"],
       "usage": "gh credits",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -653,9 +454,7 @@
       "preview": false
     },
     {
-      "path": [
-        "discussion"
-      ],
+      "path": ["discussion"],
       "usage": "gh discussion <command>",
       "summary": "Work with GitHub Discussions (preview)",
       "aliases": [],
@@ -663,10 +462,7 @@
       "preview": true
     },
     {
-      "path": [
-        "discussion",
-        "comment"
-      ],
+      "path": ["discussion", "comment"],
       "usage": "gh discussion comment {<number> | <discussion-url> | <comment-id> | <comment-url>} [flags]",
       "summary": "Add, edit, or delete a comment or a reply on a discussion (preview)",
       "aliases": [],
@@ -674,10 +470,7 @@
       "preview": true
     },
     {
-      "path": [
-        "discussion",
-        "create"
-      ],
+      "path": ["discussion", "create"],
       "usage": "gh discussion create [flags]",
       "summary": "Create a new discussion (preview)",
       "aliases": [],
@@ -685,10 +478,7 @@
       "preview": true
     },
     {
-      "path": [
-        "discussion",
-        "edit"
-      ],
+      "path": ["discussion", "edit"],
       "usage": "gh discussion edit {<number> | <discussion-url>} [flags]",
       "summary": "Edit a discussion (preview)",
       "aliases": [],
@@ -696,26 +486,15 @@
       "preview": true
     },
     {
-      "path": [
-        "discussion",
-        "list"
-      ],
+      "path": ["discussion", "list"],
       "usage": "gh discussion list [flags]",
       "summary": "List discussions in a repository (preview)",
-      "aliases": [
-        [
-          "discussion",
-          "ls"
-        ]
-      ],
+      "aliases": [["discussion", "ls"]],
       "kind": "command",
       "preview": true
     },
     {
-      "path": [
-        "discussion",
-        "view"
-      ],
+      "path": ["discussion", "view"],
       "usage": "gh discussion view {<number> | <discussion-url> | <comment-id> | <comment-url>} [flags]",
       "summary": "View a discussion (preview)",
       "aliases": [],
@@ -723,27 +502,15 @@
       "preview": true
     },
     {
-      "path": [
-        "extension"
-      ],
+      "path": ["extension"],
       "usage": "gh extension",
       "summary": "Manage gh extensions",
-      "aliases": [
-        [
-          "extensions"
-        ],
-        [
-          "ext"
-        ]
-      ],
+      "aliases": [["extensions"], ["ext"]],
       "kind": "group",
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "browse"
-      ],
+      "path": ["extension", "browse"],
       "usage": "gh extension browse [flags]",
       "summary": "Enter a UI for browsing, adding, and removing extensions",
       "aliases": [],
@@ -751,10 +518,7 @@
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "create"
-      ],
+      "path": ["extension", "create"],
       "usage": "gh extension create [<name>] [flags]",
       "summary": "Create a new extension",
       "aliases": [],
@@ -762,10 +526,7 @@
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "exec"
-      ],
+      "path": ["extension", "exec"],
       "usage": "gh extension exec <name> [args]",
       "summary": "Execute an installed extension",
       "aliases": [],
@@ -773,10 +534,7 @@
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "install"
-      ],
+      "path": ["extension", "install"],
       "usage": "gh extension install <repository> [flags]",
       "summary": "Install a gh extension from a repository",
       "aliases": [],
@@ -784,58 +542,23 @@
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "list"
-      ],
+      "path": ["extension", "list"],
       "usage": "gh extension list",
       "summary": "List installed extension commands",
-      "aliases": [
-        [
-          "ext",
-          "ls"
-        ],
-        [
-          "extension",
-          "ls"
-        ],
-        [
-          "extensions",
-          "ls"
-        ]
-      ],
+      "aliases": [["ext", "ls"], ["extension", "ls"], ["extensions", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "remove"
-      ],
+      "path": ["extension", "remove"],
       "usage": "gh extension remove <name>",
       "summary": "Remove an installed extension",
-      "aliases": [
-        [
-          "ext",
-          "uninstall"
-        ],
-        [
-          "extension",
-          "uninstall"
-        ],
-        [
-          "extensions",
-          "uninstall"
-        ]
-      ],
+      "aliases": [["ext", "uninstall"], ["extension", "uninstall"], ["extensions", "uninstall"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "search"
-      ],
+      "path": ["extension", "search"],
       "usage": "gh extension search [<query>] [flags]",
       "summary": "Search extensions to the GitHub CLI",
       "aliases": [],
@@ -843,10 +566,7 @@
       "preview": false
     },
     {
-      "path": [
-        "extension",
-        "upgrade"
-      ],
+      "path": ["extension", "upgrade"],
       "usage": "gh extension upgrade {<name> | --all} [flags]",
       "summary": "Upgrade installed extensions",
       "aliases": [],
@@ -854,9 +574,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gist"
-      ],
+      "path": ["gist"],
       "usage": "gh gist <command>",
       "summary": "Manage gists",
       "aliases": [],
@@ -864,10 +582,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "clone"
-      ],
+      "path": ["gist", "clone"],
       "usage": "gh gist clone <gist> [<directory>] [-- <gitflags>...]",
       "summary": "Clone a gist locally",
       "aliases": [],
@@ -875,26 +590,15 @@
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "create"
-      ],
+      "path": ["gist", "create"],
       "usage": "gh gist create [<filename>... | <pattern>... | -] [flags]",
       "summary": "Create a new gist",
-      "aliases": [
-        [
-          "gist",
-          "new"
-        ]
-      ],
+      "aliases": [["gist", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "delete"
-      ],
+      "path": ["gist", "delete"],
       "usage": "gh gist delete {<id> | <url>} [flags]",
       "summary": "Delete a gist",
       "aliases": [],
@@ -902,10 +606,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "edit"
-      ],
+      "path": ["gist", "edit"],
       "usage": "gh gist edit {<id> | <url>} [<filename>] [flags]",
       "summary": "Edit one of your gists",
       "aliases": [],
@@ -913,26 +614,15 @@
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "list"
-      ],
+      "path": ["gist", "list"],
       "usage": "gh gist list [flags]",
       "summary": "List your gists",
-      "aliases": [
-        [
-          "gist",
-          "ls"
-        ]
-      ],
+      "aliases": [["gist", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "rename"
-      ],
+      "path": ["gist", "rename"],
       "usage": "gh gist rename {<id> | <url>} <old-filename> <new-filename>",
       "summary": "Rename a file in a gist",
       "aliases": [],
@@ -940,10 +630,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gist",
-        "view"
-      ],
+      "path": ["gist", "view"],
       "usage": "gh gist view [<id> | <url>] [flags]",
       "summary": "View a gist",
       "aliases": [],
@@ -951,9 +638,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gpg-key"
-      ],
+      "path": ["gpg-key"],
       "usage": "gh gpg-key <command>",
       "summary": "Manage GPG keys",
       "aliases": [],
@@ -961,10 +646,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gpg-key",
-        "add"
-      ],
+      "path": ["gpg-key", "add"],
       "usage": "gh gpg-key add [<key-file>] [flags]",
       "summary": "Add a GPG key to your GitHub account",
       "aliases": [],
@@ -972,10 +654,7 @@
       "preview": false
     },
     {
-      "path": [
-        "gpg-key",
-        "delete"
-      ],
+      "path": ["gpg-key", "delete"],
       "usage": "gh gpg-key delete <key-id> [flags]",
       "summary": "Delete a GPG key from your GitHub account",
       "aliases": [],
@@ -983,25 +662,15 @@
       "preview": false
     },
     {
-      "path": [
-        "gpg-key",
-        "list"
-      ],
+      "path": ["gpg-key", "list"],
       "usage": "gh gpg-key list",
       "summary": "Lists GPG keys in your GitHub account",
-      "aliases": [
-        [
-          "gpg-key",
-          "ls"
-        ]
-      ],
+      "aliases": [["gpg-key", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "issue"
-      ],
+      "path": ["issue"],
       "usage": "gh issue <command>",
       "summary": "Manage issues",
       "aliases": [],
@@ -1009,10 +678,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "close"
-      ],
+      "path": ["issue", "close"],
       "usage": "gh issue close {<number> | <url>} [flags]",
       "summary": "Close issue",
       "aliases": [],
@@ -1020,10 +686,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "comment"
-      ],
+      "path": ["issue", "comment"],
       "usage": "gh issue comment {<number> | <url>} [flags]",
       "summary": "Add a comment to an issue",
       "aliases": [],
@@ -1031,26 +694,15 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "create"
-      ],
+      "path": ["issue", "create"],
       "usage": "gh issue create [flags]",
       "summary": "Create a new issue",
-      "aliases": [
-        [
-          "issue",
-          "new"
-        ]
-      ],
+      "aliases": [["issue", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "delete"
-      ],
+      "path": ["issue", "delete"],
       "usage": "gh issue delete {<number> | <url>} [flags]",
       "summary": "Delete issue",
       "aliases": [],
@@ -1058,10 +710,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "develop"
-      ],
+      "path": ["issue", "develop"],
       "usage": "gh issue develop {<number> | <url>} [flags]",
       "summary": "Manage linked branches for an issue",
       "aliases": [],
@@ -1069,10 +718,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "edit"
-      ],
+      "path": ["issue", "edit"],
       "usage": "gh issue edit {<numbers> | <urls>} [flags]",
       "summary": "Edit issues",
       "aliases": [],
@@ -1080,26 +726,15 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "list"
-      ],
+      "path": ["issue", "list"],
       "usage": "gh issue list [flags]",
       "summary": "List issues in a repository",
-      "aliases": [
-        [
-          "issue",
-          "ls"
-        ]
-      ],
+      "aliases": [["issue", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "lock"
-      ],
+      "path": ["issue", "lock"],
       "usage": "gh issue lock {<number> | <url>} [flags]",
       "summary": "Lock issue conversation",
       "aliases": [],
@@ -1107,10 +742,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "pin"
-      ],
+      "path": ["issue", "pin"],
       "usage": "gh issue pin {<number> | <url>}",
       "summary": "Pin an issue",
       "aliases": [],
@@ -1118,10 +750,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "reopen"
-      ],
+      "path": ["issue", "reopen"],
       "usage": "gh issue reopen {<number> | <url>} [flags]",
       "summary": "Reopen issue",
       "aliases": [],
@@ -1129,10 +758,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "status"
-      ],
+      "path": ["issue", "status"],
       "usage": "gh issue status [flags]",
       "summary": "Show status of relevant issues",
       "aliases": [],
@@ -1140,10 +766,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "transfer"
-      ],
+      "path": ["issue", "transfer"],
       "usage": "gh issue transfer {<number> | <url>} <destination-repo>",
       "summary": "Transfer issue to another repository",
       "aliases": [],
@@ -1151,10 +774,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "unlock"
-      ],
+      "path": ["issue", "unlock"],
       "usage": "gh issue unlock {<number> | <url>}",
       "summary": "Unlock issue conversation",
       "aliases": [],
@@ -1162,10 +782,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "unpin"
-      ],
+      "path": ["issue", "unpin"],
       "usage": "gh issue unpin {<number> | <url>}",
       "summary": "Unpin an issue",
       "aliases": [],
@@ -1173,10 +790,7 @@
       "preview": false
     },
     {
-      "path": [
-        "issue",
-        "view"
-      ],
+      "path": ["issue", "view"],
       "usage": "gh issue view {<number> | <url>} [flags]",
       "summary": "View an issue",
       "aliases": [],
@@ -1184,9 +798,7 @@
       "preview": false
     },
     {
-      "path": [
-        "label"
-      ],
+      "path": ["label"],
       "usage": "gh label <command>",
       "summary": "Manage labels",
       "aliases": [],
@@ -1194,10 +806,7 @@
       "preview": false
     },
     {
-      "path": [
-        "label",
-        "clone"
-      ],
+      "path": ["label", "clone"],
       "usage": "gh label clone <source-repository> [flags]",
       "summary": "Clones labels from one repository to another",
       "aliases": [],
@@ -1205,10 +814,7 @@
       "preview": false
     },
     {
-      "path": [
-        "label",
-        "create"
-      ],
+      "path": ["label", "create"],
       "usage": "gh label create <name> [flags]",
       "summary": "Create a new label",
       "aliases": [],
@@ -1216,10 +822,7 @@
       "preview": false
     },
     {
-      "path": [
-        "label",
-        "delete"
-      ],
+      "path": ["label", "delete"],
       "usage": "gh label delete <name> [flags]",
       "summary": "Delete a label from a repository",
       "aliases": [],
@@ -1227,10 +830,7 @@
       "preview": false
     },
     {
-      "path": [
-        "label",
-        "edit"
-      ],
+      "path": ["label", "edit"],
       "usage": "gh label edit <name> [flags]",
       "summary": "Edit a label",
       "aliases": [],
@@ -1238,25 +838,15 @@
       "preview": false
     },
     {
-      "path": [
-        "label",
-        "list"
-      ],
+      "path": ["label", "list"],
       "usage": "gh label list [flags]",
       "summary": "List labels in a repository",
-      "aliases": [
-        [
-          "label",
-          "ls"
-        ]
-      ],
+      "aliases": [["label", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "licenses"
-      ],
+      "path": ["licenses"],
       "usage": "gh licenses",
       "summary": "View third-party license information",
       "aliases": [],
@@ -1264,9 +854,7 @@
       "preview": false
     },
     {
-      "path": [
-        "org"
-      ],
+      "path": ["org"],
       "usage": "gh org <command>",
       "summary": "Manage organizations",
       "aliases": [],
@@ -1274,25 +862,15 @@
       "preview": false
     },
     {
-      "path": [
-        "org",
-        "list"
-      ],
+      "path": ["org", "list"],
       "usage": "gh org list [flags]",
       "summary": "List organizations for the authenticated user.",
-      "aliases": [
-        [
-          "org",
-          "ls"
-        ]
-      ],
+      "aliases": [["org", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "pr"
-      ],
+      "path": ["pr"],
       "usage": "gh pr <command>",
       "summary": "Manage pull requests",
       "aliases": [],
@@ -1300,26 +878,15 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "checkout"
-      ],
+      "path": ["pr", "checkout"],
       "usage": "gh pr checkout [<number> | <url> | <branch>] [flags]",
       "summary": "Check out a pull request in git",
-      "aliases": [
-        [
-          "pr",
-          "co"
-        ]
-      ],
+      "aliases": [["pr", "co"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "checks"
-      ],
+      "path": ["pr", "checks"],
       "usage": "gh pr checks [<number> | <url> | <branch>] [flags]",
       "summary": "Show CI status for a single pull request",
       "aliases": [],
@@ -1327,10 +894,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "close"
-      ],
+      "path": ["pr", "close"],
       "usage": "gh pr close {<number> | <url> | <branch>} [flags]",
       "summary": "Close a pull request",
       "aliases": [],
@@ -1338,10 +902,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "comment"
-      ],
+      "path": ["pr", "comment"],
       "usage": "gh pr comment [<number> | <url> | <branch>] [flags]",
       "summary": "Add a comment to a pull request",
       "aliases": [],
@@ -1349,26 +910,15 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "create"
-      ],
+      "path": ["pr", "create"],
       "usage": "gh pr create [flags]",
       "summary": "Create a pull request",
-      "aliases": [
-        [
-          "pr",
-          "new"
-        ]
-      ],
+      "aliases": [["pr", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "diff"
-      ],
+      "path": ["pr", "diff"],
       "usage": "gh pr diff [<number> | <url> | <branch>] [flags]",
       "summary": "View changes in a pull request",
       "aliases": [],
@@ -1376,10 +926,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "edit"
-      ],
+      "path": ["pr", "edit"],
       "usage": "gh pr edit [<number> | <url> | <branch>] [flags]",
       "summary": "Edit a pull request",
       "aliases": [],
@@ -1387,26 +934,15 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "list"
-      ],
+      "path": ["pr", "list"],
       "usage": "gh pr list [flags]",
       "summary": "List pull requests in a repository",
-      "aliases": [
-        [
-          "pr",
-          "ls"
-        ]
-      ],
+      "aliases": [["pr", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "lock"
-      ],
+      "path": ["pr", "lock"],
       "usage": "gh pr lock {<number> | <url>} [flags]",
       "summary": "Lock pull request conversation",
       "aliases": [],
@@ -1414,10 +950,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "merge"
-      ],
+      "path": ["pr", "merge"],
       "usage": "gh pr merge [<number> | <url> | <branch>] [flags]",
       "summary": "Merge a pull request",
       "aliases": [],
@@ -1425,10 +958,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "ready"
-      ],
+      "path": ["pr", "ready"],
       "usage": "gh pr ready [<number> | <url> | <branch>] [flags]",
       "summary": "Mark a pull request as ready for review",
       "aliases": [],
@@ -1436,10 +966,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "reopen"
-      ],
+      "path": ["pr", "reopen"],
       "usage": "gh pr reopen {<number> | <url> | <branch>} [flags]",
       "summary": "Reopen a pull request",
       "aliases": [],
@@ -1447,10 +974,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "revert"
-      ],
+      "path": ["pr", "revert"],
       "usage": "gh pr revert {<number> | <url> | <branch>} [flags]",
       "summary": "Revert a pull request",
       "aliases": [],
@@ -1458,10 +982,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "review"
-      ],
+      "path": ["pr", "review"],
       "usage": "gh pr review [<number> | <url> | <branch>] [flags]",
       "summary": "Add a review to a pull request",
       "aliases": [],
@@ -1469,10 +990,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "status"
-      ],
+      "path": ["pr", "status"],
       "usage": "gh pr status [flags]",
       "summary": "Show status of relevant pull requests",
       "aliases": [],
@@ -1480,10 +998,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "unlock"
-      ],
+      "path": ["pr", "unlock"],
       "usage": "gh pr unlock {<number> | <url>}",
       "summary": "Unlock pull request conversation",
       "aliases": [],
@@ -1491,10 +1006,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "update-branch"
-      ],
+      "path": ["pr", "update-branch"],
       "usage": "gh pr update-branch [<number> | <url> | <branch>] [flags]",
       "summary": "Update a pull request branch",
       "aliases": [],
@@ -1502,10 +1014,7 @@
       "preview": false
     },
     {
-      "path": [
-        "pr",
-        "view"
-      ],
+      "path": ["pr", "view"],
       "usage": "gh pr view [<number> | <url> | <branch>] [flags]",
       "summary": "View a pull request",
       "aliases": [],
@@ -1513,9 +1022,7 @@
       "preview": false
     },
     {
-      "path": [
-        "preview"
-      ],
+      "path": ["preview"],
       "usage": "gh preview <command>",
       "summary": "Execute previews for gh features",
       "aliases": [],
@@ -1523,10 +1030,7 @@
       "preview": false
     },
     {
-      "path": [
-        "preview",
-        "prompter"
-      ],
+      "path": ["preview", "prompter"],
       "usage": "gh preview prompter [prompt type]",
       "summary": "Execute a test program to preview the prompter",
       "aliases": [],
@@ -1534,9 +1038,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project"
-      ],
+      "path": ["project"],
       "usage": "gh project <command>",
       "summary": "Work with GitHub Projects.",
       "aliases": [],
@@ -1544,10 +1046,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "close"
-      ],
+      "path": ["project", "close"],
       "usage": "gh project close [<number>] [flags]",
       "summary": "Close a project",
       "aliases": [],
@@ -1555,10 +1054,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "copy"
-      ],
+      "path": ["project", "copy"],
       "usage": "gh project copy [<number>] [flags]",
       "summary": "Copy a project",
       "aliases": [],
@@ -1566,10 +1062,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "create"
-      ],
+      "path": ["project", "create"],
       "usage": "gh project create [flags]",
       "summary": "Create a project",
       "aliases": [],
@@ -1577,10 +1070,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "delete"
-      ],
+      "path": ["project", "delete"],
       "usage": "gh project delete [<number>] [flags]",
       "summary": "Delete a project",
       "aliases": [],
@@ -1588,10 +1078,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "edit"
-      ],
+      "path": ["project", "edit"],
       "usage": "gh project edit [<number>] [flags]",
       "summary": "Edit a project",
       "aliases": [],
@@ -1599,10 +1086,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "field-create"
-      ],
+      "path": ["project", "field-create"],
       "usage": "gh project field-create [<number>] [flags]",
       "summary": "Create a field in a project",
       "aliases": [],
@@ -1610,10 +1094,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "field-delete"
-      ],
+      "path": ["project", "field-delete"],
       "usage": "gh project field-delete [flags]",
       "summary": "Delete a field in a project",
       "aliases": [],
@@ -1621,10 +1102,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "field-list"
-      ],
+      "path": ["project", "field-list"],
       "usage": "gh project field-list [<number>] [flags]",
       "summary": "List the fields in a project",
       "aliases": [],
@@ -1632,10 +1110,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-add"
-      ],
+      "path": ["project", "item-add"],
       "usage": "gh project item-add [<number>] [flags]",
       "summary": "Add a pull request or an issue to a project",
       "aliases": [],
@@ -1643,10 +1118,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-archive"
-      ],
+      "path": ["project", "item-archive"],
       "usage": "gh project item-archive [<number>] [flags]",
       "summary": "Archive an item in a project",
       "aliases": [],
@@ -1654,10 +1126,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-create"
-      ],
+      "path": ["project", "item-create"],
       "usage": "gh project item-create [<number>] [flags]",
       "summary": "Create a draft issue item in a project",
       "aliases": [],
@@ -1665,10 +1134,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-delete"
-      ],
+      "path": ["project", "item-delete"],
       "usage": "gh project item-delete [<number>] [flags]",
       "summary": "Delete an item from a project by ID",
       "aliases": [],
@@ -1676,10 +1142,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-edit"
-      ],
+      "path": ["project", "item-edit"],
       "usage": "gh project item-edit [<number>] [flags]",
       "summary": "Edit an item in a project",
       "aliases": [],
@@ -1687,10 +1150,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "item-list"
-      ],
+      "path": ["project", "item-list"],
       "usage": "gh project item-list [<number>] [flags]",
       "summary": "List the items in a project",
       "aliases": [],
@@ -1698,10 +1158,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "link"
-      ],
+      "path": ["project", "link"],
       "usage": "gh project link [<number>] [flags]",
       "summary": "Link a project to a repository or a team",
       "aliases": [],
@@ -1709,26 +1166,15 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "list"
-      ],
+      "path": ["project", "list"],
       "usage": "gh project list [flags]",
       "summary": "List the projects for an owner",
-      "aliases": [
-        [
-          "project",
-          "ls"
-        ]
-      ],
+      "aliases": [["project", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "mark-template"
-      ],
+      "path": ["project", "mark-template"],
       "usage": "gh project mark-template [<number>] [flags]",
       "summary": "Mark a project as a template",
       "aliases": [],
@@ -1736,10 +1182,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "unlink"
-      ],
+      "path": ["project", "unlink"],
       "usage": "gh project unlink [<number>] [flags]",
       "summary": "Unlink a project from a repository or a team",
       "aliases": [],
@@ -1747,10 +1190,7 @@
       "preview": false
     },
     {
-      "path": [
-        "project",
-        "view"
-      ],
+      "path": ["project", "view"],
       "usage": "gh project view [<number>] [flags]",
       "summary": "View a project",
       "aliases": [],
@@ -1758,9 +1198,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release"
-      ],
+      "path": ["release"],
       "usage": "gh release <command>",
       "summary": "Manage releases",
       "aliases": [],
@@ -1768,26 +1206,15 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "create"
-      ],
+      "path": ["release", "create"],
       "usage": "gh release create [<tag>] [<filename>... | <pattern>...]",
       "summary": "Create a new release",
-      "aliases": [
-        [
-          "release",
-          "new"
-        ]
-      ],
+      "aliases": [["release", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "delete"
-      ],
+      "path": ["release", "delete"],
       "usage": "gh release delete <tag> [flags]",
       "summary": "Delete a release",
       "aliases": [],
@@ -1795,10 +1222,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "delete-asset"
-      ],
+      "path": ["release", "delete-asset"],
       "usage": "gh release delete-asset <tag> <asset-name> [flags]",
       "summary": "Delete an asset from a release",
       "aliases": [],
@@ -1806,10 +1230,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "download"
-      ],
+      "path": ["release", "download"],
       "usage": "gh release download [<tag>] [flags]",
       "summary": "Download release assets",
       "aliases": [],
@@ -1817,10 +1238,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "edit"
-      ],
+      "path": ["release", "edit"],
       "usage": "gh release edit <tag>",
       "summary": "Edit a release",
       "aliases": [],
@@ -1828,26 +1246,15 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "list"
-      ],
+      "path": ["release", "list"],
       "usage": "gh release list [flags]",
       "summary": "List releases in a repository",
-      "aliases": [
-        [
-          "release",
-          "ls"
-        ]
-      ],
+      "aliases": [["release", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "upload"
-      ],
+      "path": ["release", "upload"],
       "usage": "gh release upload <tag> <files>... [flags]",
       "summary": "Upload assets to a release",
       "aliases": [],
@@ -1855,10 +1262,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "verify"
-      ],
+      "path": ["release", "verify"],
       "usage": "gh release verify [<tag>] [flags]",
       "summary": "Verify the attestation for a release",
       "aliases": [],
@@ -1866,10 +1270,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "verify-asset"
-      ],
+      "path": ["release", "verify-asset"],
       "usage": "gh release verify-asset [<tag>] <file-path> [flags]",
       "summary": "Verify that a given asset originated from a release",
       "aliases": [],
@@ -1877,10 +1278,7 @@
       "preview": false
     },
     {
-      "path": [
-        "release",
-        "view"
-      ],
+      "path": ["release", "view"],
       "usage": "gh release view [<tag>] [flags]",
       "summary": "View information about a release",
       "aliases": [],
@@ -1888,9 +1286,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo"
-      ],
+      "path": ["repo"],
       "usage": "gh repo <command>",
       "summary": "Manage repositories",
       "aliases": [],
@@ -1898,10 +1294,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "archive"
-      ],
+      "path": ["repo", "archive"],
       "usage": "gh repo archive [<repository>] [flags]",
       "summary": "Archive a repository",
       "aliases": [],
@@ -1909,10 +1302,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "autolink"
-      ],
+      "path": ["repo", "autolink"],
       "usage": "gh repo autolink <command>",
       "summary": "Manage autolink references",
       "aliases": [],
@@ -1920,29 +1310,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "autolink",
-        "create"
-      ],
+      "path": ["repo", "autolink", "create"],
       "usage": "gh repo autolink create <keyPrefix> <urlTemplate> [flags]",
       "summary": "Create a new autolink reference",
-      "aliases": [
-        [
-          "repo",
-          "autolink",
-          "new"
-        ]
-      ],
+      "aliases": [["repo", "autolink", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "autolink",
-        "delete"
-      ],
+      "path": ["repo", "autolink", "delete"],
       "usage": "gh repo autolink delete <id> [flags]",
       "summary": "Delete an autolink reference",
       "aliases": [],
@@ -1950,29 +1326,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "autolink",
-        "list"
-      ],
+      "path": ["repo", "autolink", "list"],
       "usage": "gh repo autolink list [flags]",
       "summary": "List autolink references for a GitHub repository",
-      "aliases": [
-        [
-          "repo",
-          "autolink",
-          "ls"
-        ]
-      ],
+      "aliases": [["repo", "autolink", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "autolink",
-        "view"
-      ],
+      "path": ["repo", "autolink", "view"],
       "usage": "gh repo autolink view <id> [flags]",
       "summary": "View an autolink reference",
       "aliases": [],
@@ -1980,10 +1342,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "clone"
-      ],
+      "path": ["repo", "clone"],
       "usage": "gh repo clone <repository> [<directory>] [-- <gitflags>...]",
       "summary": "Clone a repository locally",
       "aliases": [],
@@ -1991,26 +1350,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "create"
-      ],
+      "path": ["repo", "create"],
       "usage": "gh repo create [<name>] [flags]",
       "summary": "Create a new repository",
-      "aliases": [
-        [
-          "repo",
-          "new"
-        ]
-      ],
+      "aliases": [["repo", "new"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "credits"
-      ],
+      "path": ["repo", "credits"],
       "usage": "gh repo credits",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -2018,10 +1366,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "delete"
-      ],
+      "path": ["repo", "delete"],
       "usage": "gh repo delete [<repository>] [flags]",
       "summary": "Delete a repository",
       "aliases": [],
@@ -2029,10 +1374,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "deploy-key"
-      ],
+      "path": ["repo", "deploy-key"],
       "usage": "gh repo deploy-key <command>",
       "summary": "Manage deploy keys in a repository",
       "aliases": [],
@@ -2040,11 +1382,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "deploy-key",
-        "add"
-      ],
+      "path": ["repo", "deploy-key", "add"],
       "usage": "gh repo deploy-key add <key-file> [flags]",
       "summary": "Add a deploy key to a GitHub repository",
       "aliases": [],
@@ -2052,11 +1390,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "deploy-key",
-        "delete"
-      ],
+      "path": ["repo", "deploy-key", "delete"],
       "usage": "gh repo deploy-key delete <key-id>",
       "summary": "Delete a deploy key from a GitHub repository",
       "aliases": [],
@@ -2064,28 +1398,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "deploy-key",
-        "list"
-      ],
+      "path": ["repo", "deploy-key", "list"],
       "usage": "gh repo deploy-key list [flags]",
       "summary": "List deploy keys in a GitHub repository",
-      "aliases": [
-        [
-          "repo",
-          "deploy-key",
-          "ls"
-        ]
-      ],
+      "aliases": [["repo", "deploy-key", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "edit"
-      ],
+      "path": ["repo", "edit"],
       "usage": "gh repo edit [<repository>] [flags]",
       "summary": "Edit repository settings",
       "aliases": [],
@@ -2093,10 +1414,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "fork"
-      ],
+      "path": ["repo", "fork"],
       "usage": "gh repo fork [<repository>] [-- <gitflags>...] [flags]",
       "summary": "Create a fork of a repository",
       "aliases": [],
@@ -2104,10 +1422,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "garden"
-      ],
+      "path": ["repo", "garden"],
       "usage": "gh repo garden",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -2115,10 +1430,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "gitignore"
-      ],
+      "path": ["repo", "gitignore"],
       "usage": "gh repo gitignore <command>",
       "summary": "List and view available repository gitignore templates",
       "aliases": [],
@@ -2126,29 +1438,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "gitignore",
-        "list"
-      ],
+      "path": ["repo", "gitignore", "list"],
       "usage": "gh repo gitignore list",
       "summary": "List available repository gitignore templates",
-      "aliases": [
-        [
-          "repo",
-          "gitignore",
-          "ls"
-        ]
-      ],
+      "aliases": [["repo", "gitignore", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "gitignore",
-        "view"
-      ],
+      "path": ["repo", "gitignore", "view"],
       "usage": "gh repo gitignore view <template>",
       "summary": "View an available repository gitignore template",
       "aliases": [],
@@ -2156,10 +1454,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "license"
-      ],
+      "path": ["repo", "license"],
       "usage": "gh repo license <command>",
       "summary": "Explore repository licenses",
       "aliases": [],
@@ -2167,29 +1462,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "license",
-        "list"
-      ],
+      "path": ["repo", "license", "list"],
       "usage": "gh repo license list",
       "summary": "List common repository licenses",
-      "aliases": [
-        [
-          "repo",
-          "license",
-          "ls"
-        ]
-      ],
+      "aliases": [["repo", "license", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "license",
-        "view"
-      ],
+      "path": ["repo", "license", "view"],
       "usage": "gh repo license view {<license-key> | <spdx-id>} [flags]",
       "summary": "View a specific repository license",
       "aliases": [],
@@ -2197,26 +1478,15 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "list"
-      ],
+      "path": ["repo", "list"],
       "usage": "gh repo list [<owner>] [flags]",
       "summary": "List repositories owned by user or organization",
-      "aliases": [
-        [
-          "repo",
-          "ls"
-        ]
-      ],
+      "aliases": [["repo", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "read-dir"
-      ],
+      "path": ["repo", "read-dir"],
       "usage": "gh repo read-dir [<path>] [flags]",
       "summary": "List a directory in a repository (preview)",
       "aliases": [],
@@ -2224,10 +1494,7 @@
       "preview": true
     },
     {
-      "path": [
-        "repo",
-        "read-file"
-      ],
+      "path": ["repo", "read-file"],
       "usage": "gh repo read-file <path> [flags]",
       "summary": "Read a file from a repository (preview)",
       "aliases": [],
@@ -2235,10 +1502,7 @@
       "preview": true
     },
     {
-      "path": [
-        "repo",
-        "rename"
-      ],
+      "path": ["repo", "rename"],
       "usage": "gh repo rename [<new-name>] [flags]",
       "summary": "Rename a repository",
       "aliases": [],
@@ -2246,10 +1510,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "set-default"
-      ],
+      "path": ["repo", "set-default"],
       "usage": "gh repo set-default [<repository>] [flags]",
       "summary": "Configure default repository for this directory",
       "aliases": [],
@@ -2257,10 +1518,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "sync"
-      ],
+      "path": ["repo", "sync"],
       "usage": "gh repo sync [<destination-repository>] [flags]",
       "summary": "Sync a repository",
       "aliases": [],
@@ -2268,10 +1526,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "unarchive"
-      ],
+      "path": ["repo", "unarchive"],
       "usage": "gh repo unarchive [<repository>] [flags]",
       "summary": "Unarchive a repository",
       "aliases": [],
@@ -2279,10 +1534,7 @@
       "preview": false
     },
     {
-      "path": [
-        "repo",
-        "view"
-      ],
+      "path": ["repo", "view"],
       "usage": "gh repo view [<repository>] [flags]",
       "summary": "View a repository",
       "aliases": [],
@@ -2290,24 +1542,15 @@
       "preview": false
     },
     {
-      "path": [
-        "ruleset"
-      ],
+      "path": ["ruleset"],
       "usage": "gh ruleset <command>",
       "summary": "View info about repo rulesets",
-      "aliases": [
-        [
-          "rs"
-        ]
-      ],
+      "aliases": [["rs"]],
       "kind": "group",
       "preview": false
     },
     {
-      "path": [
-        "ruleset",
-        "check"
-      ],
+      "path": ["ruleset", "check"],
       "usage": "gh ruleset check [<branch>] [flags]",
       "summary": "View rules that would apply to a given branch",
       "aliases": [],
@@ -2315,30 +1558,15 @@
       "preview": false
     },
     {
-      "path": [
-        "ruleset",
-        "list"
-      ],
+      "path": ["ruleset", "list"],
       "usage": "gh ruleset list [flags]",
       "summary": "List rulesets for a repository or organization",
-      "aliases": [
-        [
-          "rs",
-          "ls"
-        ],
-        [
-          "ruleset",
-          "ls"
-        ]
-      ],
+      "aliases": [["rs", "ls"], ["ruleset", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "ruleset",
-        "view"
-      ],
+      "path": ["ruleset", "view"],
       "usage": "gh ruleset view [<ruleset-id>] [flags]",
       "summary": "View information about a ruleset",
       "aliases": [],
@@ -2346,9 +1574,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run"
-      ],
+      "path": ["run"],
       "usage": "gh run <command>",
       "summary": "View details about workflow runs",
       "aliases": [],
@@ -2356,10 +1582,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "cancel"
-      ],
+      "path": ["run", "cancel"],
       "usage": "gh run cancel [<run-id>] [flags]",
       "summary": "Cancel a workflow run",
       "aliases": [],
@@ -2367,10 +1590,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "delete"
-      ],
+      "path": ["run", "delete"],
       "usage": "gh run delete [<run-id>]",
       "summary": "Delete a workflow run",
       "aliases": [],
@@ -2378,10 +1598,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "download"
-      ],
+      "path": ["run", "download"],
       "usage": "gh run download [<run-id>] [flags]",
       "summary": "Download artifacts generated by a workflow run",
       "aliases": [],
@@ -2389,26 +1606,15 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "list"
-      ],
+      "path": ["run", "list"],
       "usage": "gh run list [flags]",
       "summary": "List recent workflow runs",
-      "aliases": [
-        [
-          "run",
-          "ls"
-        ]
-      ],
+      "aliases": [["run", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "rerun"
-      ],
+      "path": ["run", "rerun"],
       "usage": "gh run rerun [<run-id>] [flags]",
       "summary": "Rerun a run",
       "aliases": [],
@@ -2416,10 +1622,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "view"
-      ],
+      "path": ["run", "view"],
       "usage": "gh run view [<run-id>] [flags]",
       "summary": "View a summary of a workflow run",
       "aliases": [],
@@ -2427,10 +1630,7 @@
       "preview": false
     },
     {
-      "path": [
-        "run",
-        "watch"
-      ],
+      "path": ["run", "watch"],
       "usage": "gh run watch <run-id> [flags]",
       "summary": "Watch a run until it completes, showing its progress",
       "aliases": [],
@@ -2438,9 +1638,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search"
-      ],
+      "path": ["search"],
       "usage": "gh search <command>",
       "summary": "Search for repositories, issues, and pull requests",
       "aliases": [],
@@ -2448,10 +1646,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search",
-        "code"
-      ],
+      "path": ["search", "code"],
       "usage": "gh search code <query> [flags]",
       "summary": "Search within code",
       "aliases": [],
@@ -2459,10 +1654,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search",
-        "commits"
-      ],
+      "path": ["search", "commits"],
       "usage": "gh search commits [<query>] [flags]",
       "summary": "Search for commits",
       "aliases": [],
@@ -2470,10 +1662,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search",
-        "issues"
-      ],
+      "path": ["search", "issues"],
       "usage": "gh search issues [<query>] [flags]",
       "summary": "Search for issues",
       "aliases": [],
@@ -2481,10 +1670,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search",
-        "prs"
-      ],
+      "path": ["search", "prs"],
       "usage": "gh search prs [<query>] [flags]",
       "summary": "Search for pull requests",
       "aliases": [],
@@ -2492,10 +1678,7 @@
       "preview": false
     },
     {
-      "path": [
-        "search",
-        "repos"
-      ],
+      "path": ["search", "repos"],
       "usage": "gh search repos [<query>] [flags]",
       "summary": "Search for repositories",
       "aliases": [],
@@ -2503,9 +1686,7 @@
       "preview": false
     },
     {
-      "path": [
-        "secret"
-      ],
+      "path": ["secret"],
       "usage": "gh secret <command>",
       "summary": "Manage GitHub secrets",
       "aliases": [],
@@ -2513,42 +1694,23 @@
       "preview": false
     },
     {
-      "path": [
-        "secret",
-        "delete"
-      ],
+      "path": ["secret", "delete"],
       "usage": "gh secret delete <secret-name> [flags]",
       "summary": "Delete secrets",
-      "aliases": [
-        [
-          "secret",
-          "remove"
-        ]
-      ],
+      "aliases": [["secret", "remove"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "secret",
-        "list"
-      ],
+      "path": ["secret", "list"],
       "usage": "gh secret list [flags]",
       "summary": "List secrets",
-      "aliases": [
-        [
-          "secret",
-          "ls"
-        ]
-      ],
+      "aliases": [["secret", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "secret",
-        "set"
-      ],
+      "path": ["secret", "set"],
       "usage": "gh secret set <secret-name> [flags]",
       "summary": "Create or update secrets",
       "aliases": [],
@@ -2556,9 +1718,7 @@
       "preview": false
     },
     {
-      "path": [
-        "send-telemetry"
-      ],
+      "path": ["send-telemetry"],
       "usage": "gh send-telemetry",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -2566,84 +1726,39 @@
       "preview": false
     },
     {
-      "path": [
-        "skill"
-      ],
+      "path": ["skill"],
       "usage": "gh skill <command>",
       "summary": "Install and manage agent skills (preview)",
-      "aliases": [
-        [
-          "skills"
-        ]
-      ],
+      "aliases": [["skills"]],
       "kind": "group",
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "install"
-      ],
+      "path": ["skill", "install"],
       "usage": "gh skill install <repository> [<skill[@version]>] [flags]",
       "summary": "Install agent skills from a GitHub repository (preview)",
-      "aliases": [
-        [
-          "skill",
-          "add"
-        ],
-        [
-          "skills",
-          "add"
-        ]
-      ],
+      "aliases": [["skill", "add"], ["skills", "add"]],
       "kind": "command",
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "list"
-      ],
+      "path": ["skill", "list"],
       "usage": "gh skill list [flags]",
       "summary": "List installed skills (preview)",
-      "aliases": [
-        [
-          "skill",
-          "ls"
-        ],
-        [
-          "skills",
-          "ls"
-        ]
-      ],
+      "aliases": [["skill", "ls"], ["skills", "ls"]],
       "kind": "command",
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "preview"
-      ],
+      "path": ["skill", "preview"],
       "usage": "gh skill preview <repository> [<skill>] [flags]",
       "summary": "Preview a skill from a GitHub repository (preview)",
-      "aliases": [
-        [
-          "skill",
-          "show"
-        ],
-        [
-          "skills",
-          "show"
-        ]
-      ],
+      "aliases": [["skill", "show"], ["skills", "show"]],
       "kind": "command",
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "publish"
-      ],
+      "path": ["skill", "publish"],
       "usage": "gh skill publish [<directory>] [flags]",
       "summary": "Validate and publish skills to a GitHub repository (preview)",
       "aliases": [],
@@ -2651,10 +1766,7 @@
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "search"
-      ],
+      "path": ["skill", "search"],
       "usage": "gh skill search <query> [flags]",
       "summary": "Search for skills across GitHub (preview)",
       "aliases": [],
@@ -2662,10 +1774,7 @@
       "preview": true
     },
     {
-      "path": [
-        "skill",
-        "update"
-      ],
+      "path": ["skill", "update"],
       "usage": "gh skill update [<skill>...] [flags]",
       "summary": "Update installed skills to their latest versions (preview)",
       "aliases": [],
@@ -2673,9 +1782,7 @@
       "preview": true
     },
     {
-      "path": [
-        "ssh-key"
-      ],
+      "path": ["ssh-key"],
       "usage": "gh ssh-key <command>",
       "summary": "Manage SSH keys",
       "aliases": [],
@@ -2683,10 +1790,7 @@
       "preview": false
     },
     {
-      "path": [
-        "ssh-key",
-        "add"
-      ],
+      "path": ["ssh-key", "add"],
       "usage": "gh ssh-key add [<key-file>] [flags]",
       "summary": "Add an SSH key to your GitHub account",
       "aliases": [],
@@ -2694,10 +1798,7 @@
       "preview": false
     },
     {
-      "path": [
-        "ssh-key",
-        "delete"
-      ],
+      "path": ["ssh-key", "delete"],
       "usage": "gh ssh-key delete <id> [flags]",
       "summary": "Delete an SSH key from your GitHub account",
       "aliases": [],
@@ -2705,25 +1806,15 @@
       "preview": false
     },
     {
-      "path": [
-        "ssh-key",
-        "list"
-      ],
+      "path": ["ssh-key", "list"],
       "usage": "gh ssh-key list",
       "summary": "Lists SSH keys in your GitHub account",
-      "aliases": [
-        [
-          "ssh-key",
-          "ls"
-        ]
-      ],
+      "aliases": [["ssh-key", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "status"
-      ],
+      "path": ["status"],
       "usage": "gh status [flags]",
       "summary": "Print information about relevant issues, pull requests, and notifications across repositories",
       "aliases": [],
@@ -2731,9 +1822,7 @@
       "preview": false
     },
     {
-      "path": [
-        "variable"
-      ],
+      "path": ["variable"],
       "usage": "gh variable <command>",
       "summary": "Manage GitHub Actions variables",
       "aliases": [],
@@ -2741,26 +1830,15 @@
       "preview": false
     },
     {
-      "path": [
-        "variable",
-        "delete"
-      ],
+      "path": ["variable", "delete"],
       "usage": "gh variable delete <variable-name> [flags]",
       "summary": "Delete variables",
-      "aliases": [
-        [
-          "variable",
-          "remove"
-        ]
-      ],
+      "aliases": [["variable", "remove"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "variable",
-        "get"
-      ],
+      "path": ["variable", "get"],
       "usage": "gh variable get <variable-name> [flags]",
       "summary": "Get variables",
       "aliases": [],
@@ -2768,26 +1846,15 @@
       "preview": false
     },
     {
-      "path": [
-        "variable",
-        "list"
-      ],
+      "path": ["variable", "list"],
       "usage": "gh variable list [flags]",
       "summary": "List variables",
-      "aliases": [
-        [
-          "variable",
-          "ls"
-        ]
-      ],
+      "aliases": [["variable", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "variable",
-        "set"
-      ],
+      "path": ["variable", "set"],
       "usage": "gh variable set <variable-name> [flags]",
       "summary": "Create or update variables",
       "aliases": [],
@@ -2795,9 +1862,7 @@
       "preview": false
     },
     {
-      "path": [
-        "version"
-      ],
+      "path": ["version"],
       "usage": "gh version",
       "summary": "Built-in route hidden from gh help reference",
       "aliases": [],
@@ -2805,9 +1870,7 @@
       "preview": false
     },
     {
-      "path": [
-        "workflow"
-      ],
+      "path": ["workflow"],
       "usage": "gh workflow <command>",
       "summary": "View details about GitHub Actions workflows",
       "aliases": [],
@@ -2815,10 +1878,7 @@
       "preview": false
     },
     {
-      "path": [
-        "workflow",
-        "disable"
-      ],
+      "path": ["workflow", "disable"],
       "usage": "gh workflow disable [<workflow-id> | <workflow-name>]",
       "summary": "Disable a workflow",
       "aliases": [],
@@ -2826,10 +1886,7 @@
       "preview": false
     },
     {
-      "path": [
-        "workflow",
-        "enable"
-      ],
+      "path": ["workflow", "enable"],
       "usage": "gh workflow enable [<workflow-id> | <workflow-name>]",
       "summary": "Enable a workflow",
       "aliases": [],
@@ -2837,26 +1894,15 @@
       "preview": false
     },
     {
-      "path": [
-        "workflow",
-        "list"
-      ],
+      "path": ["workflow", "list"],
       "usage": "gh workflow list [flags]",
       "summary": "List workflows",
-      "aliases": [
-        [
-          "workflow",
-          "ls"
-        ]
-      ],
+      "aliases": [["workflow", "ls"]],
       "kind": "command",
       "preview": false
     },
     {
-      "path": [
-        "workflow",
-        "run"
-      ],
+      "path": ["workflow", "run"],
       "usage": "gh workflow run [<workflow-id> | <workflow-name>] [flags]",
       "summary": "Run a workflow by creating a workflow_dispatch event",
       "aliases": [],
@@ -2864,10 +1910,7 @@
       "preview": false
     },
     {
-      "path": [
-        "workflow",
-        "view"
-      ],
+      "path": ["workflow", "view"],
       "usage": "gh workflow view [<workflow-id> | <workflow-name> | <filename>] [flags]",
       "summary": "View the summary of a workflow",
       "aliases": [],

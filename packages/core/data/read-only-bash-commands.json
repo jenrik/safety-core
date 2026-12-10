@@ -1,15 +1,1 @@
-[
-  "ls",
-  "pwd",
-  "id",
-  "lsof",
-  "readlink",
-  "realpath",
-  "stat",
-  "test",
-  "which",
-  "sleep",
-  "wait",
-  "true",
-  "false"
-]
+["ls", "pwd", "id", "lsof", "readlink", "realpath", "stat", "test", "which", "sleep", "wait", "true", "false"]

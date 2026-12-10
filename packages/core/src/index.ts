@@ -48,7 +48,6 @@ export * from "./kubectl.js";
 export * from "./legacy-config.js";
 export * from "./messages.js";
 export * from "./patterns.js";
-export * from "./prompt.js";
 export * from "./policy/config.js";
 export * from "./policy/evaluate.js";
 export * from "./policy/events.js";
@@ -63,6 +62,7 @@ export * from "./policy/runtime.js";
 export * from "./policy/session.js";
 export * from "./policy/trace.js";
 export * from "./policy/types.js";
+export * from "./prompt.js";
 export * from "./secrets.js";
 export type { BundledBashAssets } from "./shell.js";
 export {
