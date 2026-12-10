@@ -10,3 +10,4 @@ packages/*/*.tgz
 packages/pi/extensions/extension.js
 packages/core/tree-sitter-bash.wasm
 tree-sitter-bash.wasm
+docs/api/
