@@ -72,6 +72,7 @@ repos:
         entry: markdownlint
         language: system
         files: \.(md|markdown)$
+        exclude: ^\.opencode/
 
       - id: ruff-check
         name: Ruff lint
