@@ -6,7 +6,6 @@
 
 This scope permits read-only repository search. It protects repository creation, migration, forking, editing, deletion, and every other mutating repository route.
 
-
 ## Accepted grammar
 
 The route is `tea {repos|repo} {search|s} [TERM ...]`; zero or more non-option terms are accepted after the leaf and may be interleaved with leaf options. Valueless `--watched`/`-w` and `--starred`/`-s` may repeat before `search`/`s`, after it, or after terms. At those same positions, `--owner`/`-O`, `--fields`/`-f`, `--type`/`-T`, `--page`/`-p`, `--login`/`-l`, and `--output`/`-o` may repeat and require one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same placement. After the leaf or after terms only, `--private` and `--archived` require one value, while `--topic`/`-t` is valueless. Long aliases allow separate or `=` values; ordinary short aliases allow separate values; named `-lm` allows only `-lm VALUE`. No attached short value or short cluster is accepted, except named `-lm` as an explicit alias.

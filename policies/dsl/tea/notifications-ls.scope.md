@@ -6,7 +6,6 @@
 
 This scope permits read-only notification listing. It protects notification read-state and pin-state mutations and every non-list notification route.
 
-
 ## Accepted grammar
 
 The complete route is `tea {notifications|notification|n} {ls|list}` and has zero operands. After the parent or leaf, each option may repeat: `--fields`/`-f`, `--types`/`-t`, `--states`/`-s`, `--page`/`-p`, `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, and `--output`/`-o` take one value; `--limit`, `--lm`, and named `-lm` also take one value; `--mine`/`-m` is valueless. Long aliases use separate or `=` values, ordinary shorts use separate values, and the named alias uses only `-lm VALUE`. No attached short value or short cluster is accepted; `-lm` is allowed only as the named limit alias.

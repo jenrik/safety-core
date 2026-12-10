@@ -6,7 +6,6 @@
 
 This scope permits read-only enumeration or detail inspection of administrative users. It protects all user-management mutations, including `create`/`add`/`new`, `edit`/`update`/`e`/`u`, and `delete`/`rm`/`remove`.
 
-
 ## Accepted grammar
 
 The route is `tea {admin|a} {users|u} [USER]`. `USER` is one non-option detail operand; it is optional, and no second operand is accepted. `list` and `ls` are delegated to the leaf scope.

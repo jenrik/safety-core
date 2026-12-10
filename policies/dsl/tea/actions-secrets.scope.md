@@ -9,7 +9,6 @@ protects repository Actions-secret state from creation, replacement, and
 deletion. At pinned commit `bcd62a1`, its parent default dispatches to the
 read-only secret listing.
 
-
 ## Accepted grammar
 
 The only route words are `tea {actions|action} {secrets|secret}`. There are no

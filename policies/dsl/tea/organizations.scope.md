@@ -10,7 +10,6 @@ other child route remain prompt-gated. The reviewed command definition is
 [`cmd/organizations.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/cmd/organizations.go)
 at Tea commit `bcd62a1`.
 
-
 ## Mandatory accepted grammar
 
 The route is exactly `tea {organizations|organization|org}` with zero

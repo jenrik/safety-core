@@ -6,7 +6,6 @@
 
 This scope permits read-only branch enumeration. It protects branch protection changes, unprotection, renaming, and other repository mutations.
 
-
 ## Accepted grammar
 
 The complete route is `tea {branches|branch|b} {list|ls}` with zero operands. Before or after `list`/`ls`, valueless `--comments` may repeat. At those same positions, `--fields`/`-f`, `--page`/`-p`, `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, and `--output`/`-o` may each repeat and require one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same parent-or-leaf placement. Long aliases use separate or `=` values, ordinary short aliases use separate values, and named `-lm` uses only `-lm VALUE`. `--comments` takes no value. No attached short value or short cluster is accepted; `-lm` is allowed only as the named alias.

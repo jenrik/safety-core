@@ -6,7 +6,6 @@
 
 This scope permits read-only repository enumeration. It protects repository creation, templating, forking, migration, deletion, editing, and every non-list repository route.
 
-
 ## Accepted grammar
 
 The complete route is `tea {repos|repo} {list|ls}` with zero operands. Before or after the leaf, valueless `--watched`/`-w` and `--starred`/`-s` may each repeat. At the same parent-or-leaf placement, `--owner`/`-O`, `--fields`/`-f`, `--type`/`-T`, `--page`/`-p`, `--login`/`-l`, and `--output`/`-o` may each repeat and require one value. `--limit`, `--lm`, and named alias `-lm` are one-value aliases with that placement and cardinality. Long aliases permit separate or `=` values, ordinary short aliases permit only separate values, and named `-lm` permits only `-lm VALUE`. Valueless flags accept no values. No attached short values or short clusters are accepted; `-lm` is explicitly a named alias, not a cluster.

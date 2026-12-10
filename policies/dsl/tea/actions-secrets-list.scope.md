@@ -6,7 +6,6 @@
 
 This scope permits read-only enumeration of Actions secret metadata. It protects secret creation, replacement, deletion, and secret-value mutation.
 
-
 ## Accepted grammar
 
 The route is `tea {actions|action} {secrets|secret} {list|ls}` with zero operands. Before the intermediate namespace or between that namespace and the leaf, inherited Actions flags allow `--repo VALUE` or `--repo=VALUE`, `--login VALUE` or `--login=VALUE`, and `--output VALUE`, `--output=VALUE`, or `-o VALUE`; each may repeat. After the leaf, leaf generic flags additionally allow `-r VALUE`, `--remote VALUE`, `--remote=VALUE`, `-R VALUE`, and `-l VALUE`. After the leaf only, `--page`/`-p` each takes one value, and `--limit`, `--lm`, and named `-lm` are one-value aliases. Attached short values and all short clusters defer; `-lm` is accepted only as the named separate-value alias.

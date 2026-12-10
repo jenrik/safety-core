@@ -6,7 +6,6 @@
 
 This scope permits Tea's read-only SSH-key listing parent route. It protects SSH-key addition and removal, which change account authentication material.
 
-
 ## Accepted grammar
 
 The parent route is `tea {ssh-keys|ssh-key}` with zero operands; `list`/`ls` is delegated to `ssh-keys-list`. At the parent only, `--login`/`-l`, `--output`/`-o`, and `--page`/`-p` each take one value and may repeat. `--limit`, `--lm`, and named alias `-lm` are one-value aliases with the same placement and cardinality. Long aliases allow separate or `=` values; ordinary short aliases allow only separate values; named `-lm` allows only `-lm VALUE`. No attached short values or short clusters are accepted.

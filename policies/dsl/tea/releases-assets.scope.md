@@ -8,7 +8,6 @@ This policy permits only Tea's read-only release-asset parent action, which
 lists the assets for releases. It protects remote release assets from the
 child actions that create or delete them.
 
-
 ## Accepted grammar
 
 The only route is:

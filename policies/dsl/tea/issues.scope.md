@@ -10,7 +10,6 @@ operand. The protected asset is remote issue state. This policy must not
 authorize creating an issue, editing an issue, reopening an issue, or closing
 an issue.
 
-
 ## Pinned Tea routes
 
 Tea `bcd62a1` defines the parent command in

@@ -6,7 +6,6 @@
 
 This scope permits listing Wiki pages only. It protects page mutations, page-detail routes, revision routes, and all non-list wiki commands.
 
-
 ## Accepted grammar
 
 The complete route is `tea wiki {list|ls}` with zero operands. Before or after the leaf, each of `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, `--fields`/`-f`, and `--page`/`-p` may repeat and requires exactly one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same placement. Long aliases accept `--long VALUE` and `--long=VALUE`; ordinary short aliases accept `-x VALUE`; named `-lm` accepts only `-lm VALUE`. Attached short forms and every other short cluster are forbidden.

@@ -6,7 +6,6 @@
 
 This scope permits the read-only listing of persisted Tea login configuration while not authorizing login creation, modification, deletion, default selection, credential-helper use, token refresh, or a single-login detail lookup. Tea `bcd62a1` implements the leaf by reading `config.GetLogins()` and printing the result; it does not make a Gitea API request. Sources: [`cmd/login.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/cmd/login.go) and [`cmd/login/list.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/cmd/login/list.go).
 
-
 ## Accepted grammar
 
 The route is exactly `tea {logins|login} {list|ls}`. The top-level token must be first: root-level options are not accepted. There are zero positional operands, including after `list` or `ls`.

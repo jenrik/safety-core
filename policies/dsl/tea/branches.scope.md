@@ -17,7 +17,6 @@ The authoritative upstream definitions are
 and
 [`cmd/flags/generic.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/cmd/flags/generic.go).
 
-
 ## Accepted grammar
 
 The only command-route tokens accepted by this policy are `branches`,

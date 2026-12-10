@@ -6,7 +6,6 @@
 
 This policy auto-permits only Tea's default, read-only repository Actions-variable listing. The protected asset is repository Actions-variable state: creating, setting, updating, deleting, removing, or otherwise changing a variable must not be auto-permitted by this policy. At Tea commit `bcd62a1`, the parent `actions variables` route dispatches the default list behavior; the relevant upstream sources are [`cmd/actions.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions.go), [`cmd/actions/variables.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/variables.go), and [`cmd/actions/variables/list.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/variables/list.go).
 
-
 ## Accepted grammar
 
 The route tokens are exactly `tea {actions|action} {variables|variable|vars|var}`. The invocation has no operands and must end immediately after the second route token or an accepted option/value sequence. The complete permitted route aliases are therefore `actions variables`, `actions variable`, `actions vars`, `actions var`, `action variables`, `action variable`, `action vars`, and `action var`.

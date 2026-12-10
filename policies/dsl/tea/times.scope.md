@@ -14,7 +14,6 @@ At pinned Tea commit `bcd62a1`, the parent command's action is
 The compatible parent route therefore inspects tracked-time data without
 selecting a child operation.
 
-
 ## Exact accepted grammar
 
 The complete accepted invocation grammar is:

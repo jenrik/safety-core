@@ -8,7 +8,6 @@ This policy grants only label enumeration. It protects remote label state and ev
 local path that Tea's `LabelsExport` can create or truncate when `--save`/`-s` is
 used. It does not grant a local label-export write.
 
-
 ## Accepted grammar
 
 The complete route is `tea {labels|label} {list|ls}` with no operands. The

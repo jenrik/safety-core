@@ -6,7 +6,6 @@
 
 This scope permits inspection of the currently authenticated Gitea user. It protects all remote Gitea mutation and every Tea route other than `whoami`.
 
-
 ## Accepted grammar
 
 The complete route is `tea whoami`; it has no aliases and accepts zero positional operands. Only after `whoami`, each of the following options may occur zero or more times and consumes exactly one value: `--login`/`-l`, `--repo`/`-r`, `--remote`/`-R`, and `--output`/`-o`.

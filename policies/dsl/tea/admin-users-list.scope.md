@@ -6,7 +6,6 @@
 
 This scope permits listing administrative users only. It protects user creation, modification, deletion, detail-route operands, and other admin actions.
 
-
 ## Accepted grammar
 
 The complete route is `tea {admin|a} {users|u} {list|ls}` with zero positional operands. After `users`/`u` or after `list`/`ls`, each of these can occur zero or more times and requires one value: `--fields`/`-f`, `--page`/`-p`, `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, and `--output`/`-o`. `--limit`, `--lm`, and named alias `-lm` are separate spellings of the one-value limit option with the same placement. Long options allow `--long VALUE` or `--long=VALUE`; ordinary short aliases allow only `-x VALUE`; the named alias allows only `-lm VALUE`. No attached short values or short clusters are accepted.

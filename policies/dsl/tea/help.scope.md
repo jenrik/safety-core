@@ -6,7 +6,6 @@
 
 This permission policy permits rendering Tea help. It protects local Tea configuration and files, remote Gitea state, and every non-help Tea operation from being authorized by this route.
 
-
 ## Exact route and tail grammar
 
 The route token is exactly `help` or its Tea alias `h`: `tea {help|h} TAIL...`. No root-level option may precede that token.

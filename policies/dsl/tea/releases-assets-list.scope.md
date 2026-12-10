@@ -6,7 +6,6 @@
 
 This scope permits only read-only enumeration of the attachments belonging to one remote release. It protects remote release assets from creation, replacement, deletion, and every other unreviewed release-asset operation. The pinned implementation first resolves the release by tag, then calls `ListReleaseAttachments`; it does not download an asset.
 
-
 ## Accepted grammar
 
 The route is exactly `tea {releases|release|r} {assets|asset|a} {list|ls} TAG`, where `TAG` is exactly one non-option operand. There are no root-level options: the first argument after `tea` must be a release-route alias.

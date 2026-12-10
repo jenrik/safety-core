@@ -6,7 +6,6 @@
 
 This scope permits only Tea's parent login inspection behavior: listing persisted login metadata or showing the metadata for one configured login. It protects persisted Tea login configuration, including stored credentials and default-login state, from login creation, editing, deletion, default selection, credential-helper actions, and OAuth refresh. At pinned Tea `bcd62a1`, no operand calls `RunLoginList`; one operand calls `runLoginDetail`. Neither parent action makes a Gitea API request. Sources: [`cmd/login.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/cmd/login.go) and [`modules/print/login.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1fb2ce6fdd51ebea91cc33ddbcae000b68/modules/print/login.go).
 
-
 ## Accepted grammar
 
 The route is exactly `tea {logins|login} [LOGIN]`. The top-level token must be first: root-level options are not accepted. `LOGIN` is optional, has cardinality zero or one, and must be one non-dash argv token. With no `LOGIN`, Tea lists configured logins; with one, it shows that login's details. A second bare operand defers.

@@ -23,11 +23,11 @@ function, and no nonempty/unknown `KUBECONFIG` or `HELM_KUBETOKEN`.
 | --- | --- |
 | `--help`, `--version`, `env`, `help [TOPIC ...]` | none |
 | `version` | `--short` |
-| `completion {bash|fish|powershell|zsh}` | none |
-| `repo {list|ls}` | `--output table`, `-o table`, `-otable` |
-| `{list|ls}` | `--namespace`/`-n`, `--output table`, `-o table`, `-otable`, `--all-namespaces`/`-A`, `--deployed`, `--failed`, `--pending`, `--superseded`, `--uninstalled`, `--uninstalling` |
-| `{history|hist} RELEASE` | `--namespace`/`-n`, `--output table`, `-o table`, `-otable`, `--show-rollback-revision` |
-| `{show|inspect} chart CHART` | `--version`, `--repo`, `--devel`, `--insecure-skip-tls-verify`, `--plain-http`, `--verify` |
+| `completion {bash\|fish\|powershell\|zsh}` | none |
+| `repo {list\|ls}` | `--output table`, `-o table`, `-otable` |
+| `{list\|ls}` | `--namespace`/`-n`, `--output table`, `-o table`, `-otable`, `--all-namespaces`/`-A`, `--deployed`, `--failed`, `--pending`, `--superseded`, `--uninstalled`, `--uninstalling` |
+| `{history\|hist} RELEASE` | `--namespace`/`-n`, `--output table`, `-o table`, `-otable`, `--show-rollback-revision` |
+| `{show\|inspect} chart CHART` | `--version`, `--repo`, `--devel`, `--insecure-skip-tls-verify`, `--plain-http`, `--verify` |
 | `search hub [KEYWORD]` | `--output table`, `-o table`, `-otable` |
 | `search repo [KEYWORD]` | `--output table`, `-o table`, `-otable`, `--devel`, `--versions`/`-l` |
 | `verify PATH` | none |

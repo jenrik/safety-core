@@ -6,7 +6,6 @@
 
 This scope permits only Tea's documented no-op Git credential-helper `store`/`erase` routes. It protects login setup, credential retrieval, login mutation, and every other Tea action from an automatic grant.
 
-
 ## Accepted grammar
 
 The complete route is `tea {logins|login} {helper|git-credential} {store|erase}`. All route aliases are exact. It accepts zero argv operands and no options; no option placement, attached short form, or cluster is accepted. The credential-helper protocol is stdin, not argv, and this policy does not parse or validate that stdin.

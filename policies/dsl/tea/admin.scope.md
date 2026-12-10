@@ -6,7 +6,6 @@
 
 This scope permits only Tea's read-only `admin` help route. It protects administrative-user management and every other administrator action from being treated as an automatic permission grant.
 
-
 ## Accepted grammar
 
 The complete accepted route is `tea {admin|a}` at end of arguments. It has zero operands and no options. `users` and `u` are child-route tokens, not operands accepted by this scope; the `admin-users` and `admin-users-list` scopes own them.

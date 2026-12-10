@@ -6,7 +6,6 @@
 
 This scope permits the read-only Wiki parent/help route. It protects wiki page creation, editing, deletion, and all child behavior not recognized by the dedicated read-only leaf scopes.
 
-
 ## Accepted grammar
 
 The parent route is exactly `tea wiki` and has zero operands. It has no route aliases. Before EOF on that parent route, each of `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, `--fields`/`-f`, and `--page`/`-p` may repeat and requires one value. `--limit`, `--lm`, and named alias `-lm` are one-value aliases with the same parent-only placement. Long aliases allow separate or `=` values, ordinary short aliases allow only separate values, and named `-lm` allows only `-lm VALUE`. No attached short value or short cluster is accepted.

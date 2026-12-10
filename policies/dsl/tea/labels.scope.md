@@ -8,7 +8,6 @@ This scope permits Tea's default label read at the `labels` parent route. It
 protects remote label mutation and the local file written by Tea's label export
 operation.
 
-
 ## Accepted grammar
 
 The complete parent route is `tea {labels|label}` with zero non-option

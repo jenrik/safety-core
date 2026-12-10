@@ -6,7 +6,6 @@
 
 This scope permits read-only inspection of comments for one issue or pull request. It protects comment creation, editing, deletion, and the mutating default/add route.
 
-
 ## Accepted grammar
 
 The route is `tea {comments|comment|c} {list|ls} ISSUE_OR_PR`; exactly one non-option index is required. `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, and `--output`/`-o` each require one value and may occur after the `comments` parent, after `list`/`ls`, or after the index. `--page`/`-p`, `--limit`, `--lm`, and named alias `-lm` each require one value but may occur only after `list`/`ls` or after the index; pagination is not accepted between the parent and the leaf. Long options allow a separate or `=` value; ordinary short aliases allow only a separate value; named `-lm` allows only `-lm VALUE`. Every option may repeat. Other attached short values and all short clusters are forbidden.

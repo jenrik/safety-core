@@ -6,7 +6,6 @@
 
 This scope permits read-only workflow enumeration. It protects workflow dispatch, enablement, disablement, and all other Actions mutations.
 
-
 ## Accepted grammar
 
 The route is `tea {actions|action} {workflows|workflow} {list|ls}` with zero operands. Before `workflows`/`workflow` or between that namespace and `list`/`ls`, inherited Actions flags allow `--repo VALUE` or `--repo=VALUE`, `--login VALUE` or `--login=VALUE`, and `--output VALUE`, `--output=VALUE`, or `-o VALUE`; each may repeat. After the leaf, leaf generic flags additionally allow `-r VALUE`, `--remote VALUE`, `--remote=VALUE`, `-R VALUE`, and `-l VALUE`. Every accepted option consumes one value. Neither attached short values nor short-option clusters are accepted.

@@ -6,7 +6,6 @@
 
 This scope permits read-only retrieval of one Wiki page. It protects page mutations and routes that list pages or inspect revision history.
 
-
 ## Accepted grammar
 
 The complete route is `tea wiki view PAGE`; `PAGE` is exactly one required non-option operand. Before `view`, after `view`, or after `PAGE`, each of `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, `--fields`/`-f`, and `--page`/`-p` may repeat and takes one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same placement. Long aliases permit separate or `=` values, ordinary shorts permit only separate values, and named `-lm` permits only `-lm VALUE`. Attached short values and short clusters are forbidden, except for `-lm` as the named alias.

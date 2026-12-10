@@ -6,7 +6,6 @@
 
 This scope permits read-only webhook listing. It protects webhook creation, updates, deletion, detail inspection routes, and delivery configuration.
 
-
 ## Accepted grammar
 
 The complete route is `tea {webhooks|webhook|hooks|hook} {list|ls}` with zero operands. Before or after `list`/`ls`, inherited `--org VALUE` and valueless `--global` may each repeat. At those same positions, each of `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, and `--page`/`-p` may repeat and requires one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with that same parent-or-leaf placement. Long aliases accept separate or `=` values, ordinary short aliases accept only separate values, and named `-lm` accepts only `-lm VALUE`. `--global` takes no value. No attached short value or short cluster is accepted; `-lm` is the sole named multi-character short alias.

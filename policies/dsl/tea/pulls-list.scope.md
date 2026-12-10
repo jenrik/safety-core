@@ -15,7 +15,6 @@ Sources: [`cmd/pulls.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/pul
 [`cmd/pulls/list.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/pulls/list.go),
 and Tea's shared listing and context flags at commit `bcd62a1`.
 
-
 ## Accepted grammar
 
 The complete permitted argv grammar is:

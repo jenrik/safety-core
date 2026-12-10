@@ -6,7 +6,6 @@
 
 This scope permits read-only retrieval of review comments for one pull request. It protects pull-review comments and the wider pull-review state from creation, reply, review, resolve, unresolve, approval, rejection, merge, edit, close, reopen, checkout, and every other route outside the grammar below.
 
-
 ## Accepted grammar
 
 The complete permitted grammar is:

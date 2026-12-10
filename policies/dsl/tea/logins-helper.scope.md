@@ -6,7 +6,6 @@
 
 This policy auto-permits only invocation of Tea's credential-helper parent command. It protects Git credential-helper configuration, Tea's persisted login configuration and access tokens, and credential-protocol input and output from an automatic grant. The permitted parent invocation has no child action; at pinned Tea `bcd62a1`, the potentially consequential children are `setup` (writes Git configuration) and `get` (reads stdin, may refresh an OAuth token, and writes a token to stdout).
 
-
 ## Accepted grammar
 
 The complete route is `tea {logins|login} [LOGIN-FLAG ...] {helper|git-credential} [PARENT-FLAG ...]`. `logins` and `login` are the only accepted top-level aliases; `helper` and `git-credential` are the only accepted helper aliases. The route has zero positional operands and no child command.

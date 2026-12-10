@@ -13,7 +13,6 @@ Sources: [`cmd/actions.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/a
 [`cmd/actions/runs.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/runs.go),
 and [`cmd/actions/runs/list.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/runs/list.go).
 
-
 ## Accepted grammar
 
 The complete permitted argv grammar is:

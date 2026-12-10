@@ -6,7 +6,6 @@
 
 This scope permits read-only organization enumeration. It protects organization creation, deletion, and all non-list organization routes.
 
-
 ## Accepted grammar
 
 The complete route is `tea {organizations|organization|org} {list|ls}` with zero operands. Before or after the leaf, `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, and `--page`/`-p` may each repeat and require one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same placement and cardinality. Long aliases use `--long VALUE` or `--long=VALUE`; ordinary short aliases use `-x VALUE`; named `-lm` uses only `-lm VALUE`. Attached short values and all short clusters are forbidden except for `-lm` as the named limit alias.

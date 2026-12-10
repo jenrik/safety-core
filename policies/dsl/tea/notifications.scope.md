@@ -6,7 +6,6 @@
 
 This scope permits Tea's read-only notification listing parent route. It protects notification state changes: `read`/`r`, `unread`/`u`, `pin`/`p`, and `unpin`.
 
-
 ## Accepted grammar
 
 The parent route is `tea {notifications|notification|n}` with zero operands. `ls`/`list` is a child route delegated to `notifications-ls`. At the parent only, the following may each occur zero or more times: one-value `--fields`/`-f`, `--types`/`-t`, `--states`/`-s`, `--page`/`-p`, `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, and `--output`/`-o`; one-value `--limit`, `--lm`, and named `-lm`; and valueless `--mine`/`-m`. Required long aliases use separate or `=` values, ordinary short aliases use separate values, and named `-lm` uses only `-lm VALUE`. `--mine` and `-m` take no value. No attached short values or short clusters are accepted; named `-lm` is an explicit alias, not a cluster.

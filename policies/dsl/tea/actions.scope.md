@@ -11,7 +11,6 @@ and workflow execution. The policy MUST NOT permit an Actions child route.
 
 Source: [`cmd/actions.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions.go).
 
-
 ## Accepted grammar
 
 The complete permitted argv grammar is:

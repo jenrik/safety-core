@@ -6,7 +6,6 @@
 
 This scope permits read-only revision-history inspection for one Wiki page. It protects Wiki mutations and all unrelated Wiki routes.
 
-
 ## Accepted grammar
 
 The complete route is `tea wiki {revisions|history} PAGE`; `PAGE` is exactly one required non-option operand. Before the child route, after it, or after `PAGE`, each of `--repo`/`-r`, `--remote`/`-R`, `--login`/`-l`, `--output`/`-o`, `--fields`/`-f`, and `--page`/`-p` may repeat and takes one value. `--limit`, `--lm`, and named `-lm` are one-value aliases with the same placement. Long aliases permit separate or `=` values, ordinary short aliases permit only separate values, and named `-lm` permits only `-lm VALUE`. All attached short values and other short clusters defer.

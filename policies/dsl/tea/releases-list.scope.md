@@ -6,7 +6,6 @@
 
 This policy permits only read-only enumeration of a repository's releases. It protects remote release state: release records, release metadata, and release assets from creation, editing, deletion, upload, download, or other mutation routes. It does not grant access to, or permission to alter, any protected asset.
 
-
 ## Accepted grammar
 
 The top-level command token must be `tea`, immediately followed by one of `releases`, `release`, or `r`. Root-level options are not accepted.

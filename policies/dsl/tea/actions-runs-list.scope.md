@@ -6,7 +6,6 @@
 
 This scope permits read-only Actions-run enumeration. It protects run cancellation/deletion and every other Actions mutation.
 
-
 ## Accepted grammar
 
 The route is `tea {actions|action} {runs|run} {list|ls}` with zero operands. Before the intermediate namespace or between that namespace and the leaf, inherited Actions flags allow `--repo VALUE` or `--repo=VALUE`, `--login VALUE` or `--login=VALUE`, and `--output VALUE`, `--output=VALUE`, or `-o VALUE`; each may repeat. After the leaf, leaf generic flags additionally allow `-r VALUE`, `--remote VALUE`, `--remote=VALUE`, `-R VALUE`, and `-l VALUE`. After the leaf only, `--page`/`-p`, `--status`, `--branch`, `--event`, `--actor`, `--since`, and `--until` each require one value; `--limit`, `--lm`, and named `-lm` are one-value aliases there. Each accepted option may repeat. Attached short values and short clusters are forbidden, except named `-lm` as the separate-value alias.

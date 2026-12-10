@@ -1,3 +1,5 @@
+# safety-core
+
 safety-core implement a common permission management and steering of agents.
 
 It uses the harness' native permission system where possible, and falls back on hooks for more advanced inspection and steering.

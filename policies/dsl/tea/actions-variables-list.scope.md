@@ -6,7 +6,6 @@
 
 This scope permits read-only Actions-variable enumeration. It protects variable creation, update, deletion, and all other Actions mutations.
 
-
 ## Accepted grammar
 
 The route is `tea {actions|action} {variables|variable|vars|var} {list|ls}` with zero operands. Before the intermediate namespace or between that namespace and the leaf, inherited Actions flags allow `--repo VALUE` or `--repo=VALUE`, `--login VALUE` or `--login=VALUE`, and `--output VALUE`, `--output=VALUE`, or `-o VALUE`; each may repeat. After the leaf, leaf generic flags additionally allow `-r VALUE`, `--remote VALUE`, `--remote=VALUE`, `-R VALUE`, and `-l VALUE`. After the leaf only, `--name` permits `--name VALUE` or `--name=VALUE`. Attached short values and every short cluster defer.

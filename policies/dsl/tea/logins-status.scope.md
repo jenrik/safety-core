@@ -6,7 +6,6 @@
 
 This scope permits inspection of stored-login authentication status. It protects persisted login configuration and every other login route, including add, edit, delete, default-setting, credential-helper setup, OAuth refresh, and logout.
 
-
 ## Accepted grammar
 
 The route aliases are exactly `tea {logins|login} status`; `status` has no alias. The policy accepts zero or one `LOGIN`, where `LOGIN` is one non-dash argv word. It may appear only after `status`, including after zero or more accepted route-position options; accepted options may also follow it. No root-level option is accepted. A second operand, a dash-prefixed operand, `--` as an option terminator, or any other route token defers.

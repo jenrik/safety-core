@@ -8,7 +8,6 @@
 persisted default-login selection. It must not grant permission to select or
 change that default login.
 
-
 ## Accepted invocation grammar
 
 The complete route is:

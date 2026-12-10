@@ -14,7 +14,6 @@ Sources: [`cmd/actions.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/a
 [`cmd/actions/workflows.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/workflows.go),
 and [`cmd/actions/workflows/list.go`](https://gitea.com/gitea/tea/src/commit/bcd62a1/cmd/actions/workflows/list.go).
 
-
 ## Complete policy-recognized grammar
 
 The policy-recognized route is:

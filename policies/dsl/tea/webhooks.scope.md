@@ -6,7 +6,6 @@
 
 This scope permits read-only enumeration or detail inspection of webhooks. It protects webhook creation, update, and deletion, which can change remote delivery behavior.
 
-
 ## Accepted grammar
 
 The direct parent route is `tea {webhooks|webhook|hooks|hook} [WEBHOOK_ID]`.
