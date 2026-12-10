@@ -8,8 +8,15 @@ const biomeConfig = JSON.parse(readFileSync(resolve(root, "biome.json"), "utf8")
 
 function fix(source: string) {
   const result = spawnSync(
-    "biome",
-    ["lint", "--write", "--unsafe", "--stdin-file-path=packages/core/tests/biome-block-statements-fixture.ts"],
+    process.execPath,
+    [
+      "run",
+      "biome",
+      "lint",
+      "--write",
+      "--unsafe",
+      "--stdin-file-path=packages/core/tests/biome-block-statements-fixture.ts",
+    ],
     { cwd: root, encoding: "utf8", input: source },
   );
   expect(result.error).toBeUndefined();
