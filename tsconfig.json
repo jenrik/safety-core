@@ -14,10 +14,9 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "types": ["bun"],
-    "baseUrl": ".",
     "paths": {
-      "@safety-core/core": ["packages/core/src/index.ts"],
-      "@safety-core/core/cli": ["packages/core/src/cli.ts"]
+      "@safety-core/core": ["./packages/core/src/index.ts"],
+      "@safety-core/core/cli": ["./packages/core/src/cli.ts"]
     }
   },
   "include": ["packages/**/*.ts", "scripts/**/*.ts"],

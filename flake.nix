@@ -110,11 +110,9 @@
               pkgs.bun
               pkgs.nodejs_22
               pkgs.protobuf
-              pkgs.typescript
               pkgs.python3
               pkgs.pre-commit
               pkgs.tea
-              pkgs.biome
               pkgs.nixfmt
               pkgs.markdownlint-cli
               pkgs.ruff
@@ -122,6 +120,7 @@
             ];
             shellHook = ''
               export SAFETY_CORE_DEV_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+              export PATH="$SAFETY_CORE_DEV_ROOT/node_modules/.bin:$PATH"
               if [ -d .git ] && command -v pre-commit >/dev/null 2>&1; then
                 pre-commit install >/dev/null
               fi
