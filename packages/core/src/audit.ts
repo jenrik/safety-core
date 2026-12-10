@@ -1,4 +1,4 @@
-// Filesystem audit log helper shared by opencode + claude-code adapters.
+// Filesystem audit log helper for safety-core audit records.
 // TODO: Replace kubectl-specific filesystem logging with policy-neutral audit
 // events from the configured evaluator and adapter-provided persistence sinks.
 

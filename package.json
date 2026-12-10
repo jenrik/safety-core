@@ -3,12 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Shared TypeScript safety-policy core for pi/opencode/claude-code coding-agent hooks",
+  "description": "Shared TypeScript safety-policy core for Pi and OpenCode coding-agent hooks",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build:native-packages": "bun scripts/build-native-node-packages.ts",
+    "docs:all": "typedoc --tsconfig tsconfig.typedoc.json --entryPointStrategy expand --exclude \"**/tests/**\" --out docs/api/all packages/*",
+    "docs:core": "typedoc --tsconfig tsconfig.typedoc.json --out docs/api/core packages/core/src/index.ts",
     "generate:prompt-proto": "bun scripts/generate-prompt-proto.ts",
     "typescheck": "tsc --noEmit",
     "test": "bun run build:native-packages && bun test",
@@ -17,7 +19,6 @@
   "dependencies": {
     "@bufbuild/protobuf": "2.16.0",
     "@safety-core/core": "file:packages/core",
-    "@safety-core/claude-code": "file:packages/claude-code",
     "@safety-core/pi": "file:packages/pi",
     "web-tree-sitter": "0.26.11",
     "tree-sitter-bash": "0.25.1"
@@ -26,6 +27,7 @@
     "@bufbuild/protoc-gen-es": "2.16.0",
     "@types/bun": "1.3.13",
     "tree-sitter-cli": "0.26.11",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "typedoc": "0.28.20"
   }
 }

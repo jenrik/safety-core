@@ -1,5 +1,5 @@
 {
-  description = "Shared TS safety-policy core for pi/opencode/claude-code coding-agent hooks";
+  description = "Shared TS safety-policy core for Pi and OpenCode coding-agent hooks";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
 
@@ -42,7 +42,6 @@
           inherit (sc)
             piExtensionDir
             opencodeV2Plugin
-            claudeCodeHooks
             safetyCoreCli
             core
             policySources

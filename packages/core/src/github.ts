@@ -1,7 +1,5 @@
 // Block direct HTTP requests to raw.githubusercontent.com and api.github.com,
 // steering agents toward `gh` CLI equivalents.
-// The Bash compatibility facade remains until Slice 6; Claude Code uses the
-// configured evaluator and keeps malformed-event fallback handling in its adapter.
 
 import { GITHUB_GENERIC_HINT } from "./messages.js";
 import { BLOCKED_GITHUB_DOMAINS } from "./patterns.js";

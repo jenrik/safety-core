@@ -97,11 +97,10 @@ const deny: BashPolicyEvaluation = {
 };
 const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: false }, events: [], traces: [] };
 
-test("production adapters distinguish absent, valid, and malformed inherited Bash functions", async () => {
+test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash functions", async () => {
   await initBundledBashParser();
   const { createOpenCodeV2PolicyRuntime } = await import("../../opencode/extension.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("../../opencode/tests/opencode-v2-runtime.ts");
-  const { evaluateClaudeBashPolicy } = await import("../../claude-code/_bash_policy.ts");
   const { createPiExtension } = await import("../extension.ts");
   const permission: ValidatedBashPolicy = {
     source: { canonicalPath: "/policies/helm" },
@@ -151,11 +150,6 @@ test("production adapters distinguish absent, valid, and malformed inherited Bas
       await opencode.evaluatePermission(permissionEventForCall);
       opencode.after(event);
       expect(permissionEventForCall.effect, body ?? "absent").toBe(allowed ? "allow" : "ask");
-      const claude = evaluateClaudeBashPolicy(
-        { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "helm list" } },
-        { runtime: loaded },
-      );
-      expect(claude?.kind, body ?? "absent").toBe(allowed ? "allow" : undefined);
       const pi = await handlers.get("tool_call")!(
         { toolName: "bash", toolCallId: "helm", input: { command: "helm list" } },
         {

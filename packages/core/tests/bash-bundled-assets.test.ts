@@ -15,13 +15,13 @@ afterAll(() => {
   }
 });
 
-test("resolves generated source, packed core, and source adapter grammars independently of the runtime", () => {
+test("resolves generated source, packed core, and source Pi adapter grammars independently of the runtime", () => {
   const runtimePath = join(root, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm");
   const grammarPath = join(root, "packages", "core", "tree-sitter-bash.wasm");
   for (const modulePath of [
     join(root, "packages", "core", "src", "shell.ts"),
     join(root, "packages", "core", "dist", "index.js"),
-    join(root, "packages", "claude-code", "bash_policy.ts"),
+    join(root, "packages", "pi", "extension.ts"),
   ]) {
     expect(resolveBundledBashAssets(pathToFileURL(modulePath).href, runtimePath), modulePath).toEqual({
       grammarPath,

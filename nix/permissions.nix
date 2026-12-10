@@ -31,7 +31,6 @@ in
     };
     completePolicySources = mkEnableOption "the complete packaged DSL policy source set";
     installCli = mkEnableOption "install the packaged safety-core CLI";
-    installClaudeBashHook = mkEnableOption "install the packaged immutable-session Claude Bash hook";
     prCreate = {
       enable = mkEnableOption "generate and add a repository-scoped gh pr create DSL policy source";
       allowedRepositories = mkOption {
@@ -92,10 +91,6 @@ in
 
   config = {
     home.packages = optional cfg.installCli safetyCore.safetyCoreCli;
-    xdg.configFile."safety-core/claude/bash_policy.mjs" = mkIf cfg.installClaudeBashHook {
-      source = "${safetyCore.claudeCodeHooks}/bash_policy.mjs";
-      executable = true;
-    };
     xdg.configFile."safety-core/config.json".text = builtins.toJSON {
       version = 1;
       policies = map toString sources;
@@ -116,26 +111,5 @@ in
         judgeModel = cfg.pi.judgeModel;
       };
     };
-    programs.claude-code.settings.hooks.PreToolUse = mkIf cfg.installClaudeBashHook (mkAfter [
-      {
-        matcher = "Bash";
-        hooks = [
-          {
-            type = "command";
-            command = "\${XDG_CONFIG_HOME:-$HOME/.config}/safety-core/claude/bash_policy.mjs";
-          }
-        ];
-      }
-    ]);
-    programs.claude-code.settings.hooks.SessionStart = mkIf cfg.installClaudeBashHook (mkAfter [
-      {
-        hooks = [
-          {
-            type = "command";
-            command = "\${XDG_CONFIG_HOME:-$HOME/.config}/safety-core/claude/bash_policy.mjs";
-          }
-        ];
-      }
-    ]);
   };
 }

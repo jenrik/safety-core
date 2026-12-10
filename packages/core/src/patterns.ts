@@ -1,7 +1,7 @@
 // Shared pattern lists for the LLM safety hook.
 //
 // These are the source of truth used by every harness adapter
-// (claude-code, pi, opencode). Do not fork these lists into an adapter.
+// (Pi and OpenCode). Do not fork these lists into an adapter.
 
 import readOnlyBashCommandsData from "../data/read-only-bash-commands.json" with { type: "json" };
 

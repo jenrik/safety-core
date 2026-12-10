@@ -35,26 +35,14 @@ policies add coverage, while a guard denial from any selected source wins.
 At startup, paths are canonicalized and the raw configuration and policy bytes
 are SHA-256 hashed. Treat that identity as part of the review: a symlink target,
 changed source, or changed selected project is a different policy. `validate`
-prints the selected identities. Claude verifies the same snapshot for each
-isolated hook; OpenCode and Pi retain the startup object, so restart those
-harnesses after editing sources.
+prints the selected identities. OpenCode and Pi retain the startup object, so
+restart those harnesses after editing sources.
 
 Use `safety-core policy validate /absolute/path/source.policy.json` while
 authoring a declarative source without selecting a full runtime configuration.
 It checks the closed document schema, rejects any state without a possible
 transition path from `start`, and rejects a permission policy whose reachable
 states cannot produce an `allow` or `deny` decision.
-
-### Claude code-policy dependency boundary
-
-Claude's isolated-hook manifest fixes configured code-policy entry-file bytes,
-but it cannot fully freeze the bytes of allowed code-policy dependencies loaded
-by a later hook. A dependency changed between hooks can therefore affect that
-later evaluation even when the configured entry file still matches the manifest.
-Operators should use self-contained bundled policy sources. This is the same
-class of filesystem TOCTOU limitation described in the [session identity
-documentation](./read-only-command-profiles.md#policy-source-and-session-identity)
-and [executable identity limitations](./executable-identity-limitations.md).
 
 ## DCRM documents
 

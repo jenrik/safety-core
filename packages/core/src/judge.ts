@@ -10,7 +10,6 @@
 // The core defines the judge prompt, patterns, and response parsing.
 // Harness adapters inject a JudgeProvider — a function that knows how to
 // call a model using that harness's native provider configuration.
-// Claude Code uses its native `type: "prompt"` hook instead of this module.
 //
 // Harness adapters store a verdict per tool call in the `tool_call` /
 // `PreToolUse` event handler, and the TUI reads it back in `renderCall`.
@@ -94,7 +93,6 @@ export function clearJudgeVerdicts(): void {
 // ── Judge trigger patterns ──────────────────────────────────────────────────
 
 /** Substring patterns that trigger the LLM judge for a Bash command.
- *  Mirrors the secretIfPatterns in claude-code/default.nix.
  *  Deliberately excludes *.sops.yaml: SOPS-encrypted files are read-safe. */
 export const SECRET_JUDGE_PATTERNS: readonly string[] = [
   "*secret*",
@@ -122,8 +120,7 @@ export function shouldInvokeJudge(command: string): boolean {
 // ── Judge prompt ────────────────────────────────────────────────────────────
 
 /**
- * System prompt for the LLM judge. Shared with Claude Code's
- * secretJudgePrompt (in claude-code/default.nix).
+ * System prompt for the LLM judge.
  */
 export const JUDGE_SYSTEM_PROMPT = `You are a pragmatic security gate for an autonomous coding agent. Decide if the shell command below is safe to run WITHOUT human approval.
 

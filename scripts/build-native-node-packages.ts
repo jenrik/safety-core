@@ -26,7 +26,7 @@ async function build(
   }
 }
 
-for (const packageName of ["core", "pi", "claude-code"]) {
+for (const packageName of ["core", "pi"]) {
   rmSync(resolve(root, "packages", packageName, "dist"), { force: true, recursive: true });
   mkdirSync(resolve(root, "packages", packageName, "dist"), { recursive: true });
 }
@@ -44,18 +44,3 @@ await build("packages/pi/extension.ts", "packages/pi/extensions", [
   "@earendil-works/pi-tui",
   "typebox",
 ]);
-
-for (const hook of [
-  "bash_policy",
-  "github_raw_redirect",
-  "kubectl_secret_audit_log",
-  "secret_command_reminder",
-  "secrets_policy",
-]) {
-  await build(
-    `packages/claude-code/${hook}.ts`,
-    "packages/claude-code/dist",
-    ["@safety-core/core"],
-    "#!/usr/bin/env node\n",
-  );
-}

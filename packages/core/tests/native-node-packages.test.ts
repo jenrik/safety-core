@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../../../scripts/build-bash-grammar.ts";
 
 const root = resolve(import.meta.dir, "../../..");
-const packageDirectories = ["core", "pi", "claude-code"] as const;
+const packageDirectories = ["core", "pi"] as const;
 const generatedTarballs: string[] = [];
 const packedTarballs = new Map<(typeof packageDirectories)[number], string>();
 
@@ -111,11 +111,10 @@ test("packed core includes the reproducibly generated patched Bash grammar", () 
 test("packed packages install; property: core CLI rejects 1,024 unsupported commands", () => {
   const core = pack("core");
   const pi = pack("pi");
-  const claude = pack("claude-code");
   const installation = mkdtempSync(join(tmpdir(), "safety-core-native-package-"));
   try {
     run("npm", ["init", "--yes"], installation);
-    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi, claude], installation);
+    run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
     const result = run(
       "node",
       [
@@ -131,18 +130,6 @@ test("packed packages install; property: core CLI rejects 1,024 unsupported comm
       installation,
     );
     expect(JSON.parse(result)).toEqual({ parsed: "program" });
-    expect(
-      run(
-        join(installation, "node_modules", ".bin", "safety-core-claude-github-raw-redirect"),
-        [],
-        installation,
-        JSON.stringify({
-          hook_event_name: "PreToolUse",
-          tool_name: "WebFetch",
-          tool_input: { url: "https://api.github.com/user" },
-        }),
-      ),
-    ).toContain('"permissionDecision":"deny"');
     const cli = spawnSync(join(installation, "node_modules", ".bin", "safety-core"), ["validate"], {
       cwd: installation,
       encoding: "utf8",
@@ -199,20 +186,6 @@ test("packed packages install; property: core CLI rejects 1,024 unsupported comm
       },
     );
     expect(packagedPolicyTest.status).toBe(0);
-    const bashHook = spawnSync(join(installation, "node_modules", ".bin", "safety-core-claude-bash-policy"), [], {
-      cwd: installation,
-      encoding: "utf8",
-      input: JSON.stringify({
-        hook_event_name: "PreToolUse",
-        tool_name: "Bash",
-        tool_input: { command: "printf package-installed" },
-        session_id: "missing",
-        cwd: installation,
-      }),
-    });
-    expect(bashHook.status).toBe(2);
-    expect(bashHook.stderr).toContain("SessionStart must establish it before PreToolUse");
-
     run(
       "node",
       [

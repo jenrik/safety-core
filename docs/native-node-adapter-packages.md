@@ -2,9 +2,9 @@
 
 ## Goal
 
-Make harness integrations installable by non-Nix users through each harness's
-native Node plugin mechanism. This is a distribution change: the shared policy
-engine remains common, while harness entrypoints are published independently.
+Make the Pi integration installable by non-Nix users through its native Node
+plugin mechanism. The shared policy engine remains common; OpenCode continues
+to use its Nix-packaged V2 plugin.
 
 Nix remains the only policy distribution mechanism for now. No safety-core npm
 package may ship policy files. A future native policy distributor should write
@@ -64,38 +64,6 @@ dependencies of this package. `@safety-core/core` remains its sole runtime
 dependency. The extension keeps its existing `/safety-core` TUI-only settings
 and session-local auto-approve/judge behavior.
 
-## Claude Code
-
-`@safety-core/claude-code` provides each existing hook as a Node executable and
-as an export. Install it where the hook commands are on `PATH`:
-
-```sh
-npm install --global @safety-core/claude-code
-```
-
-For the immutable Bash policy hook, configure Claude Code with the same command
-for both lifecycle events:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [{
-      "matcher": "Bash",
-      "hooks": [{ "type": "command", "command": "safety-core-claude-bash-policy" }]
-    }],
-    "SessionStart": [{
-      "hooks": [{ "type": "command", "command": "safety-core-claude-bash-policy" }]
-    }]
-  }
-}
-```
-
-The command receives Claude's hook-event JSON on stdin and preserves the native
-stdout `hookSpecificOutput` and exit-code protocol. Other exported commands
-retain the existing secrets, GitHub redirect, audit, and reminder behaviors.
-The package has no Claude Code runtime dependency; it only requires Node and
-`@safety-core/core`.
-
 ## Implementation work
 
 1. Convert the repository's Node build layout into publishable package
@@ -106,8 +74,8 @@ The package has no Claude Code runtime dependency; it only requires Node and
    is stable.
 4. Keep policies absent from every npm tarball; add a test that fails if policy
    source files are included.
-5. Publish Pi and Claude Code entrypoint packages without moving policy sources
-   out of Nix distribution.
+5. Publish the Pi entrypoint package without moving policy sources out of Nix
+   distribution.
 
 ## Research references
 
@@ -115,4 +83,3 @@ The package has no Claude Code runtime dependency; it only requires Node and
 - Experimental v2 Promise API: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/src/v2/promise/README.md>
 - Experimental v2 Effect API: <https://github.com/anomalyco/opencode/blob/dev/packages/plugin/src/v2/effect/README.md>
 - Pi package documentation: <https://pi.dev/docs/latest/packages>
-- Claude Code hooks reference: <https://code.claude.com/docs/en/hooks>

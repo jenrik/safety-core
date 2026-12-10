@@ -7,7 +7,7 @@
   pkgs,
 }:
 # Shared TypeScript core for the LLM safety hook, plus per-harness artifacts
-# that wrap it for claude-code, pi, and opencode.
+# that wrap it for Pi and OpenCode.
 #
 # Design notes
 # ------------
@@ -18,10 +18,6 @@
 #   through `@safety-core/core`. Each Nix extension is a directory containing
 #   index.ts, node_modules/, and the parser assets; this keeps bare imports
 #   resolvable through Home Manager's extension symlink.
-#
-# * Claude Code invokes hooks as bare commands, so its adapters must be
-#   self-contained node scripts. We esbuild-bundle each hook script into an
-#   executable .mjs with a pinned node shebang; no runtime resolution needed.
 #
 # * Shell parsing is backed by tree-sitter-bash via web-tree-sitter (pure JS
 #   WASM runtime — no native addons). We bundle the runtime and grammar WASM
@@ -288,60 +284,4 @@ in
   # Compatibility alias for Home Manager and callers using the former name.
   safetyCoreCli = core;
 
-  # Standalone bundled hook scripts for claude-code. Produces a directory of
-  # executable .mjs files matching the original .py names one-for-one.
-  claudeCodeHooks = stdenv.mkDerivation {
-    pname = "claude-code-safety-hooks";
-    version = "0";
-    src = ./.;
-    nativeBuildInputs = [ esbuild ];
-    doCheck = true;
-    buildPhase = ''
-      runHook preBuild
-      mkdir -p $out
-
-      # Copy WASM assets into the output directory so bundled adapters can
-      # find them at runtime (relative to their own location).
-      cp -r ${wasmAssets}/node_modules $out/
-      cp ${wasmAssets}/tree-sitter-bash.wasm $out/
-
-      for f in packages/claude-code/*.ts; do
-        name=$(basename "$f" .ts)
-        # Underscore-prefixed files are shared internals, not hook entrypoints.
-        case "$name" in _*) continue ;; esac
-        esbuild \
-          --bundle \
-          --platform=node \
-          --format=esm \
-          --target=node20 \
-           --external:web-tree-sitter \
-           --external:@bufbuild/protobuf \
-           --alias:@safety-core/core=./packages/core/src/index.ts \
-          --outfile="$out/$name.mjs" \
-          --banner:js='#!${nodejs_22}/bin/node' \
-          "$f"
-        chmod +x "$out/$name.mjs"
-      done
-      runHook postBuild
-    '';
-    checkPhase = ''
-      runHook preCheck
-      mkdir -p "$TMPDIR/config/safety-core" "$TMPDIR/state"
-      cat > "$TMPDIR/config/safety-core/config.json" <<'EOF'
-      ${checkConfig}
-      EOF
-      printf '%s' '{"hook_event_name":"SessionStart","session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
-        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs"
-      printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git --version"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
-        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs" \
-        | grep -q '"permissionDecision":"allow"'
-      printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat credentials.json"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
-        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs" \
-        | grep -q '"permissionDecision":"deny"'
-      test -z "$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo uncovered"},"session_id":"packaged-check","cwd":"'"$TMPDIR"'"}' \
-        | SAFETY_CORE_CONFIG_HOME="$TMPDIR/config" SAFETY_CORE_STATE_HOME="$TMPDIR/state" "$out/bash_policy.mjs")"
-      runHook postCheck
-    '';
-    dontInstall = true;
-  };
 }
