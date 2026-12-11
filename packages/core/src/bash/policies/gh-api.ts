@@ -1,4 +1,3 @@
-import { isGithubGraphqlEndpoint } from "../../github.js";
 import type { PolicyEvidence } from "../outcome.js";
 
 export type GhApiInvocationDecision =
@@ -13,9 +12,6 @@ export function analyzeGhApiInvocation(input: {
   readonly methodAmbiguous?: boolean;
   readonly unsafeOrMalformed?: boolean;
 }): GhApiInvocationDecision {
-  if (input.endpoint && isGithubGraphqlEndpoint(input.endpoint)) {
-    return deny("gh api GraphQL endpoints are not permitted by the read-only API profile");
-  }
   if (input.methodAmbiguous) {
     return defer();
   }

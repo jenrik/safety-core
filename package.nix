@@ -272,6 +272,7 @@ in
 
   codePolicies = {
     apiFixture = mkCodePolicy "api-fixture" "policies/code/api-fixture.policy.ts";
+    githubHttp = mkCodePolicy "github-http" "policies/code/github-http.policy.ts";
   };
 
   inherit

@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type BashPolicyEvaluation,
-  buildGithubSuggestion,
   completePolicyInitialEnvironment,
   evaluateLoadedPolicies,
   forwardPermissionPrompt,
@@ -514,12 +513,10 @@ test("Pi synthesizes a defer reason for uncovered invocations and unmodelled con
   }
 });
 
-test("Pi preserves actionable GitHub CLI steering when blocking Bash", async () => {
+test("Pi preserves code-policy denial guidance when blocking Bash", async () => {
   const { createPiExtension } = await import("../extension.ts");
   const handlers = new Map<string, Function>();
-  const suggestion = buildGithubSuggestion(
-    "https://raw.githubusercontent.com/NixOS/nixpkgs/main/pkgs/by-name/pi/pi-coding-agent/package.nix",
-  );
+  const suggestion = "Use the GitHub CLI instead of direct HTTP.";
   const githubDeny: BashPolicyEvaluation = {
     ...deny,
     traces: [

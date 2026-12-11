@@ -81,13 +81,6 @@ export const READING_COMMANDS: ReadonlySet<string> = new Set([
 // shell-escape (`!cmd` / `:!cmd`) from an interactive session.
 export const AUTO_ALLOW_READONLY_COMMANDS: readonly string[] = readOnlyBashCommandsData;
 
-// ─── GitHub direct-HTTP block ────────────────────────────────────────────────
-
-export const BLOCKED_GITHUB_DOMAINS: readonly string[] = ["raw.githubusercontent.com", "api.github.com"];
-
-// HTTP client executables considered when scanning a shell command.
-export const HTTP_TOOLS: ReadonlySet<string> = new Set(["curl", "wget", "http", "httpie", "fetch", "httpx"]);
-
 // ─── kubectl ─────────────────────────────────────────────────────────────────
 
 // kubectl flags that consume the NEXT token as their value (i.e. `--flag value`,

@@ -1,4 +1,3 @@
-import { detectBlockedDomain, isGithubGraphqlEndpoint } from "../github.js";
 import { stripQuotes } from "../shell.js";
 import type { BashCommand, BashRedirect, BashRedirectKind, BashWord, SourceSpan } from "./cst.js";
 import {
@@ -40,8 +39,12 @@ export interface ExpansionUnknownReason {
     | "unsupported-word";
   readonly span: SourceSpan;
   readonly variable?: string;
-  readonly blockedGithubDomain?: string;
-  readonly githubGraphqlEndpoint?: true;
+  /** Non-serialized source pieces of an unresolved word; binding values are referenced by name. */
+  readonly sourceFragments?: readonly (
+    | { readonly kind: "literal"; readonly value: string }
+    | { readonly kind: "binding"; readonly variable: string }
+    | { readonly kind: "unknown" }
+  )[];
 }
 
 export interface ResolvedUnknownWord {
@@ -235,10 +238,35 @@ function expandStaticText(
   let firstUnknown: ResolvedUnknownWord | undefined;
   let unknownMaySplit = false;
   const fragments: SymbolicWordFragment[] = [];
-  const appendUnknown = (word: ResolvedUnknownWord): void => {
+  const sourceFragments: NonNullable<ExpansionUnknownReason["sourceFragments"]>[number][] = [];
+  let sourceLiteral = "";
+  const flushSourceLiteral = (): void => {
+    if (sourceLiteral) {
+      sourceFragments.push(freeze({ kind: "literal", value: sourceLiteral }));
+      sourceLiteral = "";
+    }
+  };
+  const appendLiteral = (literal: string): void => {
+    value += literal;
+    sourceLiteral += literal;
+  };
+  const withCurrentSourceFragments = (word: ResolvedUnknownWord): ResolvedUnknownWord => {
+    const current = sourceLiteral
+      ? [...sourceFragments, freeze({ kind: "literal" as const, value: sourceLiteral })]
+      : sourceFragments;
+    return current.length > 0 ? withSourceFragments(word, current) : word;
+  };
+  const appendUnknown = (
+    word: ResolvedUnknownWord,
+    sourceFragment: NonNullable<ExpansionUnknownReason["sourceFragments"]>[number] = UNKNOWN_FRAGMENT,
+  ): void => {
     if (value.length > 0) {
       fragments.push(freeze({ kind: "literal", value }));
       value = "";
+    }
+    flushSourceLiteral();
+    if (sourceFragment.kind !== "unknown" || sourceFragments.at(-1)?.kind !== "unknown") {
+      sourceFragments.push(sourceFragment);
     }
     if (fragments.at(-1)?.kind !== "unknown") {
       fragments.push(UNKNOWN_FRAGMENT);
@@ -251,7 +279,7 @@ function expandStaticText(
     const character = text[index]!;
 
     if (character === "\\" && quote === "single") {
-      value += character;
+      appendLiteral(character);
       index++;
       continue;
     }
@@ -267,10 +295,10 @@ function expandStaticText(
         continue;
       }
       if (escaped && (quote !== "double" || escaped === "$" || escaped === "\\" || escaped === '"')) {
-        value += escaped;
+        appendLiteral(escaped);
         index += 2;
       } else {
-        value += character;
+        appendLiteral(character);
         index++;
       }
       continue;
@@ -296,25 +324,23 @@ function expandStaticText(
       continue;
     }
     if (quote === null && context !== "here-string" && (character === "*" || character === "?" || character === "[")) {
-      appendUnknown(
-        unresolved("globbing", span, undefined, detectBlockedDomain(text) ?? undefined, isGithubGraphqlEndpoint(text)),
-      );
+      appendUnknown(unresolved("globbing", span));
       index++;
       continue;
     }
     if (quote === null && character === "$" && text[index + 1] === "'") {
       const end = ansiCQuoteEnd(text, index + 2);
       if (end < 0) {
-        return unresolved("unsupported-dollar-expansion", span);
+        return withCurrentSourceFragments(unresolved("unsupported-dollar-expansion", span));
       }
       if (context === "here-string") {
         const decoded = decodeInlineAnsiQuote(text.slice(index + 2, end));
         if (decoded === undefined) {
-          return unresolved("unsupported-dollar-expansion", span);
+          return withCurrentSourceFragments(unresolved("unsupported-dollar-expansion", span));
         }
-        value += decoded;
+        appendLiteral(decoded);
       } else {
-        value += stripQuotes(text.slice(index, end + 1));
+        appendLiteral(stripQuotes(text.slice(index, end + 1)));
       }
       index = end + 1;
       continue;
@@ -322,10 +348,21 @@ function expandStaticText(
     if (quote !== "single" && character === "$") {
       const expansion = expandVariableAt(text, index, span, environment, context, quote === "double");
       if (expansion.kind === "unknown") {
-        appendUnknown(expansion.value);
+        const variable = expansion.variable ?? expansion.value.reason.variable;
+        appendUnknown(
+          expansion.value,
+          variable === undefined ? UNKNOWN_FRAGMENT : freeze({ kind: "binding", variable }),
+        );
       } else {
         value += expansion.value.value;
-        containsBindingValue ||= isBindingResolvedWord(expansion.value);
+        const fromBinding = isBindingResolvedWord(expansion.value);
+        containsBindingValue ||= fromBinding;
+        if (expansion.variable !== undefined) {
+          flushSourceLiteral();
+          sourceFragments.push(freeze({ kind: "binding", variable: expansion.variable }));
+        } else if (!fromBinding) {
+          sourceLiteral += expansion.value.value;
+        }
       }
       index = expansion.next;
       continue;
@@ -341,7 +378,7 @@ function expandStaticText(
       continue;
     }
 
-    value += character;
+    appendLiteral(character);
     index++;
   }
 
@@ -351,9 +388,11 @@ function expandStaticText(
   if (value.length > 0) {
     fragments.push(freeze({ kind: "literal", value }));
   }
+  flushSourceLiteral();
   const hasLiteral = fragments.some((fragment) => fragment.kind === "literal" && fragment.value.length > 0);
+  const unresolvedWord = sourceFragments.length > 0 ? withSourceFragments(firstUnknown, sourceFragments) : firstUnknown;
   return withSymbolicShape(
-    firstUnknown,
+    unresolvedWord,
     freeze({
       fragments: freeze(fragments),
       fields: unknownMaySplit ? (hasLiteral ? "one-or-more" : "zero-or-more") : "one",
@@ -413,8 +452,13 @@ function decodeInlineAnsiQuote(content: string): string | undefined {
 }
 
 type VariableExpansion =
-  | { readonly kind: "known"; readonly value: ResolvedKnownWord; readonly next: number }
-  | { readonly kind: "unknown"; readonly value: ResolvedUnknownWord; readonly next: number };
+  | { readonly kind: "known"; readonly value: ResolvedKnownWord; readonly next: number; readonly variable?: string }
+  | {
+      readonly kind: "unknown";
+      readonly value: ResolvedUnknownWord;
+      readonly next: number;
+      readonly variable?: string;
+    };
 
 function expandVariableAt(
   text: string,
@@ -486,12 +530,12 @@ function resolveVariable(
   const binding = lookupBinding(environment, variable).value;
   if (binding.kind === "unset") {
     if (environment.missingBindings === "unset" || hasBinding(environment, variable)) {
-      return { kind: "known", value: resolvedKnown(""), next };
+      return { kind: "known", value: resolvedKnown(""), next, variable };
     }
-    return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next };
+    return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next, variable };
   }
   if (binding.kind !== "known") {
-    return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next };
+    return { kind: "unknown", value: unresolved("unknown-variable", span, variable), next, variable };
   }
   if (
     !quoted &&
@@ -501,17 +545,12 @@ function resolveVariable(
   ) {
     return {
       kind: "unknown",
-      value: unresolved(
-        "unquoted-expansion",
-        span,
-        variable,
-        detectBlockedDomain(binding.value) ?? undefined,
-        isGithubGraphqlEndpoint(binding.value),
-      ),
+      value: unresolved("unquoted-expansion", span, variable),
       next,
+      variable,
     };
   }
-  return { kind: "known", value: resolvedKnown(binding.value, true), next };
+  return { kind: "known", value: resolvedKnown(binding.value, true), next, variable };
 }
 
 function ansiCQuoteEnd(text: string, start: number): number {
@@ -620,22 +659,30 @@ function bindingValue(word: ResolvedWord) {
   return word.kind === "known" ? known(word.value) : unknown({ kind: word.reason.kind, span: word.reason.span });
 }
 
-function unresolved(
-  kind: ExpansionUnknownReason["kind"],
-  span: SourceSpan,
-  variable?: string,
-  blockedGithubDomain?: string,
-  githubGraphqlEndpoint = false,
-): ResolvedUnknownWord {
+function unresolved(kind: ExpansionUnknownReason["kind"], span: SourceSpan, variable?: string): ResolvedUnknownWord {
   return freeze({
     kind: "unknown",
     reason: freeze({
       kind,
       span: freeze({ start: span.start, end: span.end }),
       ...(variable ? { variable } : {}),
-      ...(blockedGithubDomain ? { blockedGithubDomain } : {}),
-      ...(githubGraphqlEndpoint ? { githubGraphqlEndpoint: true as const } : {}),
     }),
+  });
+}
+
+function withSourceFragments(
+  word: ResolvedUnknownWord,
+  sourceFragments: readonly NonNullable<ExpansionUnknownReason["sourceFragments"]>[number][],
+): ResolvedUnknownWord {
+  const reason: ExpansionUnknownReason = { ...word.reason };
+  // Keep the hint available to policies without leaking it into ordinary JSON traces.
+  Object.defineProperty(reason, "sourceFragments", {
+    value: freeze([...sourceFragments]),
+    enumerable: false,
+  });
+  return freeze({
+    kind: "unknown",
+    reason: freeze(reason),
   });
 }
 

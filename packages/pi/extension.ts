@@ -5,7 +5,6 @@ import { Container, type SettingItem, SettingsList, Text } from "@earendil-works
 import {
   type BashPolicyEvaluation,
   buildJudgeUserPrompt,
-  checkWebfetchUrl,
   clearJudgeVerdict,
   clearJudgeVerdicts,
   completePolicyInitialEnvironment,
@@ -372,12 +371,6 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       const path = (event.input as { path?: string })?.path;
       if (path && isSecretPath(path)) {
         return { block: true, reason: SECRET_BLOCK_MESSAGE };
-      }
-    }
-    if (event.toolName === "webfetch" || event.toolName === "web_fetch") {
-      const reason = checkWebfetchUrl((event.input as { url?: string })?.url ?? "");
-      if (reason) {
-        return { block: true, reason };
       }
     }
     if (event.toolName !== "bash") {

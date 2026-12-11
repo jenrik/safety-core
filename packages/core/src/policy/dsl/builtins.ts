@@ -118,12 +118,6 @@ export const BUILTINS_V1: Readonly<Record<string, BuiltinDefinition>> = Object.f
     "O(n)",
     "ASCII normalization of Kubernetes resource singular/plural aliases.",
   ),
-  normalizeGitHubEndpoint: builtin(
-    ["stringish"],
-    "string",
-    "O(n)",
-    "Lexical normalization of a GitHub API endpoint path.",
-  ),
   environmentLookup: builtin(["string"], "environment-value", "O(n)", "Known/unknown/absent event environment lookup."),
   environmentIsPresent: builtin(["environment-value"], "bool", "O(1)", "Environment presence predicate."),
   environmentIsKnown: builtin(["environment-value"], "bool", "O(1)", "Known environment value predicate."),
@@ -198,12 +192,6 @@ export const BUILTINS_V1: Readonly<Record<string, BuiltinDefinition>> = Object.f
     "bool",
     "O(1)",
     "Whether an immutable input word came from a resolved binding.",
-  ),
-  inputBlockedDomain: builtin(
-    ["stringish"],
-    "string",
-    "O(1)",
-    "Blocked-domain metadata on an immutable unresolved input word.",
   ),
   domainToken: builtin(
     ["stringish", "string"],

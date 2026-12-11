@@ -288,7 +288,6 @@ The table below is the closed v1 catalogue (also available in v2).
 | `repositoryMatches` | `(repository, string, string, string) -> bool` | `O(n)` | finite repository allowlists |
 | `repositoryMatchesOrganization` | `(repository, string, string) -> bool` | `O(n)` | finite organization allowlists |
 | `normalizeKubernetesResource` | `(stringish) -> string` | `O(n)` | singular/plural resource aliases |
-| `normalizeGitHubEndpoint` | `(stringish) -> string` | `O(n)` | GitHub API endpoint paths |
 | `environmentLookup` | `(string) -> environment-value` | `O(n)` | env routing |
 | `environmentIsPresent` | `(environment-value) -> bool` | `O(1)` | env presence |
 | `environmentIsKnown` | `(environment-value) -> bool` | `O(1)` | env proof |
@@ -312,7 +311,6 @@ The table below is the closed v1 catalogue (also available in v2).
 | `isInPipeline` | `() -> bool` | `O(1)` | pipeline context |
 | `processEffectIs` | `(string) -> bool` | `O(1)` | process effects |
 | `inputIsBindingResolved` | `(stringish) -> bool` | `O(1)` | binding-derived input provenance |
-| `inputBlockedDomain` | `(stringish) -> string` | `O(1)` | unresolved-input blocked-domain metadata |
 | `domainToken` | `(stringish, string) -> bool` | `O(nm)` | ASCII domain mention with hostname boundaries |
 
 Every binding records its origin. `inherited` bindings come from the harness

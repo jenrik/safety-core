@@ -4,7 +4,6 @@ import {
   type BashPolicyEvaluation,
   buildJudgeUserPrompt,
   checkBashFilePermissions,
-  checkWebfetchUrl,
   completePolicyInitialEnvironment,
   createOpenCodeBashPreflights,
   createOpenCodeFilePermissions,
@@ -151,12 +150,6 @@ export async function createOpenCodeV2PolicyRuntime(
       const tool = normalizeOpenCodeV2ToolName(event.tool);
       if (tool === "read" && isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
         throw new Error(`Blocked by safety policy: ${SECRET_BLOCK_MESSAGE}`);
-      }
-      if (tool === "webfetch") {
-        const reason = checkWebfetchUrl(String(args.url ?? ""));
-        if (reason) {
-          throw new Error(reason);
-        }
       }
       if (tool !== "bash") {
         return;

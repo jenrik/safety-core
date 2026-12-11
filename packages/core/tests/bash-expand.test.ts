@@ -167,6 +167,39 @@ describe("static Bash word expansion", () => {
     expect(JSON.stringify(unquoted)).not.toContain("suffix");
   });
 
+  test("property: unresolved-word hints retain literals and binding names without copying binding values", () => {
+    for (let seed = 0; seed < 128; seed++) {
+      const value = `https://api.github.com/graphql/route-${seed.toString(36)}`;
+      const resolved = expandWord(word("$URL?query=*"), fromInitialEnvironment({ URL: value }));
+
+      expect(resolved.kind).toBe("unknown");
+      if (resolved.kind !== "unknown") {
+        continue;
+      }
+      expect(resolved.reason.sourceFragments).toEqual([
+        { kind: "binding", variable: "URL" },
+        { kind: "unknown" },
+        { kind: "literal", value: "query=" },
+        { kind: "unknown" },
+      ]);
+      expect(JSON.stringify(resolved)).not.toContain(value);
+      expect(JSON.stringify(resolved)).not.toContain("sourceFragments");
+    }
+
+    const literal = expandWord(word("https://api.github.com/graphql?query=*"), fromInitialEnvironment());
+    expect(literal).toMatchObject({
+      kind: "unknown",
+      reason: {
+        sourceFragments: [
+          { kind: "literal", value: "https://api.github.com/graphql" },
+          { kind: "unknown" },
+          { kind: "literal", value: "query=" },
+          { kind: "unknown" },
+        ],
+      },
+    });
+  });
+
   test("property: quoting changes symbolic cardinality without exposing literal canaries", () => {
     for (let index = 0; index < 64; index++) {
       const canary = `symbolic-canary-${index}`;

@@ -37,7 +37,6 @@ export type Outcome = SafeOutcome | IndeterminateOutcome | FailureOutcome | Deny
 export interface PolicyEvidence {
   readonly name:
     | "secret-read"
-    | "github-http"
     | "kubectl"
     | "unsupported-shell-source"
     | "gh-api"

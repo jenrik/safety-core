@@ -16,13 +16,6 @@ To create or update: use shell redirection (>, >>) — never re-read to verify; 
 
 If this file is a placeholder/template (e.g. *.env.example), the hook would have allowed it. If you believe this is a false positive, consider renaming the file.`;
 
-export const GITHUB_GENERIC_HINT = `Prefer native gh commands where possible (always prefer over direct API):
-  gh issue list/view  ·  gh pr list/view  ·  gh release list/view
-  gh run list/view  ·  gh repo view  ·  gh search issues/repos/code
-  gh label list  ·  gh workflow list  ·  gh gist list
-
-Use \`gh api <path>\` only when no native subcommand covers your use case.`;
-
 export function buildSecretBlockMessage(reason: string): string {
   return `BLOCKED by secrets-policy safety hook: ${reason}\n\n${SECRET_BLOCK_MESSAGE}`;
 }

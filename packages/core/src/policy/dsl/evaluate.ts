@@ -962,8 +962,6 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
       );
     case "normalizeKubernetesResource":
       return isUnknown(strings[0]) ? UNKNOWN : normalizeKubernetes(strings[0] as string);
-    case "normalizeGitHubEndpoint":
-      return isUnknown(strings[0]) ? UNKNOWN : normalizeEndpoint(strings[0] as string);
     case "environmentLookup":
       return environmentLookup(context.event, string(0));
     case "environmentIsPresent":
@@ -1110,8 +1108,6 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
       return strings[0] === context.event.processEffect;
     case "inputIsBindingResolved":
       return isInputReference(args[0]) ? isBindingResolvedWord(args[0].word) : UNKNOWN;
-    case "inputBlockedDomain":
-      return isInputReference(args[0]) && !isKnown(args[0].word) ? (args[0].word.reason.blockedGithubDomain ?? "") : "";
     case "domainToken":
       return isUnknown(strings[0]) || isUnknown(strings[1])
         ? UNKNOWN
@@ -1297,9 +1293,6 @@ function normalizeKubernetes(value: string): string {
   const lower = asciiCase(value, false);
   return lower.endsWith("ies") ? `${lower.slice(0, -3)}y` : lower.endsWith("s") ? lower.slice(0, -1) : lower;
 }
-function normalizeEndpoint(value: string): string {
-  return `/${value.split("/").filter(Boolean).join("/")}`;
-}
 function requiresKnownOperands(name: string): boolean {
   return ![
     "environmentIsPresent",
@@ -1333,8 +1326,7 @@ function nonStringOperandBuiltin(name: string): boolean {
     name === "repositoryMatchesOrganization" ||
     name === "environmentAnyUnsafe" ||
     name === "assignmentsAreSubset" ||
-    name === "longOptionPrefixesAny" ||
-    name === "inputBlockedDomain"
+    name === "longOptionPrefixesAny"
   );
 }
 function isLocation(value: unknown): value is InputLocation {

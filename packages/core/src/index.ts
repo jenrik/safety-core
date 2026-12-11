@@ -33,7 +33,6 @@ export { analyzeGhApiInvocation } from "./bash/policies/gh-api.js";
 export type { GhPrCreatePolicy } from "./bash/policies/gh-pr-create.js";
 export { analyzeGhPrCreateInvocation } from "./bash/policies/gh-pr-create.js";
 export { analyzeGitReadOnlyInvocation } from "./bash/policies/git.js";
-export { analyzeGithubHttpInvocation } from "./bash/policies/github.js";
 export { analyzeKubectlInvocation } from "./bash/policies/kubectl.js";
 export { analyzeSecretReadInvocation } from "./bash/policies/secrets.js";
 export {
@@ -42,7 +41,6 @@ export {
   policyInitialEnvironment,
 } from "./bash/policy-environment.js";
 export * from "./config.js";
-export * from "./github.js";
 export * from "./judge.js";
 export * from "./kubectl.js";
 export * from "./legacy-config.js";

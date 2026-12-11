@@ -36,11 +36,6 @@ export const ghApiHandler = Object.freeze<PolicyObserver>({
           ),
         );
       }
-      if (
-        cursor.invocation.argv.some((argument) => argument.kind === "unknown" && argument.reason.githubGraphqlEndpoint)
-      ) {
-        return deniedGraphql(context);
-      }
       const conservative = cursor.invocation.argv.map((argument) =>
         argument.kind === "known" ? argument.value : "safety-core-unresolved-argument",
       );
@@ -115,14 +110,6 @@ function unresolvedGhApiRoute(context: Parameters<PolicyObserver["observe"]>[1])
       }).evidence,
     ),
   );
-}
-
-function deniedGraphql(context: Parameters<PolicyObserver["observe"]>[1]) {
-  const decision = analyzeGhApiInvocation({ endpoint: "graphql", explicitMethod: "GET", hasParametersOrBody: false });
-  if (decision.kind !== "deny") {
-    throw new Error("GraphQL endpoint must be denied");
-  }
-  return observePolicy(policyDeny(context.span, decision.evidence));
 }
 
 function hasUnresolvedMethodValue(args: readonly ResolvedWord[]): boolean {

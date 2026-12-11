@@ -17,10 +17,12 @@ let
     allowedRepositories = cfg.prCreate.allowedRepositories;
     allowedOrganizations = cfg.prCreate.allowedOrganizations;
   };
-  sources =
-    cfg.policySources
-    ++ (if cfg.completePolicySources then completeSources else [ ])
-    ++ optional cfg.prCreate.enable prSource;
+  sources = [
+    safetyCore.codePolicies.githubHttp
+  ]
+  ++ cfg.policySources
+  ++ (if cfg.completePolicySources then completeSources else [ ])
+  ++ optional cfg.prCreate.enable prSource;
 in
 {
   options.programs.safetyCorePermissions = {
