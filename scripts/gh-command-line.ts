@@ -3,7 +3,7 @@ import {
   GH_READ_ONLY_RULES,
   type GhCommandRule,
   type GhFlagGrammar,
-} from "../policies/gh-read-only.js";
+} from "./gh-read-only-inventory.js";
 
 export interface ParsedGhOption {
   readonly identity: string;

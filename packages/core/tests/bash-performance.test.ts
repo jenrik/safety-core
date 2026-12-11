@@ -2,10 +2,12 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Environment, fromInitialEnvironment } from "../src/bash/environment.ts";
+import { dispatchCommand, preflightCommand } from "../src/bash/dispatch.ts";
+import { type Environment, fromInitialEnvironment, fromVerifiedInitialEnvironment } from "../src/bash/environment.ts";
 import { safe } from "../src/bash/outcome.ts";
 import { DEFAULT_BASH_ANALYSIS_LIMITS, type DispatchTarget, runSteps } from "../src/bash/runner.ts";
-import { analyzeBashAuthorization, initBashParser, parseBashProgram } from "../src/index.ts";
+import { walkProgram } from "../src/bash/walker.ts";
+import { initBashParser, parseBashProgram } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-performance-"));
 
@@ -81,12 +83,27 @@ test("projects a long mixed short-circuit chain within the one-second guideline"
 });
 
 function analyze(source: string, limits = DEFAULT_BASH_ANALYSIS_LIMITS) {
-  return analyzeBashAuthorization({
-    source,
+  const parsed = parseBashProgram(source);
+  if (parsed.kind !== "program") {
+    throw new Error("expected valid Bash performance fixture");
+  }
+  const environment = fromVerifiedInitialEnvironment(
+    {},
+    {
+      functionDepth: limits.maxFunctionDepth,
+      nestedScriptDepth: limits.maxNestedScriptDepth,
+      steps: limits.maxSteps,
+      workItems: limits.maxWorkItems,
+    },
+  );
+  return runSteps(
+    walkProgram(parsed, {
+      environment,
+      dispatchCommand,
+      preflightCommand,
+    }),
     limits,
-    includeBaseHandlers: false,
-    initialEnvironment: { kind: "verified", values: {} },
-  });
+  );
 }
 
 function functionChain(depth: number): string {

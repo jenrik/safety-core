@@ -72,32 +72,6 @@ export const POLICY_ENVIRONMENT_ROUTES: readonly PolicyEnvironmentRoute[] = Obje
   sharedDefer("ZDOTDIR", "Redirects zsh startup-file discovery."),
 ]);
 
-export const GH_DEFER_ENVIRONMENT_NAMES: readonly string[] = Object.freeze([
-  ...POLICY_ENVIRONMENT_ROUTES.filter((route) => route.scope === "gh" && route.disposition === "defer").map(
-    (route) => route.name,
-  ),
-]);
-
-/** Variables consulted by common gh startup or by both owned network routes. */
-export const GH_GLOBAL_DEFER_ENVIRONMENT_NAMES: readonly string[] = Object.freeze([
-  "GH_CONFIG_DIR",
-  "GH_HOST",
-  "GH_DEBUG",
-  "DEBUG",
-  "CLICOLOR_FORCE",
-  "GH_COLOR_LABELS",
-  "GH_ACCESSIBLE_COLORS",
-  "GH_FORCE_TTY",
-  "GH_PATH",
-  "GH_TELEMETRY",
-  "GH_TELEMETRY_SAMPLE_RATE",
-]);
-
-export const GH_API_DEFER_ENVIRONMENT_NAMES: readonly string[] = Object.freeze([
-  ...GH_GLOBAL_DEFER_ENVIRONMENT_NAMES,
-  "GH_REPO",
-]);
-
 /**
  * Capture reviewed behavior facts and exported Bash definitions. Authentication
  * tokens and other unknown process variables are omitted; function values are

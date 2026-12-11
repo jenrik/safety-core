@@ -1,45 +1,18 @@
 import { SECRET_EXCEPTIONS, SECRET_PATTERNS } from "../../patterns.js";
-import type { NormalizedCommand, NormalizedRedirect, ResolvedWord } from "../expand.js";
+import type { NormalizedRedirect } from "../expand.js";
 import { isBindingResolvedWord } from "../word-provenance.js";
 
-export type SecretReadPolicyDecision =
+type SecretRedirectDecision =
   | { readonly kind: "allow"; readonly evidence: { readonly name: "secret-read"; readonly decision: "allow" } }
   | {
       readonly kind: "deny";
       readonly evidence: { readonly name: "secret-read"; readonly decision: "deny"; readonly reason: string };
     };
 
-/** The pure secret classifier only needs the invocation fields it inspects. */
-export type SecretReadInvocation = Pick<NormalizedCommand, "executable" | "argv" | "redirects"> & {
-  readonly executable: ResolvedWord | null;
-  readonly argv: readonly ResolvedWord[];
-  readonly redirects: readonly NormalizedRedirect[];
-};
-
-export function analyzeSecretReadInvocation(invocation: SecretReadInvocation): SecretReadPolicyDecision {
-  const redirect = analyzeSecretRedirectInvocation(invocation);
-  if (redirect.kind === "deny") {
-    return redirect;
-  }
-  for (const argument of invocation.argv) {
-    if (argument.kind !== "known" || argument.value.startsWith("-")) {
-      continue;
-    }
-    if (isSecretPath(argument.value)) {
-      return deny(
-        isBindingResolvedWord(argument)
-          ? `bash \`${executableName(invocation)}\` on a protected secret file`
-          : `bash \`${executableName(invocation)}\` on '${basename(argument.value)}'`,
-      );
-    }
-  }
-  return Object.freeze({ kind: "allow", evidence: Object.freeze({ name: "secret-read", decision: "allow" }) });
-}
-
 /** Apply secret input-redirection protection before executable-specific policy. */
-export function analyzeSecretRedirectInvocation(
-  invocation: Pick<SecretReadInvocation, "redirects">,
-): SecretReadPolicyDecision {
+export function analyzeSecretRedirectInvocation(invocation: {
+  readonly redirects: readonly NormalizedRedirect[];
+}): SecretRedirectDecision {
   for (const redirect of invocation.redirects) {
     if (redirect.kind !== "input" || redirect.target?.kind !== "known") {
       continue;
@@ -55,12 +28,8 @@ export function analyzeSecretRedirectInvocation(
   return Object.freeze({ kind: "allow", evidence: Object.freeze({ name: "secret-read", decision: "allow" }) });
 }
 
-function deny(reason: string): SecretReadPolicyDecision {
+function deny(reason: string): SecretRedirectDecision {
   return Object.freeze({ kind: "deny", evidence: Object.freeze({ name: "secret-read", decision: "deny", reason }) });
-}
-
-function executableName(invocation: SecretReadInvocation): string {
-  return invocation.executable?.kind === "known" ? invocation.executable.value : "reader";
 }
 
 function isSecretPath(path: string): boolean {

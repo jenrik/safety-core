@@ -65,14 +65,8 @@ import {
 
 export interface BashWalkContext {
   readonly environment: Environment;
-  /** Injected by Task 6: the walker has no command-policy registry of its own. */
+  /** Structural shell dispatch; command permissions are evaluated from events. */
   readonly dispatchCommand: (request: BashDispatchRequest) => BashDispatchResult;
-  readonly observeShellFunction?: (
-    command: NormalizedCommand,
-    span: SourceSpan,
-    provenance: BashExecutionProvenance,
-    inPipeline: boolean,
-  ) => Outcome;
   /** Deny-only structural check that runs before retained substitutions. */
   readonly preflightCommand: (request: BashPreflightRequest) => BashPreflightResult;
   /** Shadow-only generic policy trace sink; it cannot alter traversal. */
@@ -1441,14 +1435,6 @@ function scheduleFunctionCall(
   const callerIo = input.io;
   const callerRedirects = input.inheritedRedirects;
   input = withRedirectContext(input, normalized);
-  const observation = context.observeShellFunction?.(normalized, span, input.provenance, inPipeline);
-  if (observation?.kind === "deny") {
-    complete(addOutcome(input, observation));
-    return;
-  }
-  if (observation) {
-    input = addOutcome(input, observation);
-  }
   if (mayResolveExternally) {
     context.recordPolicyEvent?.(
       projectExecutionGapEvent("ambiguous-shell-function", {

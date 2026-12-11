@@ -1,7 +1,5 @@
 import type { CommandHandler } from "../dispatch.js";
-import { secretReaderHandler } from "./secret-reader-utils.js";
 
-export const sourceHandler = secretReaderHandler("source");
 export const sourceExecutionHandler = Object.freeze<CommandHandler>({
   name: "source",
   handle(_cursor, context) {

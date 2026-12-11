@@ -66,8 +66,8 @@ and argument values before DSL evaluation. Unresolved executable or argument
 bindings defer, and leading assignments on the invocation still defer. The
 policy also defers transparent wrappers and commands reached through `eval`,
 shell-command, or binding-derived-script provenance. These conditions are
-evaluated by the DSL; the reverted native strict profile remains conservative
-and defers dry-run applies.
+evaluated by the DSL permission policy; there is no parallel native strict
+profile.
 
 It defers missing inputs, `apply` child commands such as `set-last-applied`,
 arbitrary positional operands, `--`, unknown flags, malformed or duplicate

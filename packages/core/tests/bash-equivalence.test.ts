@@ -2,10 +2,9 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type InvocationCursor, observePolicy, type PolicyObserver } from "../src/bash/dispatch.ts";
-import { lookupBinding } from "../src/bash/environment.ts";
-import { safe } from "../src/bash/outcome.ts";
-import { analyzeBashAuthorization, initBashParser } from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { type BashPolicyEvent, type InvocationView } from "../src/policy/types.ts";
+import { initBashParser } from "../src/shell.ts";
 import {
   assertEquivalentOracleFinalBindings,
   assertEquivalentOracleTrace,
@@ -169,28 +168,19 @@ test.each([
 });
 
 test("keeps unsupported mutation neutral and taints subsequent expansion", () => {
-  const invocations: InvocationCursor[] = [];
-  const result = analyzeBashAuthorization({
+  const result = analyzeBashWithPolicies({
     source: 'X=known; eval "$PAYLOAD"; record-command "$X"',
     initialEnvironment: { kind: "verified", values: { BASE: "root" } },
-    includeBaseHandlers: false,
-    handlers: [recordingHandler(invocations)],
+    policies: [],
   });
+  const invocations = invocationEvents(result.events).filter(
+    (event) => event.executable?.kind === "known" && event.executable.value === "record-command",
+  );
 
-  expect(result.verdict).toEqual({ kind: "neutral" });
+  expect(result.decision).not.toBe("deny");
   expect(invocations).toHaveLength(1);
-  expect(invocations[0]?.invocation.argv).toEqual([expect.objectContaining({ kind: "unknown" })]);
+  expect(invocations[0]?.argv).toEqual([expect.objectContaining({ kind: "unknown" })]);
 });
-
-function recordingHandler(invocations: InvocationCursor[]): PolicyObserver {
-  return Object.freeze({
-    name: "record-command",
-    observe(cursor: InvocationCursor) {
-      invocations.push(cursor);
-      return observePolicy(safe());
-    },
-  });
-}
 
 async function expectEquivalent(
   source: string,
@@ -201,65 +191,56 @@ async function expectEquivalent(
     finalBindingNames.length > 0
       ? await runBashOracleWithFinalBindings(source, environment, finalBindingNames)
       : { trace: await runBashOracle(source, environment), finalBindings: undefined };
-  const invocations: InvocationCursor[] = [];
-  let finalBindings: ReturnType<typeof renderFinalBindings> | undefined;
-  const result = analyzeBashAuthorization({
+  const result = analyzeBashWithPolicies({
     source: finalBindingNames.length > 0 ? `${source}\ncapture-final` : source,
     initialEnvironment: { kind: "verified", values: environment },
-    includeBaseHandlers: false,
-    handlers: [
-      recordingHandler(invocations),
-      finalBindingHandler(finalBindingNames, (snapshot) => {
-        finalBindings = snapshot;
-      }),
-    ],
+    policies: [],
   });
+  const allInvocations = invocationEvents(result.events);
+  const invocations = allInvocations.filter(
+    (event) => event.executable?.kind === "known" && event.executable.value === "record-command",
+  );
+  const finalEvent = allInvocations.find(
+    (event) => event.executable?.kind === "known" && event.executable.value === "capture-final",
+  );
 
-  expect(result.verdict.kind).not.toEqual("deny");
+  expect(result.decision).not.toBe("deny");
   assertEquivalentOracleTrace(renderInvocations(invocations, ["BASE", "D", "EXPORTED", "F", "X"]), oracle.trace);
   if (oracle.finalBindings) {
-    expect(finalBindings).toBeDefined();
-    assertEquivalentOracleFinalBindings(finalBindings!, oracle.finalBindings);
+    expect(finalEvent).toBeDefined();
+    assertEquivalentOracleFinalBindings(renderFinalBindings(finalEvent!, finalBindingNames), oracle.finalBindings);
   }
 }
 
-function finalBindingHandler(
-  names: readonly string[],
-  capture: (snapshot: ReturnType<typeof renderFinalBindings>) => void,
-): PolicyObserver {
-  return Object.freeze({
-    name: "capture-final",
-    observe(cursor: InvocationCursor) {
-      capture(renderFinalBindings(cursor, names));
-      return observePolicy(safe());
-    },
-  });
+function invocationEvents(events: readonly BashPolicyEvent[]): InvocationView[] {
+  return events.filter((event): event is InvocationView => event.kind === "invocation");
 }
 
-function renderInvocations(invocations: readonly InvocationCursor[], names: readonly string[]) {
+function renderInvocations(invocations: readonly InvocationView[], names: readonly string[]) {
   return invocations.map((cursor) => ({
-    argv: cursor.invocation.argv.map((word) => (word.kind === "known" ? word.value : "<unknown>")),
+    argv: cursor.argv.map((word) => (word.kind === "known" ? word.value : "<unknown>")),
     environment: Object.fromEntries(
       names.flatMap((name) => {
-        const binding = lookupBinding(cursor.invocation.environment, name);
-        return binding.exported && binding.value.kind === "known" ? [[name, binding.value.value]] : [];
+        const value = cursor.environment[name];
+        return cursor.exportedEnvironment?.[name] && value?.kind === "known" ? [[name, value.value]] : [];
       }),
     ),
   }));
 }
 
 function renderFinalBindings(
-  cursor: InvocationCursor,
+  cursor: InvocationView,
   names: readonly string[],
 ): Readonly<Record<string, BashOracleFinalBinding>> {
   return Object.fromEntries(
     names.map((name) => {
-      const binding = lookupBinding(cursor.invocation.environment, name);
+      const value = cursor.environment[name];
+      const unset = value?.kind === "unset" || (value === undefined && cursor.missingBindings === "unset");
       return [
         name,
-        binding.value.kind === "unset"
+        unset
           ? ({ kind: "unset", exported: false } satisfies BashOracleFinalBinding)
-          : ({ kind: "set", exported: binding.exported } satisfies BashOracleFinalBinding),
+          : ({ kind: "set", exported: cursor.exportedEnvironment?.[name] ?? false } satisfies BashOracleFinalBinding),
       ];
     }),
   );

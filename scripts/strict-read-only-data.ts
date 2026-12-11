@@ -1,4 +1,8 @@
-import type { AllowedFlag } from "./read-only.js";
+interface AllowedFlag {
+  readonly long?: string;
+  readonly short?: string;
+  readonly takesValue: boolean;
+}
 
 export const STRICT_READ_ONLY_COMMANDS: Readonly<Record<string, ReadonlySet<string>>> = {
   argocd: new Set([

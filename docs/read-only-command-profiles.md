@@ -1,91 +1,50 @@
-# Credential-safe read-only command profiles
+# DSL-backed read-only command policies
 
-These profiles are intentionally narrower than a "does not write" policy. An
-auto-approved command must neither modify state nor expose credentials or other
-arbitrary file, environment, database, workload, or container content. Every
-unlisted command is deferred to the harness permission prompt.
+The Bash core no longer has native TypeScript command profiles. Permission
+decisions come from loaded policies under `policies/dsl/`; commands not covered
+by an allow rule remain subject to the harness permission prompt.
 
-## Generic profile
+## Policy catalog
 
-`readOnlyBash` is native harness permission data for commands whose whole
-surface is metadata-only or side-effect free:
+`generic-read-only.policy.json` permits a small set of metadata-only commands.
+Strict command policies allow only reviewed command paths and options:
 
-```text
-ls pwd id lsof readlink realpath stat test which sleep wait true false
-```
-
-Content readers and transformers are deliberately excluded: `cat`, `head`,
-`tail`, `grep`, `rg`, `jq`, `base64`, `sha256sum`, `strings`, and related tools
-can disclose secret material even when they do not modify files. Filesystem
-mutators, interpreters, and command runners are also excluded.
-
-## Parsed profiles
-
-The following opt-in Nix options use the shared parser and require one literal
-standalone command. They reject explicit executable paths, leading environment
-assignments, shell syntax, redirects, quoting, expansions, unknown flags, and
-secret-shaped positional paths. Accepted options are command-specific;
-`kubectl`/`oc -n/--namespace` and `--context`, and npm `--json` are representative examples. These options
-may appear before or after command operands where their CLIs support it. Other
-options remain prompt-gated because these tools commonly use them for
-credentials, output files, configuration selection, execution, or local
-mutation.
-
-| Nix option | Executable | Approved command paths |
+| Policy artifact | Executable | Reviewed command paths |
 | --- | --- | --- |
-| `argocdReadOnly` | `argocd` | account inspection, app/appset/cluster/repository/project lists, project role lists and the `project`/`proj` aliases, version |
-| `cosignReadOnly` | `cosign` | tree, verify variants, version; environment output is excluded |
-| `craneReadOnly` | `crane` | catalog, digest, ls, manifest, validate, version; image configuration is excluded |
-| `dockerReadOnly` | `docker` | info, version, search, image/network/volume and other structural lists, plus system-df metadata; container lists are excluded because they display configured commands |
-| `jfrogReadOnly` | `jf`, `jfrog` | config show, options, Artifactory search, stats, version |
-| `kubectlReadOnly` | `kubectl` | API discovery, auth checks, context metadata, explain, non-secret get, plugin list, version |
-| `nixReadOnly` | `nix` | hash, nar ls, path/store inspection, version, why-depends |
-| `nixEnvReadOnly` | `nix-env` | exact version only; legacy operation flags require a dedicated parser |
-| `nixStoreReadOnly` | `nix-store` | exact version only; legacy operation flags require a dedicated parser |
-| `ocReadOnly` | `oc` | OpenShift equivalents of the restricted kubectl profile plus projects/whoami |
-| `podmanReadOnly` | `podman` | info/version, structural lists and their documented aliases, diff/port, system metadata; container lists and image history are excluded |
-| `podmanComposeReadOnly` | `podman-compose` | images, port, version; `ps` is excluded because it displays configured commands |
-| `skopeoReadOnly` | `skopeo` | list-tags, manifest-digest, standalone-verify, version; image inspection is excluded |
-| `tofuReadOnly` | `tofu` | version only; configuration-aware commands are excluded because parser diagnostics can echo source configuration |
-| `npmReadOnly` | `npm` | dependency/environment inspection and package search paths with credential-safe aliases; unrestricted package-object `view`/`query` output is excluded |
-| `pipReadOnly` | `pip` | local environment inspection: check, freeze, inspect, list, show, version |
-| `uvReadOnly` | `uv` | environment/package/cache/workspace inspection paths; project `tree` is excluded because it can create or update `uv.lock` |
-| `yarnReadOnly` | `yarn` | package/workspace/plugin inspection paths |
+| `kubernetes/strict-argocd.policy.json` | `argocd` | account, app, appset, cluster, repository, and project inspection; version |
+| `containers/strict-cosign.policy.json` | `cosign` | tree, verify variants, version |
+| `containers/strict-crane.policy.json` | `crane` | catalog, digest, ls, manifest, validate, version |
+| `containers/strict-docker.policy.json` | `docker` | metadata and structural lists; container lists are excluded |
+| `jfrog/strict-jf.policy.json`, `jfrog/strict-jfrog.policy.json` | `jf`, `jfrog` | config show, options, Artifactory search, stats, version |
+| `kubernetes/strict-kubectl.policy.json` | `kubectl` | API discovery, auth checks, context metadata, explain, non-secret get, plugin list, version |
+| `nix/strict-nix.policy.json` | `nix` | hash, nar ls, path/store inspection, version, why-depends |
+| `nix/strict-nix-env.policy.json`, `nix/strict-nix-store.policy.json` | `nix-env`, `nix-store` | version only |
+| `kubernetes/strict-oc.policy.json` | `oc` | OpenShift equivalents of the restricted kubectl policy, plus projects/whoami |
+| `containers/strict-podman.policy.json`, `containers/strict-podman-compose.policy.json` | `podman`, `podman-compose` | reviewed metadata/list commands; configured-command output is excluded |
+| `containers/strict-skopeo.policy.json` | `skopeo` | list-tags, manifest-digest, standalone-verify, version |
+| `strict-tofu.policy.json` | `tofu` | version only |
+| `strict-npm.policy.json` | `npm` | dependency/environment inspection and package search |
+| `strict-pip.policy.json` | `pip` | check, freeze, inspect, list, show, version |
+| `strict-uv.policy.json` | `uv` | environment, package, cache, and workspace inspection |
+| `strict-yarn.policy.json` | `yarn` | package, workspace, and plugin inspection |
 
-`ghApiReadOnly` still denies mutating methods, and `ghPrCreate` still blocks
-non-allowlisted targets and unsafe forms. Owned API reads and allowlisted PR
-creation remain prompt-gated because GitHub CLI startup can migrate
-configuration, access credential storage, check for updates, and launch
-telemetry before dispatch. Pager and prompt controls remain necessary but are
-not sufficient startup proofs.
+These policies reject unknown flags, operands, redirects, unsafe environment
+bindings, and unsupported execution routes by deferring or denying according to
+the policy. They are narrow command classifiers, not sandboxes for CLI plugins,
+credential helpers, or subprocesses.
 
-`kubeseal` is intentionally not profiled: its primary purpose is reading or
-creating encrypted Secret data. Runtimes and package/tool runners (`bash`,
-`bun`, `node`, `python`, `ruby`, `uvx`, `corepack`, `dotenv`, `pytest`, and
-`playwright-cli`) remain prompt-gated because their normal operation executes
-code or loads user configuration. Database export/query clients (`pg_dump`,
-`psql`, and `sqlite3`) remain prompt-gated because a read-only server query can
-still export credentials or application data.
+The GitHub API policy is `github/gh-api.policy.json`; the allowlisted pull
+request policy is generated at package build time. The separate
+`kubernetes/kubectl.policy.json` guard blocks `kubectl view-secret`.
 
-## Adding a profile
+## Updating generated policies
 
-Profiles must use `analyzeStrictReadOnlyCommand` or a dedicated parser when a
-safe form needs flags. Dedicated parsers must handle flag order, both attached
-and separate flag values, command aliases, and shell AST wrappers. Unknown
-flags or subcommands must defer, never be treated as harmless.
+Edit DSL artifacts and their tests for policy behavior. Strict CLI artifacts
+are generated by `scripts/generate-read-only-dsl.ts` from the build-time
+inventory in `scripts/strict-read-only-data.ts`; keep the generator's
+artifact-current test passing. Do not add a parallel TypeScript runtime
+classifier.
 
-Project-controlled plugins and configured credential-helper execution are
-outside this policy's read-only classification; this policy classifies the
-requested CLI operation itself.
-
-## Policy source and session identity
-
-The profile decision is meaningful only for the exact policy bytes loaded for a
-session. The CLI reports each canonical source and SHA-256 digest with
-`safety-core validate`. OpenCode and Pi retain that loaded object until their
-plugin/extension is restarted.
-
-This is an approval/steering invariant, not an execution sandbox. A policy
-exception poisons the active adapter/session and later Bash callbacks hard-fail
-until restart. See [executable identity limitations](./executable-identity-limitations.md)
-for filesystem and execution limits.
+Policy decisions apply to the exact loaded policy bytes for a session. The CLI
+reports canonical sources and SHA-256 digests with `safety-core validate`.
+These policies steer approval; they do not provide execution isolation.

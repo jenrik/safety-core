@@ -150,7 +150,7 @@ protobuf request/response messages. Regenerate its checked-in TypeScript
 schemas with `bun run generate:prompt-proto` from the Nix development shell.
 
 See [policy authoring](./docs/policy-authoring.md),
-[read-only profiles](./docs/read-only-command-profiles.md), and
+[read-only DSL policies](./docs/read-only-command-profiles.md), and
 [executable identity limitations](./docs/executable-identity-limitations.md).
 Native Node installation forms for the supported harness adapters are documented
 in [native adapter packages](./docs/native-node-adapter-packages.md); policy

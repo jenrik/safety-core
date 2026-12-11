@@ -1,7 +1,6 @@
 // Public entrypoint of the LLM safety-hook shared core. Adapters should
 // import from here rather than reaching into individual modules.
-// Every harness consumes the configuration-driven Bash evaluator. Compatibility
-// analyzers remain exported until the final cleanup slice removes old callers.
+// Every harness consumes the loaded DSL policy runtime.
 
 export * from "./audit.js";
 export * from "./authorization.js";
@@ -29,12 +28,6 @@ export type {
   SourceSpan,
 } from "./bash/cst.js";
 export * from "./bash/io.js";
-export { analyzeGhApiInvocation } from "./bash/policies/gh-api.js";
-export type { GhPrCreatePolicy } from "./bash/policies/gh-pr-create.js";
-export { analyzeGhPrCreateInvocation } from "./bash/policies/gh-pr-create.js";
-export { analyzeGitReadOnlyInvocation } from "./bash/policies/git.js";
-export { analyzeKubectlInvocation } from "./bash/policies/kubectl.js";
-export { analyzeSecretReadInvocation } from "./bash/policies/secrets.js";
 export {
   completePolicyInitialEnvironment,
   POLICY_ENVIRONMENT_ROUTES,
@@ -42,8 +35,6 @@ export {
 } from "./bash/policy-environment.js";
 export * from "./config.js";
 export * from "./judge.js";
-export * from "./kubectl.js";
-export * from "./legacy-config.js";
 export * from "./messages.js";
 export * from "./patterns.js";
 export * from "./policy/config.js";

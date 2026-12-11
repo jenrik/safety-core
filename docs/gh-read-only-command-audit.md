@@ -7,10 +7,10 @@
 This audit targets GitHub CLI **2.100.0**, upstream tag `v2.100.0` at commit `45437bc7eeeb3359bbfddd1742f79de7652fd3e2`.
 The independent reference was captured on 2026-09-16; its fixture checksum is `f3591a6e27a2332b4abd66923c50730bbb77ecda651d7e9e9036f4ab36dcf146`.
 
-`ghReadOnly` is credential-safe, not a blanket non-mutating policy. GitHub CLI 2.100.0 performs configuration migration, update-check setup, and telemetry setup before dispatching commands, so this audit currently auto-allows no `gh` invocation. Commands that can mutate state, display unrestricted local or remote content, write files, download data, prompt, emit unreviewed terminal output, or invoke external programs also defer to the harness permission prompt.
+`ghReadOnly` is a DSL guard inventory, not a blanket non-mutating permission. Separate loaded permission policies decide whether an owned route can be allowed. The CLI's configuration migration, update-check setup, and telemetry setup are not modeled by the command walker; this policy is not an execution sandbox.
 
-Unknown paths, options, abbreviations, configured aliases, installed extensions, malformed syntax, and unsupported output modes always defer. `gh api` remains owned by `ghApiReadOnly`; native `gh pr create` and `gh pr new` remain owned by `ghPrCreate` when that profile is enabled.
-`ghApiReadOnly` still denies mutating methods, and `ghPrCreate` still blocks non-allowlisted targets and unsafe forms, but neither profile auto-allows an invocation: owned reads and allowlisted creation remain prompt-gated because GitHub CLI startup can migrate configuration, access credential storage, check for updates, and launch telemetry before dispatch. Pager and prompt controls remain necessary but are not sufficient startup proofs.
+Unknown paths, options, abbreviations, configured aliases, installed extensions, malformed syntax, and unsupported output modes always defer. `gh api` is handled by `github/gh-api.policy.json`; `gh pr create` and `gh pr new` are handled by the generated `gh-pr-create.policy.json` permission policy.
+The API policy allows only reviewed read routes when its environment and execution checks pass. The generated PR policy allows only an allowlisted explicit repository and reviewed non-interactive arguments. Both policies classify the requested command, not GitHub CLI startup, credential storage, or plugin behavior.
 
 The deployed `gh` implementation is a trust assumption: runtime policy cannot detect behavior changes behind a known path in a future CLI. Any version upgrade requires fixture regeneration, policy review, documentation regeneration, unit/property tests, packaged runtime checks, and a new adversarial review.
 

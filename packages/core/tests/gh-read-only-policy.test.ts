@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { renderGhReadOnlyAudit } from "../../../scripts/render-gh-read-only-audit.ts";
 import {
   ghCommandGrammarMatches,
   ghNativeAliasesForRule,
   parseGhCommandLine,
-} from "../src/bash/handlers/gh-command-line.ts";
-import { GH_HELP_TOPIC_RULES, GH_READ_ONLY_RULES, type GhCommandRule } from "../src/bash/policies/gh-read-only.ts";
+} from "../../../scripts/gh-command-line.ts";
+import {
+  GH_HELP_TOPIC_RULES,
+  GH_READ_ONLY_RULES,
+  type GhCommandRule,
+} from "../../../scripts/gh-read-only-inventory.ts";
+import { renderGhReadOnlyAudit } from "../../../scripts/render-gh-read-only-audit.ts";
 import {
   BASH_FUNCTIONS_CAPTURED_FACT,
   completePolicyInitialEnvironment,

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-import { STRICT_ALLOWED_FLAGS, STRICT_READ_ONLY_COMMANDS } from "../packages/core/src/bash/policies/read-only-data.ts";
+import { STRICT_ALLOWED_FLAGS, STRICT_READ_ONLY_COMMANDS } from "./strict-read-only-data.js";
 
 type Expression = unknown;
 type State = { cases: unknown[]; default: unknown; end: unknown };

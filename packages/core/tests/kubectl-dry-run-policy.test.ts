@@ -220,7 +220,7 @@ describe("declarative kubectl apply dry-run policy", () => {
     }
   });
 
-  test("defers unsafe routes even where the native strict profile separately remains conservative", () => {
+  test("defers unsafe routes even when the command arguments otherwise match", () => {
     const args = ["apply", "--dry-run=client", "-f", "manifest.yaml"];
     expect(strictDryRunDecision(args, { assignments: { KUBECONFIG: { kind: "known", value: "x" } } })).toBe("defer");
     expect(
