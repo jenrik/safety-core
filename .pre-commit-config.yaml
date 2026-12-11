@@ -51,13 +51,13 @@ repos:
 
       - id: biome-format
         name: Biome format
-        entry: biome format --write
+        entry: bunx @biomejs/biome@2.6.10 format --write
         language: system
         files: \.(ts|tsx|js|jsx|mjs|cjs)$
 
       - id: biome-lint
         name: Biome lint
-        entry: biome lint
+        entry: bunx @biomejs/biome@2.6.10 lint
         language: system
         files: \.(ts|tsx|js|jsx|mjs|cjs)$
 

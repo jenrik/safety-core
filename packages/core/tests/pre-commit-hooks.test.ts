@@ -5,11 +5,21 @@ import { resolve } from "node:path";
 const manifestPath = resolve(import.meta.dir, "../../../.pre-commit-hooks.yaml");
 const manifest = readFileSync(manifestPath, "utf8");
 const config = readFileSync(resolve(import.meta.dir, "../../../.pre-commit-config.yaml"), "utf8");
+const flake = readFileSync(resolve(import.meta.dir, "../../../flake.nix"), "utf8");
+const packageJson = JSON.parse(readFileSync(resolve(import.meta.dir, "../../../package.json"), "utf8"));
 
 function hookBlock(id: string): string {
   const block = manifest.split(/(?=^- id: )/m).find((candidate) => candidate.startsWith(`- id: ${id}\n`));
   if (block === undefined) {
     throw new Error(`missing pre-commit hook: ${id}`);
+  }
+  return block;
+}
+
+function configuredHookBlock(id: string): string {
+  const block = config.split(/(?=      - id: )/m).find((candidate) => candidate.startsWith(`      - id: ${id}\n`));
+  if (block === undefined) {
+    throw new Error(`missing configured pre-commit hook: ${id}`);
   }
   return block;
 }
@@ -51,6 +61,41 @@ describe("published pre-commit hooks", () => {
       expect(policyFiles.test(`${stem}.json`), `seed ${seed}`).toBe(false);
       expect(policyFiles.test(`${stem}.policy.mjs`), `seed ${seed}`).toBe(false);
       expect(policyFiles.test(`${stem}.policy.json.bak`), `seed ${seed}`).toBe(false);
+    }
+  });
+});
+
+describe("repository Biome hooks", () => {
+  test("runs the pinned Biome package through Bun in the Nix development shell", () => {
+    const packages = flake.match(/defaultDevShell = pkgs\.mkShell \{\s*packages = \[([\s\S]*?)\];/)?.[1];
+    expect(packages).toContain("pkgs.bun");
+    const biomeCommand = `bunx @biomejs/biome@${packageJson.devDependencies["@biomejs/biome"]}`;
+
+    for (const [id, command] of [
+      ["biome-format", `${biomeCommand} format --write`],
+      ["biome-lint", `${biomeCommand} lint`],
+    ] as const) {
+      const hook = configuredHookBlock(id);
+      expect(hook).toContain(`entry: ${command}`);
+      expect(hook).toContain("language: system");
+    }
+  });
+
+  test("property: both Biome hooks select JavaScript and TypeScript files only", () => {
+    for (const id of ["biome-format", "biome-lint"]) {
+      const files = configuredHookBlock(id).match(/^        files: (.+)$/m)?.[1];
+      expect(files).toBeDefined();
+      const pattern = new RegExp(files!);
+
+      for (let seed = 0; seed < 64; seed++) {
+        const stem = `source-${seed.toString(36)}`;
+        for (const extension of ["ts", "tsx", "js", "jsx", "mjs", "cjs"]) {
+          expect(pattern.test(`nested/${stem}.${extension}`), `seed ${seed}: ${extension}`).toBe(true);
+        }
+        for (const extension of ["json", "nix", "md", "py", "ts.map"]) {
+          expect(pattern.test(`nested/${stem}.${extension}`), `seed ${seed}: ${extension}`).toBe(false);
+        }
+      }
     }
   });
 });

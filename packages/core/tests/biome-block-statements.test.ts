@@ -5,13 +5,14 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../../..");
 const biomeConfig = JSON.parse(readFileSync(resolve(root, "biome.json"), "utf8"));
+const biomeVersion = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).devDependencies["@biomejs/biome"];
 
 function fix(source: string) {
   const result = spawnSync(
     process.execPath,
     [
-      "run",
-      "biome",
+      "x",
+      `@biomejs/biome@${biomeVersion}`,
       "lint",
       "--write",
       "--unsafe",
