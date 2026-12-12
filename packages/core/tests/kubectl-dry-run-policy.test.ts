@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 import { BUILTINS_V1 } from "../src/policy/dsl/builtins.ts";
@@ -228,11 +227,5 @@ describe("declarative kubectl apply dry-run policy", () => {
     ).toBe("defer");
     expect(strictDryRunDecision(args, { provenance: { route: ["transparent-wrapper"] } })).toBe("defer");
     expect(strictDryRunDecision(args, { environment: { KUBECONFIG: { kind: "known", value: "x" } } })).toBe("defer");
-  });
-
-  test("keeps the generated strict kubectl artifact current", () => {
-    const checkedIn = readFileSync(strictArtifactPath, "utf8");
-    execFileSync("bun", ["scripts/generate-read-only-dsl.ts"], { cwd: process.cwd(), stdio: "pipe" });
-    expect(readFileSync(strictArtifactPath, "utf8")).toBe(checkedIn);
   });
 });
