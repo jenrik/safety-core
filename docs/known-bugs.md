@@ -125,6 +125,25 @@ with Bash; packaged-CLI regressions exercise `allow`, `defer`, and `deny` throug
 the scoped `packages/core/tests/fixtures/redirect-input.policy.json` fixture. Existing
 `hasRedirect()` checks now observe here-strings.
 
+## Here-documents emit unsupported-shell-source gaps
+
+The Bash analyzer does not currently model here-document bodies as descriptor
+input. A source such as:
+
+```sh
+rg needle <<'EOF'
+needle
+EOF
+```
+
+emits an `unsupported-shell-redirect` execution gap. A nested command event may
+still be modeled, but the request remains incomplete and cannot be automatically
+authorized by a permission policy. The DSL cannot repair this parser limitation;
+the Bash CST/walker needs structural here-document and descriptor-content
+support, with Bash-oracle properties for quoted/unquoted delimiters, expansions,
+multiple documents, and command/pipeline placement. Until then, here-documents
+must defer even where the receiving command's own arguments otherwise match.
+
 ## Command-substitution assignment context can be omitted from nested invocation events
 
 The Bash analyzer can model an invocation nested in a command substitution
@@ -142,6 +161,30 @@ modeled invocation cannot prove that the complete Bash source lacks these
 effects. The core must propagate enclosing assignment contexts to nested events or emit an
 execution gap that forces `defer`; until then, policies that rely on this proof
 must explicitly declare the limitation out of scope.
+
+## `rg` policy over-defers command-substitution output capture
+
+The `rg` permission policy rejects invocations with Bash prefix assignments so
+that a request cannot change executable lookup or inject a
+`RIPGREP_CONFIG_PATH` value on the command. The walker also projects an enclosing
+output-capture assignment onto the nested invocation for a source such as:
+
+```sh
+result=$(rg needle .)
+```
+
+The resulting `rg` event has `result` in its `assignments` map. DCRM currently
+cannot distinguish this outer capture from an assignment prefixed to `rg`, so
+the policy conservatively defers both. Do not solve this with a finite list of
+variable-name exceptions. The `rg` scope records a TODO to revisit once the
+analyzer exposes reliable assignment context.
+
+This observed `rg` projection does not close the general limitation above:
+assignment context is omitted on other nested-command routes. For those routes
+the `rg` policy sees no assignment to reject and may allow the nested event.
+Its assignment-defer guarantee is therefore limited to assignment context
+present in the invocation event; it does not prove that the complete source has
+no enclosing output capture.
 
 The brace-group and subshell output-redirect part is resolved. Ordered enclosing
 redirects and effective descriptor bindings propagate to child invocations;
@@ -172,6 +215,18 @@ proof for these descriptor-zero forms until the numeric descriptor boundary is
 recovered structurally, or uncertainty produces an execution gap. A future fix
 needs Bash-oracle properties for prefix/suffix placement, consecutive redirects,
 duplication, and mixed input/output operators.
+
+## Process-substitution argv expansions remain unknown
+
+The Bash word expander does not execute process substitutions to discover their
+runtime path or contents. A word such as `<(printf data)` is projected as
+unknown (`process-substitution`), so a consumer invocation whose argv depends
+on that word cannot be authorized by an argument-sensitive policy. The process
+producer remains a separate invocation event and must be covered independently.
+When process substitution is used as a descriptor input source instead, the
+descriptor is represented as `process-substitution`, not as a file path; it
+does not create a harness file-permission request. Both producer and consumer
+invocations still require authorization.
 
 ## Redirect and input authorization boundary
 

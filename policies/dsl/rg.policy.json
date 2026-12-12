@@ -1,0 +1,482 @@
+{
+  "language": "safety-core/bash-policy-v1",
+  "layer": "permission",
+  "select": [
+    {
+      "executable": {
+        "projection": "basename",
+        "equals": "rg"
+      }
+    }
+  ],
+  "registers": {
+    "hasPattern": {
+      "type": "bool",
+      "initial": false
+    },
+    "valuesNonEmpty": {
+      "type": "bool",
+      "initial": true
+    }
+  },
+  "folds": {},
+  "options": {
+    "regexp": {
+      "names": ["-e", "--regexp"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "hasPattern": true,
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "patternFile": {
+      "names": ["-f", "--file"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "hasPattern": true,
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, "-"] } }
+          ]
+        }
+      }
+    },
+    "glob": {
+      "names": ["-g", "--glob"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "globNot": {
+      "names": ["-G", "--glob-not"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "iglob": {
+      "names": ["--iglob"],
+      "value": "required",
+      "forms": ["separate", "equalsLong"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "type": {
+      "names": ["-t", "--type"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "typeNot": {
+      "names": ["-T", "--type-not"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "afterContext": {
+      "names": ["-A", "--after-context"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "beforeContext": {
+      "names": ["-B", "--before-context"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "context": {
+      "names": ["-C", "--context"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "maxCount": {
+      "names": ["-m", "--max-count"],
+      "value": "required",
+      "forms": ["separate", "attachedShort", "equalsLong", "cluster"],
+      "availableIn": ["start", "tail"],
+      "set": {
+        "valuesNonEmpty": {
+          "all": [
+            { "ref": "valuesNonEmpty" },
+            { "not": { "call": "equals", "args": [{ "ref": "option.value" }, ""] } }
+          ]
+        }
+      }
+    },
+    "ignoreCase": {
+      "names": ["-i", "--ignore-case"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "caseSensitive": {
+      "names": ["-s", "--case-sensitive"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "smartCase": {
+      "names": ["-S", "--smart-case"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "fixedStrings": {
+      "names": ["-F", "--fixed-strings"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "invertMatch": {
+      "names": ["-v", "--invert-match"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "wordRegexp": {
+      "names": ["-w", "--word-regexp"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "lineRegexp": {
+      "names": ["-x", "--line-regexp"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "lineNumber": {
+      "names": ["-n", "--line-number"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "noLineNumber": {
+      "names": ["-N", "--no-line-number"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "withFilename": {
+      "names": ["-H", "--with-filename"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "noFilename": {
+      "names": ["-I", "--no-filename"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "onlyMatching": {
+      "names": ["-o", "--only-matching"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "quiet": {
+      "names": ["-q", "--quiet"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "count": {
+      "names": ["-c", "--count"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "countMatches": {
+      "names": ["--count-matches"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "filesWithMatches": {
+      "names": ["-l", "--files-with-matches"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "filesWithoutMatch": {
+      "names": ["--files-without-match"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "hidden": {
+      "names": ["--hidden"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    },
+    "noIgnore": {
+      "names": ["--no-ignore"],
+      "value": "absent",
+      "forms": [],
+      "availableIn": ["start", "tail"],
+      "set": {}
+    }
+  },
+  "fragments": {
+    "allow": {
+      "cases": [
+        {
+          "when": {
+            "all": [
+              { "ref": "hasPattern" },
+              { "ref": "valuesNonEmpty" },
+              { "call": "atEndOfArguments", "args": [] },
+              { "call": "executionTargetIs", "args": ["external-path"] },
+              { "not": { "call": "hasAnyAssignment", "args": [] } },
+              { "not": { "call": "environmentOriginIs", "args": ["RIPGREP_CONFIG_PATH", "script"] } }
+            ]
+          },
+          "action": {
+            "decision": "allow",
+            "reason": ["external ripgrep search matches the reviewed v16.0.0 grammar"],
+            "audit": {
+              "invocation": { "ref": "event" }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "start": "start",
+  "states": {
+    "start": {
+      "fragments": ["allow"],
+      "cases": [
+        {
+          "when": {
+            "all": [
+              { "call": "equals", "args": [{ "ref": "word" }, "--"] },
+              { "ref": "hasPattern" }
+            ]
+          },
+          "action": { "consume": "word", "next": "dashPaths" }
+        },
+        {
+          "when": {
+            "call": "equals",
+            "args": [{ "ref": "word" }, "--"]
+          },
+          "action": { "consume": "word", "next": "dashPattern" }
+        },
+        {
+          "when": {
+            "all": [
+              { "ref": "hasPattern" },
+              { "call": "equals", "args": [{ "ref": "word" }, "-"] }
+            ]
+          },
+          "action": { "consume": "word", "next": "tail" }
+        },
+        {
+          "when": {
+            "all": [
+              { "ref": "hasPattern" },
+              { "not": { "call": "equals", "args": [{ "ref": "word" }, ""] } },
+              { "not": { "call": "startsWith", "args": [{ "ref": "word" }, "-"] } }
+            ]
+          },
+          "action": { "consume": "word", "next": "tail" }
+        },
+        {
+          "when": {
+            "all": [
+              { "not": { "ref": "hasPattern" } },
+              { "not": { "call": "equals", "args": [{ "ref": "word" }, ""] } },
+              { "not": { "call": "startsWith", "args": [{ "ref": "word" }, "-"] } }
+            ]
+          },
+          "action": {
+            "consume": "word",
+            "next": "tail",
+            "set": { "hasPattern": true }
+          }
+        }
+      ],
+      "default": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      },
+      "end": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      }
+    },
+    "tail": {
+      "fragments": ["allow"],
+      "cases": [
+        {
+          "when": {
+            "call": "equals",
+            "args": [{ "ref": "word" }, "--"]
+          },
+          "action": { "consume": "word", "next": "dashPaths" }
+        },
+        {
+          "when": {
+            "call": "equals",
+            "args": [{ "ref": "word" }, "-"]
+          },
+          "action": { "consume": "word", "next": "tail" }
+        },
+        {
+          "when": {
+            "all": [
+              { "not": { "call": "equals", "args": [{ "ref": "word" }, ""] } },
+              { "not": { "call": "startsWith", "args": [{ "ref": "word" }, "-"] } }
+            ]
+          },
+          "action": { "consume": "word", "next": "tail" }
+        }
+      ],
+      "default": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      },
+      "end": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      }
+    },
+    "dashPattern": {
+      "cases": [
+        {
+          "when": {
+            "not": { "call": "equals", "args": [{ "ref": "word" }, ""] }
+          },
+          "action": {
+            "consume": "word",
+            "next": "dashPaths",
+            "set": { "hasPattern": true }
+          }
+        }
+      ],
+      "default": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      },
+      "end": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      }
+    },
+    "dashPaths": {
+      "fragments": ["allow"],
+      "cases": [
+        {
+          "when": {
+            "not": { "call": "equals", "args": [{ "ref": "word" }, ""] }
+          },
+          "action": { "consume": "word", "next": "dashPaths" }
+        }
+      ],
+      "default": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      },
+      "end": {
+        "decision": "defer",
+        "audit": { "invocation": { "ref": "event" } }
+      }
+    }
+  }
+}
