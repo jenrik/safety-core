@@ -32,6 +32,68 @@ function programFor(source: string) {
 }
 
 describe("parseBashProgram", () => {
+  test("projects bracket predicates as commands with Bash words, redirects and spans", () => {
+    for (const [source, words] of [
+      ["[ -r ./file ]", ["[", "-r", "./file", "]"]],
+      ["[ value = other ]", ["[", "value", "=", "other", "]"]],
+      ['[ ! -n "$VALUE" ]', ["[", "!", "-n", '"$VALUE"', "]"]],
+      ["[ x -a -n z ]", ["[", "x", "-a", "-n", "z", "]"]],
+      ["[ x == y ]", ["[", "x", "==", "y", "]"]],
+      ["[ ]", ["[", "]"]],
+    ] as const) {
+      expect(programFor(source).statements[0], source).toMatchObject({
+        kind: "command",
+        words: words.map((text) => ({ text })),
+        span: { start: 0, end: source.length },
+      });
+    }
+    expect(programFor("[ -r ./file ] >out").statements[0]).toMatchObject({
+      kind: "command",
+      words: [{ text: "[" }, { text: "-r" }, { text: "./file" }, { text: "]" }],
+      redirects: [{ kind: "output", target: { text: "out" } }],
+      span: { start: 0, end: "[ -r ./file ] >out".length },
+    });
+  });
+
+  test("keeps unterminated and non-word-separated brackets conservative", () => {
+    expect(parseBashProgram("[ foo")).toMatchObject({ kind: "parse-failure" });
+    for (const source of ["[foo]", "[foo ]", "[ foo]", "[ a > b ]", "[ a < b ]", "[ ( x ) ]", "[ a & b ]"]) {
+      expect(programFor(source).statements[0], source).toMatchObject({ kind: "unsupported" });
+    }
+  });
+
+  test("projects local bracket function definitions before bracket calls", () => {
+    for (const declaration of ["function [ { :; }", "function [() { :; }", "[(){ :; }"]) {
+      const source = `${declaration}; [ -r ./file ]`;
+      expect(programFor(source).statements, source).toMatchObject([
+        { kind: "function", name: "[", body: { kind: "group" } },
+        { kind: "command", words: [{ text: "[" }, { text: "-r" }, { text: "./file" }, { text: "]" }] },
+      ]);
+    }
+    expect(programFor("function \\[ { :; }; [ -r ./file ]").statements[0]).toMatchObject({
+      kind: "unsupported",
+    });
+  });
+
+  test("property: bracket operands preserve order and source offsets", () => {
+    for (let index = 0; index < 64; index++) {
+      const source = `[ -r ./file-${index} ]`;
+      const command = programFor(source).statements[0];
+      expect(command, source).toMatchObject({
+        kind: "command",
+        words: [{ text: "[" }, { text: "-r" }, { text: `./file-${index}` }, { text: "]" }],
+      });
+      if (command?.kind === "command") {
+        expect(command.words.map((word) => source.slice(word.span.start, word.span.end))).toEqual([
+          "[",
+          "-r",
+          `./file-${index}`,
+          "]",
+        ]);
+      }
+    }
+  });
+
   test("preserves ordered assignment prefixes, words, redirects, and source spans", () => {
     const source = "F=one D=two echo first second >output";
     const program = programFor(source);

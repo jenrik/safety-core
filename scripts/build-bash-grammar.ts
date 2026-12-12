@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 
 export const treeSitterBashVersion = "0.25.1";
 export const treeSitterCliVersion = "0.26.11";
-export const patchedGrammarSha256 = "27d1675c0c4a7731f098a38b136e9fc761b2131052953129171c9844e13f9586";
-export const nixPatchedGrammarSha256 = "a724584208e6daf79e96bffaa9e6a874fbacc7208cf3d857cef6bc8ab9b1fa29";
+export const patchedGrammarSha256 = "eb50cd2e99de45c9ab2da59cc8ad4d3bad4449db19bcd1e25c94eccf4275d80a";
+export const nixPatchedGrammarSha256 = "3525253b7c78703d74e51429d9ff612e9d46240da9b6ce9fb61e4ca06a48f6a2";
 
 type PatchHunk = {
   readonly oldStart: number;
@@ -136,7 +136,11 @@ export async function buildPatchedBashGrammar(root: string, outputPath: string):
   }
   rmSync(outputPath, { force: true });
   const grammarPackage = resolve(root, "node_modules", "tree-sitter-bash");
-  const patches = ["tree-sitter-bash-heredoc.patch", "tree-sitter-bash-time-coproc.patch"];
+  const patches = [
+    "tree-sitter-bash-bracket-function.patch",
+    "tree-sitter-bash-heredoc.patch",
+    "tree-sitter-bash-time-coproc.patch",
+  ];
   const workDir = mkdtempSync(join(tmpdir(), "safety-core-tree-sitter-bash-"));
   const grammarDir = join(workDir, "tree-sitter-bash");
   try {

@@ -226,6 +226,15 @@ describe("static Bash word expansion", () => {
     expect(normalizeCommand(command('echo "$VALUE"'), split).argv).toEqual([{ kind: "known", value: "two words" }]);
   });
 
+  test("an unmatched opening bracket is literal, but a bracket glob remains unknown", () => {
+    const environment = fromInitialEnvironment();
+    expect(expandWord(word("["), environment)).toEqual({ kind: "known", value: "[" });
+    expect(expandWord(word("name[abc]"), environment)).toMatchObject({ kind: "unknown" });
+    for (let index = 0; index < 64; index++) {
+      expect(expandWord(word(`name[${index}`), environment)).toEqual({ kind: "known", value: `name[${index}` });
+    }
+  });
+
   test("keeps assignment RHS expansion known despite unquoted field and pathname characters", () => {
     const normalized = normalizeCommand(
       command("TARGET=$VALUE echo ok"),

@@ -1,0 +1,20 @@
+diff --git a/grammar.js b/grammar.js
+--- a/grammar.js
++++ b/grammar.js
+@@ -365,14 +365,14 @@ module.exports = grammar({
+     function_definition: $ => prec.right(seq(
+       choice(
+         seq(
+           'function',
+-          field('name', $.word),
++          field('name', choice($.word, alias('[', $.word))),
+           optional(seq('(', ')')),
+         ),
+         seq(
+-          field('name', $.word),
++          field('name', choice($.word, alias('[', $.word))),
+           '(', ')',
+         ),
+       ),
+       field(
+         'body',

@@ -31,6 +31,37 @@ beforeAll(async () => {
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
 
 describe("stateful Bash statement walker", () => {
+  test("resolves bracket calls to a shadowing function before the builtin", () => {
+    const result = analyze("function [ { record-command shadow; }; [ -r ./file ]");
+    expect(result.policyInvocations[0]).toMatchObject({
+      executable: { kind: "known", value: "[" },
+      executionTarget: "shell-function",
+      argv: [{ value: "-r" }, { value: "./file" }, { value: "]" }],
+    });
+    expect(
+      result.invocations.some(
+        (event) => event.executable?.kind === "known" && event.executable.value === "record-command",
+      ),
+    ).toBeTrue();
+    expect(
+      result.policyInvocations.some(
+        (event) =>
+          event.executable?.kind === "known" && event.executable.value === "[" && event.executionTarget === "builtin",
+      ),
+    ).toBeFalse();
+  });
+
+  test("restores bracket builtin lookup after unsetting the local function", () => {
+    const result = analyze("function [ { :; }; [ x ]; unset -f '['; [ y ]");
+    expect(result.policyInvocations[0]?.executionTarget).toBe("shell-function");
+    expect(
+      result.invocations
+        .map((command, index) => ({ command, target: result.executionTargets[index] }))
+        .filter(({ command }) => command.executable?.kind === "known" && command.executable.value === "[")
+        .map(({ target }) => target),
+    ).toEqual(["builtin"]);
+  });
+
   test("uses caller bindings for same-command words while discarding external-command prefix overlays", () => {
     const result = analyze('X=outer; X=prefix echo "$X"; echo "$X"');
 

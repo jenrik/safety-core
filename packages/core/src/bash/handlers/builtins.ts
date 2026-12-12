@@ -221,7 +221,7 @@ function unsetNames(
     }
 
     const name = argument.value;
-    if (!isName(name)) {
+    if (!isName(name) && !ids.has("function")) {
       continue;
     }
     if (ids.has("function")) {

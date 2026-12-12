@@ -1,8 +1,20 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
+import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
+import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
 import { type BashPolicyEvent, type InvocationView } from "../src/policy/types.ts";
 import { initBashParser } from "../src/shell.ts";
 import {
@@ -29,6 +41,212 @@ beforeAll(async () => {
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
+
+const bracketPolicy = createDslPolicy(
+  compilePolicyDocument(
+    validatePolicyDocument(
+      JSON.parse(readFileSync(new URL("../../../policies/dsl/bash/bash-test.policy.json", import.meta.url), "utf8")),
+    ),
+  ),
+  "/policies/dsl/bash/bash-test.policy.json",
+);
+
+test("Bash bracket and test predicates expose equivalent policy-visible builtin invocations", async () => {
+  for (const [predicate, argv] of [
+    ["test -r /dev/null", ["-r", "/dev/null"]],
+    ["[ -r /dev/null ]", ["-r", "/dev/null", "]"]],
+    ["test -n value", ["-n", "value"]],
+    ["[ -n value ]", ["-n", "value", "]"]],
+    ["[ value == value ]", ["value", "==", "value", "]"]],
+  ] as const) {
+    assertEquivalentOracleTrace(await runBashOracle(`if ${predicate}; then record-command yes; fi`), [
+      { argv: ["yes"], environment: {} },
+    ]);
+    const result = analyzeBashWithPolicies({
+      source: predicate,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [bracketPolicy],
+    });
+    expect(result.decision, predicate).toBe("allow");
+    expect(invocationEvents(result.events), predicate).toMatchObject([
+      {
+        executable: { kind: "known", value: predicate.startsWith("[") ? "[" : "test" },
+        executionTarget: "builtin",
+        argv: argv.map((value) => ({ kind: "known", value })),
+        span: { start: 0, end: predicate.length },
+      },
+    ]);
+  }
+});
+
+test("bracket redirects retain policy coverage and file checks", () => {
+  const source = "[ -r /dev/null ] > ./result";
+  const result = analyzeBashWithPolicies({
+    source,
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [bracketPolicy],
+  });
+  expect(invocationEvents(result.events)).toMatchObject([
+    {
+      executable: { kind: "known", value: "[" },
+      argv: [{ value: "-r" }, { value: "/dev/null" }, { value: "]" }],
+      redirects: [{ kind: "output", target: { kind: "known", value: "./result" } }],
+      span: { start: 0, end: source.length },
+    },
+  ]);
+  expect(result.decision).toBe("defer");
+  expect(result.fileAccesses).toHaveLength(1);
+});
+
+test("property: bracket and test metadata predicates share builtin policy results", async () => {
+  for (let index = 0; index < 64; index++) {
+    for (const prefix of ["test", "["] as const) {
+      const source = `${prefix} -e ./missing-${index}${prefix === "[" ? " ]" : ""}`;
+      const result = analyzeBashWithPolicies({
+        source,
+        initialEnvironment: { kind: "verified", values: {} },
+        policies: [bracketPolicy],
+      });
+      expect(result.decision, source).toBe("allow");
+      expect(invocationEvents(result.events)[0]?.argv.at(-1), source).toEqual({
+        kind: "known",
+        value: prefix === "[" ? "]" : `./missing-${index}`,
+      });
+      if (index < 8) {
+        assertEquivalentOracleTrace(
+          await runBashOracle(`if ${source}; then record-command yes; else record-command no; fi`),
+          [{ argv: ["no"], environment: {} }],
+        );
+      }
+    }
+  }
+});
+
+test("bracket termination, shell operators, and non-direct calls never gain automatic authorization", () => {
+  for (const source of [
+    "[ foo",
+    "[foo]",
+    "[foo ]",
+    "[ foo]",
+    "[ a > /dev/null ]",
+    "[ a < /dev/null ]",
+    "[ ( x ) ]",
+    "[ a & b ]",
+    "builtin [ foo ]",
+    "command [ foo ]",
+  ]) {
+    const result = analyzeBashWithPolicies({
+      source,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [bracketPolicy],
+    });
+    expect(result.decision, source).toBe("defer");
+    if (source.startsWith("[")) {
+      expect(result.events, source).not.toContainEqual(
+        expect.objectContaining({
+          kind: "invocation",
+          executable: { kind: "known", value: "[" },
+          executionTarget: "builtin",
+        }),
+      );
+    }
+  }
+});
+
+test("local bracket functions shadow the builtin and expose their bodies to policy", async () => {
+  for (const declaration of [
+    'function [ { record-command shadow "$@"; }',
+    'function [() { record-command shadow "$@"; }',
+    '[(){ record-command shadow "$@"; }',
+  ]) {
+    const source = `${declaration}; [ -r ./file ]`;
+    assertEquivalentOracleTrace(await runBashOracle(source), [
+      { argv: ["shadow", "-r", "./file", "]"], environment: {} },
+    ]);
+    const result = analyzeBashWithPolicies({
+      source,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [bracketPolicy],
+    });
+    expect(result.decision, source).toBe("defer");
+    expect(invocationEvents(result.events)[0], source).toMatchObject({
+      executable: { kind: "known", value: "[" },
+      executionTarget: "shell-function",
+    });
+  }
+  for (const declaration of ["function '['", "function \\["]) {
+    const source = `${declaration} { :; }; [ -r ./file ]`;
+    expect(
+      analyzeBashWithPolicies({
+        source,
+        initialEnvironment: { kind: "verified", values: {} },
+        policies: [bracketPolicy],
+      }).decision,
+      source,
+    ).toBe("defer");
+  }
+  for (let index = 0; index < 32; index++) {
+    const source = `function [ { record-command shadow; }; [ -r ./file-${index} ]`;
+    const result = analyzeBashWithPolicies({
+      source,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [bracketPolicy],
+    });
+    expect(result.decision, source).toBe("defer");
+    expect(invocationEvents(result.events), source).toMatchObject([
+      {
+        executable: { kind: "known", value: "[" },
+        executionTarget: "shell-function",
+        argv: [{ value: "-r" }, { value: `./file-${index}` }, { value: "]" }],
+        span: { start: source.indexOf("[ -r"), end: source.length },
+      },
+      { executable: { kind: "known", value: "record-command" } },
+    ]);
+  }
+  assertEquivalentOracleTrace(await runBashOracle("test(){ record-command shadow; }; test -r ./file"), [
+    { argv: ["shadow"], environment: {} },
+  ]);
+  const shadow = analyzeBashWithPolicies({
+    source: "test(){ record-command shadow; }; test -r ./file",
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [bracketPolicy],
+  });
+  expect(shadow.decision).toBe("defer");
+  expect(invocationEvents(shadow.events)[0]).toMatchObject({
+    executable: { kind: "known", value: "test" },
+    executionTarget: "shell-function",
+  });
+});
+
+test("unset -f restores builtin bracket lookup", async () => {
+  const source = "function [ { :; }; unset -f '['; [ -r /dev/null ]";
+  assertEquivalentOracleTrace(await runBashOracle(`${source} && record-command builtin`), [
+    { argv: ["builtin"], environment: {} },
+  ]);
+  const result = analyzeBashWithPolicies({
+    source,
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [bracketPolicy],
+  });
+  expect(invocationEvents(result.events).at(-1)).toMatchObject({
+    executable: { kind: "known", value: "[" },
+    executionTarget: "builtin",
+  });
+});
+
+test("substitutions in bracket operands remain independently policy-visible", async () => {
+  for (const source of ['test "$(record-command nested)"', '[ "$(record-command nested)" ]']) {
+    assertEquivalentOracleTrace(await runBashOracle(`${source}; :`), [{ argv: ["nested"], environment: {} }]);
+    const result = analyzeBashWithPolicies({
+      source,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [bracketPolicy],
+    });
+    expect(result.decision, source).toBe("defer");
+    expect(recordedCommandEvents(result.events), source).toHaveLength(1);
+    expect(invocationEvents(result.events).at(-1)?.argv[0], source).toMatchObject({ kind: "unknown" });
+  }
+});
 
 test("records a command-local assignment overlay under an empty Bash environment", async () => {
   const trace = await runBashOracle('F=BAR D=GAR record-command "$D" "$F"', { BASE: "root" });

@@ -12,7 +12,6 @@ import type {
   BashAssignment,
   BashCommand,
   BashCoproc,
-  BashFunction,
   BashGroup,
   BashIf,
   BashList,
@@ -375,6 +374,8 @@ function projectStatement(node: SyntaxNode): BashStatement {
   switch (node.type) {
     case "command":
       return projectCommand(node, []);
+    case "test_command":
+      return projectTestCommand(node);
     case "variable_assignment":
       return {
         kind: "command",
@@ -550,6 +551,42 @@ function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): B
   );
 }
 
+function projectTestCommand(node: SyntaxNode): BashStatement {
+  // The grammar accepts `[x]`, but Bash requires `[` and `]` to be separate words.
+  if (!/^\[\s/.test(node.text) || !/\s\]$/.test(node.text)) {
+    return projectUnsupported(node);
+  }
+  const words: BashWord[] = [{ kind: "word", text: "[", span: { start: node.startIndex, end: node.startIndex + 1 } }];
+  let unsupported = false;
+  const collect = (expression: SyntaxNode): void => {
+    if (
+      ["unary_expression", "binary_expression", "ternary_expression", "parenthesized_expression"].includes(
+        expression.type,
+      )
+    ) {
+      for (const child of expression.children) {
+        collect(child);
+      }
+    } else if (!expression.isNamed && !["!", "=", "==", "!="].includes(expression.text)) {
+      unsupported = true;
+    } else if (expression.type === "test_operator" || !expression.isNamed) {
+      words.push({ kind: "word", text: expression.text, span: span(expression) });
+    } else if (expression.type === "extglob_pattern" && /^[A-Za-z0-9_./-]+$/.test(expression.text)) {
+      words.push({ kind: "word", text: expression.text, span: span(expression) });
+    } else {
+      words.push(projectWord(expression));
+    }
+  };
+  for (const expression of node.namedChildren) {
+    collect(expression);
+  }
+  if (unsupported) {
+    return projectUnsupported(node);
+  }
+  words.push({ kind: "word", text: "]", span: { start: node.endIndex - 1, end: node.endIndex } });
+  return { kind: "command", assignments: [], words, redirects: [], span: span(node) };
+}
+
 /** The grammar can attach descriptor 0 to a command word or a preceding redirect's extra destination. */
 function redirectDescriptors(node: SyntaxNode, redirects: readonly SyntaxNode[]): Map<SyntaxNode, SyntaxNode> {
   const descriptors = new Map<SyntaxNode, SyntaxNode>();
@@ -699,8 +736,11 @@ function projectRedirect(node: SyntaxNode, explicitDescriptor?: string, document
   };
 }
 
-function projectFunction(node: SyntaxNode): BashFunction {
+function projectFunction(node: SyntaxNode): BashStatement {
   const name = node.childForFieldName("name") ?? node.namedChildren.find((child) => child.type === "word");
+  if (name?.text.includes("\\")) {
+    return projectUnsupported(node);
+  }
   const bodyNode =
     node.childForFieldName("body") ?? node.namedChildren.find((child) => child !== name && !isRedirectNode(child));
   const body = bodyNode
@@ -825,6 +865,7 @@ function projectNestedStatements(node: SyntaxNode): BashStatement[] {
 function isProjectableStatement(node: SyntaxNode): boolean {
   return [
     "command",
+    "test_command",
     "redirected_statement",
     "function_definition",
     "list",

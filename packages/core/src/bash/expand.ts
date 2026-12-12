@@ -344,7 +344,7 @@ function expandStaticText(
     if (
       quote === null &&
       !["here-string", "here-document"].includes(context) &&
-      (character === "*" || character === "?" || character === "[")
+      (character === "*" || character === "?" || (character === "[" && text.indexOf("]", index + 1) !== -1))
     ) {
       appendUnknown(unresolved("globbing", span));
       index++;
