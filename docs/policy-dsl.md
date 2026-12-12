@@ -454,5 +454,5 @@ The validator and compiler count byte/rest transitions under the same fixed
 source and expanded transition limits as word transitions.
 `atEndOfArguments()` is an explicit EOF predicate for terminal actions. Use it when an accepted grammar must reject unrecognized option words before allowing the completed command.
 
-The 512-state cap accommodates the checked-in, pinned GitHub CLI command trie
-while preserving a fixed resource bound.
+The 512-state cap supports large command tries while preserving a fixed resource
+bound.

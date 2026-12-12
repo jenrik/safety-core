@@ -130,14 +130,13 @@ an in-process loopback HTTP server with deterministic responses.
 The runner defaults to `opencode2`; set `SAFETY_CORE_OPENCODE_V2_COMMAND` to an
 alternate V2 executable when testing another build.
 
-The Home Manager module exposes these same fields at
-`programs.safetyCorePermissions`, plus `completePolicySources`, `prCreate`,
-`installCli`, plus Pi's `autoApprove`,
-`showFullCommand`, and `judgeModel` settings. `completePolicySources` references
-the packaged complete DSL source set; `prCreate` renders a complete,
-repository/organization-scoped `gh pr create` DSL source. The flake packages
-the CLI, core/parser assets, DSL source directory, and OpenCode V2 and Pi
-adapter artifacts. OpenCode support targets the native V2 plugin API only.
+The Home Manager module exposes these fields under
+`programs.safetyCorePermissions`, plus `completePolicySources` and `installCli`.
+Pi additionally exposes `autoApprove`, `showFullCommand`, and `judgeModel`.
+`completePolicySources` references
+the packaged complete DSL source set. The flake packages the CLI, core/parser
+assets, DSL source directory, and OpenCode V2 and Pi adapter artifacts.
+OpenCode support targets the native V2 plugin API only.
 
 OpenCode and Pi load one runtime when their plugin/extension starts. Their
 human-controlled TUI actions can replace that runtime with the latest valid

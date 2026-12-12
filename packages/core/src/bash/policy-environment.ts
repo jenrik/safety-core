@@ -73,9 +73,10 @@ export const POLICY_ENVIRONMENT_ROUTES: readonly PolicyEnvironmentRoute[] = Obje
 ]);
 
 /**
- * Capture reviewed behavior facts and exported Bash definitions. Authentication
- * tokens and other unknown process variables are omitted; function values are
- * retained because they are both policy-visible environment data and Bash code.
+ * Filter inherited inputs for policy analysis, not command-specific behavior
+ * such as gh CLI authorization. Authentication tokens and unknown variables
+ * are omitted; exported Bash definitions remain visible because they are both
+ * policy data and executable code.
  */
 export function policyInitialEnvironment(
   environment: Readonly<Record<string, string | undefined>>,

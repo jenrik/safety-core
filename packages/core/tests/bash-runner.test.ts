@@ -44,12 +44,12 @@ describe("Bash authorization outcomes", () => {
 
   test("retains policy evidence observed after the first denial", () => {
     const outcome = strongestOutcome([
-      policyDeny(span, { name: "gh-api", decision: "deny" }),
-      policyDeny(span, { name: "gh-pr-create", decision: "deny" }),
+      policyDeny(span, { name: "generic-read-only", decision: "deny" }),
+      policyDeny(span, { name: "strict-read-only", decision: "deny" }),
     ]);
 
     expect(outcome.kind).toBe("deny");
-    expect(outcome.policies?.map((policy) => policy.name)).toEqual(["gh-api", "gh-pr-create"]);
+    expect(outcome.policies?.map((policy) => policy.name)).toEqual(["generic-read-only", "strict-read-only"]);
   });
 
   test("uses redacted immutable evidence with source provenance", () => {

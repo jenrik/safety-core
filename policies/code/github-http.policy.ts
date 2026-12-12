@@ -1,4 +1,3 @@
-import { findSubcommand } from "../../packages/core/src/bash/handlers/gh-utils.js";
 import type { BashPolicyEvent, GuardBashPolicy, PolicyDecision } from "../../packages/core/src/policy/types.js";
 
 const BLOCKED_GITHUB_DOMAINS = ["raw.githubusercontent.com", "api.github.com"];
@@ -24,6 +23,33 @@ const API_VALUE_OPTIONS = new Set([
   "-F",
   "--field",
 ]);
+const PR_VALUE_OPTIONS = new Set([
+  "-t",
+  "--title",
+  "-b",
+  "--body",
+  "-F",
+  "--body-file",
+  "-B",
+  "--base",
+  "-H",
+  "--head",
+  "-r",
+  "--reviewer",
+  "-a",
+  "--assignee",
+  "-l",
+  "--label",
+  "-p",
+  "--project",
+  "-m",
+  "--milestone",
+  "--recover",
+  "-T",
+  "--template",
+  "--attach",
+]);
+const GH_COMMAND_VALUE_OPTIONS = new Set([...API_VALUE_OPTIONS, ...PR_VALUE_OPTIONS]);
 const GITHUB_GENERIC_HINT = `Prefer native gh commands where possible (always prefer over direct API):
   gh issue list/view  ·  gh pr list/view  ·  gh release list/view
   gh run list/view  ·  gh repo view  ·  gh search issues/repos/code
@@ -80,7 +106,7 @@ function githubApiEndpoint(event: Extract<BashPolicyEvent, { readonly kind: "inv
     return undefined;
   }
   const args = event.argv.map((argument) => wordHintChunks(event, argument)[0] ?? "safety-core-unresolved-argument");
-  const subcommand = findSubcommand(args);
+  const subcommand = findGhSubcommand(args);
   if (subcommand?.name !== "api") {
     return undefined;
   }
@@ -109,6 +135,34 @@ function githubApiEndpoint(event: Extract<BashPolicyEvent, { readonly kind: "inv
     }
   }
   return undefined;
+}
+
+function findGhSubcommand(args: readonly string[]): { readonly name: string; readonly index: number } | undefined {
+  for (let index = 0; index < args.length; index++) {
+    const argument = args[index]!;
+    if (GH_COMMAND_VALUE_OPTIONS.has(argument)) {
+      index++;
+      continue;
+    }
+    if (
+      attachedValue(argument, GH_COMMAND_VALUE_OPTIONS) ||
+      shortAttachedValue(argument, GH_COMMAND_VALUE_OPTIONS) ||
+      argument.startsWith("-")
+    ) {
+      continue;
+    }
+    return { name: argument, index };
+  }
+  return undefined;
+}
+
+function attachedValue(argument: string, flags: ReadonlySet<string>): boolean {
+  const equals = argument.indexOf("=");
+  return equals !== -1 && flags.has(argument.slice(0, equals));
+}
+
+function shortAttachedValue(argument: string, flags: ReadonlySet<string>): boolean {
+  return [...flags].some((flag) => flag.length === 2 && argument.startsWith(flag) && argument.length > 2);
 }
 
 function wordHintChunks(
