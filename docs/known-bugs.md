@@ -249,14 +249,16 @@ rely on aggregate `defer`. The core should extend
 wrappers to cover each supported transparent wrapper, with Bash-oracle property
 tests showing that both the wrapper and the child are emitted.
 
-## Nested harness prompt socket should be set at core initialization
+## Resolved: nested harness prompt socket should be set at core initialization
 
-Running test from agent causes all defers from tests to propagate up to the user.
+Running tests from an agent inherited the agent's prompt endpoint, so defers
+raised by tests propagated up to the user.
 
-The core half is done: `createPermissionPromptRelay` derives the server/client
-role from an injectable environment, accepts a `role` override, can disable
-serving, and only mutates the environment it was given. What remains is adapter
-plumbing: `PiExtensionDependencies` and `OpenCodeV2PluginDependencies` still call
-it with `process.env`, so tests in this repository inherit a live socket from
-the agent that started them and must clear `SAFETY_CORE_PROMPT_SOCKET` and
-`SAFETY_CORE_PROMPT_ROOT_PID` before running.
+`createPermissionPromptRelay` now derives the server/client role from an
+injectable environment, accepts a `role` override, can disable serving, and only
+mutates the environment it was given. `PiExtensionDependencies` and
+`OpenCodeV2PluginDependencies` accept the same environment and use it for
+configuration discovery, policy environment facts, and the prompt relay. The
+adapter tests inject a test-local environment instead of clearing or mutating
+`SAFETY_CORE_PROMPT_SOCKET` and `SAFETY_CORE_PROMPT_ROOT_PID` in `process.env`,
+so a test run no longer depends on the environment that started it.

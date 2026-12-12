@@ -43,6 +43,12 @@ export interface PiExtensionDependencies {
     context?: { readonly cwd?: string; readonly executableFilesystem?: ExecutableFilesystem },
   ) => BashPolicyEvaluation;
   readonly executableFilesystem?: ExecutableFilesystem;
+  /**
+   * Environment used for configuration discovery, inherited policy facts, and
+   * prompt-relay ownership. Defaults to `process.env`, and the relay exports
+   * its endpoint through this record so nested harnesses inherit it.
+   */
+  readonly environment?: Record<string, string | undefined>;
 }
 
 interface PiSessionSettings {
@@ -124,14 +130,18 @@ let rootPromptAutoApprove = false;
 export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDependencies = {}) {
   const parserReady = initBundledBashParser();
   void parserReady.catch(() => {});
-  const runtime = createPolicyRuntimeReloader(dependencies.loadRuntime ?? loadPolicyRuntime, dependencies.runtime);
+  const environment = dependencies.environment ?? process.env;
+  const runtime = createPolicyRuntimeReloader(
+    dependencies.loadRuntime ?? ((cwd: string) => loadPolicyRuntime(cwd, environment)),
+    dependencies.runtime,
+  );
   let poisoned: string | undefined;
   const ensureRuntime = (cwd: string) => runtime.ensure(cwd);
   const executableFilesystem = dependencies.executableFilesystem ?? nodeExecutableFilesystem;
   const evaluate =
     dependencies.evaluatePolicies ??
     ((runtime, source, context) =>
-      evaluateLoadedPolicies(runtime, source, completePolicyInitialEnvironment(process.env), context));
+      evaluateLoadedPolicies(runtime, source, completePolicyInitialEnvironment(environment), context));
   let promptRelay: PermissionPromptRelay | undefined;
   let settings: PiSessionSettings = { autoApprove: false, showFullCommand: true };
   let activeModel: Model<any> | undefined;
@@ -190,6 +200,7 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   const ensurePromptRelay = async (ctx: ExtensionContext): Promise<PermissionPromptRelay> => {
     rootPromptContext = ctx;
     promptRelay ??= await createPermissionPromptRelay({
+      environment,
       prompt: async ({ title, message }) => {
         // Nested harnesses only forward policy defers. Apply the same session
         // setting as Pi's direct Bash path before falling back to the root UI.

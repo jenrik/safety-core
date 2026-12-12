@@ -1,7 +1,8 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
   type BashPolicyEvaluation,
   completePolicyInitialEnvironment,
@@ -12,25 +13,13 @@ import {
   JUDGE_SYSTEM_PROMPT,
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
+  SAFETY_CORE_PROMPT_SOCKET,
   type ValidatedBashPolicy,
 } from "../../core/src/index.ts";
+import type { PiExtensionDependencies } from "../extension.ts";
 import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
 const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: string) => unknown }> = [];
-const initialPromptSocket = process.env.SAFETY_CORE_PROMPT_SOCKET;
-const initialPromptRootPID = process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-afterEach(() => {
-  if (initialPromptSocket === undefined) {
-    delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-  } else {
-    process.env.SAFETY_CORE_PROMPT_SOCKET = initialPromptSocket;
-  }
-  if (initialPromptRootPID === undefined) {
-    delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-  } else {
-    process.env.SAFETY_CORE_PROMPT_ROOT_PID = initialPromptRootPID;
-  }
-});
 
 mock.module("@earendil-works/pi-coding-agent", () => ({
   createBashTool: () => ({ execute() {} }),
@@ -78,6 +67,20 @@ mock.module("typebox", () => ({
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 
+/**
+ * Import the Pi extension with a test-local environment. The adapter reads
+ * prompt-relay ownership and inherited policy facts from its environment, so a
+ * test must never inherit the harness endpoint that started the test run.
+ */
+async function importIsolatedPiExtension(): Promise<{
+  createPiExtension: (pi: ExtensionAPI, dependencies?: PiExtensionDependencies) => void;
+}> {
+  const { createPiExtension } = await import("../extension.ts");
+  return {
+    createPiExtension: (pi, dependencies = {}) => createPiExtension(pi, { environment: {}, ...dependencies }),
+  };
+}
+
 /** A configuration directory whose pi.json carries the given adapter settings. */
 function piConfigDirectory(settings?: Record<string, unknown>): string {
   const directory = mkdtempSync(join(tmpdir(), "safety-core-pi-settings-"));
@@ -112,7 +115,7 @@ test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash fu
   await initBundledBashParser();
   const { createOpenCodeV2PolicyRuntime } = await import("../../opencode/extension.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("../../opencode/tests/opencode-v2-runtime.ts");
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const permission: ValidatedBashPolicy = {
     source: { canonicalPath: "/policies/helm" },
     layer: "permission",
@@ -128,7 +131,8 @@ test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash fu
         : { kind: "ignore" },
   };
   const loaded = { ...runtime, policySet: { policies: [permission], sources: [] } } as LoadedPolicyRuntime;
-  const opencode = await createOpenCodeV2PolicyRuntime({ runtime: loaded }, openCodeContext());
+  const environment: Record<string, string | undefined> = {};
+  const opencode = await createOpenCodeV2PolicyRuntime({ runtime: loaded, environment }, openCodeContext());
   const handlers = new Map<string, Function>();
   createPiExtension(
     {
@@ -137,54 +141,45 @@ test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash fu
       registerCommand() {},
       appendEntry() {},
     } as never,
-    { runtime: Promise.resolve(loaded) },
+    { runtime: Promise.resolve(loaded), environment },
   );
-  const previous = process.env["BASH_FUNC_helm%%"];
-  try {
-    for (const [body, allowed] of [
-      [undefined, true],
-      ["() { gh unsafe; }", false],
-      ["invalid body", false],
-    ] as const) {
-      if (body === undefined) {
-        delete process.env["BASH_FUNC_helm%%"];
-      } else {
-        process.env["BASH_FUNC_helm%%"] = body;
-      }
-      expect(
-        evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(process.env)).decision,
-        body ?? "absent",
-      ).toBe(allowed ? "allow" : "defer");
-      const event = toolEvent("shell", "session", "helm", { command: "helm list" });
-      await opencode.before(event);
-      const permissionEventForCall = permissionEvent("session", "helm");
-      await opencode.evaluatePermission(permissionEventForCall);
-      opencode.after(event);
-      expect(permissionEventForCall.effect, body ?? "absent").toBe(allowed ? "allow" : "ask");
-      const pi = await handlers.get("tool_call")!(
-        { toolName: "bash", toolCallId: "helm", input: { command: "helm list" } },
-        {
-          cwd: process.cwd(),
-          hasUI: true,
-          signal: undefined,
-          ui: { confirm: async () => false, notify() {} },
-        },
-      );
-      expect(pi, body ?? "absent").toEqual(
-        allowed ? undefined : { block: true, reason: "Command requires policy approval" },
-      );
-    }
-  } finally {
-    if (previous === undefined) {
-      delete process.env["BASH_FUNC_helm%%"];
+  for (const [body, allowed] of [
+    [undefined, true],
+    ["() { gh unsafe; }", false],
+    ["invalid body", false],
+  ] as const) {
+    if (body === undefined) {
+      delete environment["BASH_FUNC_helm%%"];
     } else {
-      process.env["BASH_FUNC_helm%%"] = previous;
+      environment["BASH_FUNC_helm%%"] = body;
     }
+    expect(
+      evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(environment)).decision,
+      body ?? "absent",
+    ).toBe(allowed ? "allow" : "defer");
+    const event = toolEvent("shell", "session", "helm", { command: "helm list" });
+    await opencode.before(event);
+    const permissionEventForCall = permissionEvent("session", "helm");
+    await opencode.evaluatePermission(permissionEventForCall);
+    opencode.after(event);
+    expect(permissionEventForCall.effect, body ?? "absent").toBe(allowed ? "allow" : "ask");
+    const pi = await handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "helm", input: { command: "helm list" } },
+      {
+        cwd: process.cwd(),
+        hasUI: true,
+        signal: undefined,
+        ui: { confirm: async () => false, notify() {} },
+      },
+    );
+    expect(pi, body ?? "absent").toEqual(
+      allowed ? undefined : { block: true, reason: "Command requires policy approval" },
+    );
   }
 });
 
 test("Pi blocks generic denial and prompts only generic defer", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   createPiExtension(
     {
@@ -211,7 +206,7 @@ test("Pi blocks generic denial and prompts only generic defer", async () => {
 });
 
 test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   let bashTool: { renderCall: Function } | undefined;
   createPiExtension(
@@ -255,7 +250,7 @@ test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", a
 });
 
 test("Pi native judge blocks denials and allows provider failures", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const model = { provider: "test", id: "judge" };
   let response: unknown = {
@@ -272,6 +267,7 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
     } as never,
     {
       runtime: Promise.resolve(runtime),
+      environment: { [SAFETY_CORE_PROMPT_SOCKET]: "/existing-prompt-socket" },
       evaluatePolicies: () => ({ ...defer, decision: "allow", analysis: { complete: true } }),
     },
   );
@@ -291,37 +287,27 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
     sessionManager: { getBranch: () => [] },
     ui: { notify() {} },
   };
-  const previousSocket = process.env.SAFETY_CORE_PROMPT_SOCKET;
-  process.env.SAFETY_CORE_PROMPT_SOCKET = "/existing-prompt-socket";
-  try {
-    await handlers.get("session_start")!({}, context);
-    await expect(
-      handlers.get("tool_call")!(
-        { toolName: "bash", toolCallId: "native-deny", input: { command: "true credentials" } },
-        context,
-      ),
-    ).resolves.toEqual({ block: true, reason: "native judge denied" });
-    expect(request?.systemPrompt).toBe(JUDGE_SYSTEM_PROMPT);
-    expect(request?.messages?.[0]?.content).toContain("true credentials");
+  await handlers.get("session_start")!({}, context);
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "native-deny", input: { command: "true credentials" } },
+      context,
+    ),
+  ).resolves.toEqual({ block: true, reason: "native judge denied" });
+  expect(request?.systemPrompt).toBe(JUDGE_SYSTEM_PROMPT);
+  expect(request?.messages?.[0]?.content).toContain("true credentials");
 
-    response = { stopReason: "error", errorMessage: "provider unavailable", content: [] };
-    await expect(
-      handlers.get("tool_call")!(
-        { toolName: "bash", toolCallId: "native-error", input: { command: "true credentials" } },
-        context,
-      ),
-    ).resolves.toBeUndefined();
-  } finally {
-    if (previousSocket === undefined) {
-      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-    } else {
-      process.env.SAFETY_CORE_PROMPT_SOCKET = previousSocket;
-    }
-  }
+  response = { stopReason: "error", errorMessage: "provider unavailable", content: [] };
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "native-error", input: { command: "true credentials" } },
+      context,
+    ),
+  ).resolves.toBeUndefined();
 });
 
 test("Pi surfaces and de-duplicates defer reasons in the one-time permission prompt", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const deferWithReasons: BashPolicyEvaluation = {
     ...defer,
@@ -385,9 +371,10 @@ test("Pi surfaces and de-duplicates defer reasons in the one-time permission pro
 });
 
 test("Pi root auto-approves nested deferred permissions when configured", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const prompts: string[] = [];
+  const environment: Record<string, string | undefined> = {};
   const configured = {
     ...runtime,
     config: {
@@ -402,7 +389,7 @@ test("Pi root auto-approves nested deferred permissions when configured", async 
       registerCommand() {},
       appendEntry() {},
     } as never,
-    { runtime: Promise.resolve(configured) },
+    { runtime: Promise.resolve(configured), environment },
   );
   await handlers.get("session_start")!(
     {},
@@ -424,15 +411,16 @@ test("Pi root auto-approves nested deferred permissions when configured", async 
   await expect(
     forwardPermissionPrompt(
       { title: "Nested permission", message: "nested deferred command" },
-      { environment: { SAFETY_CORE_PROMPT_SOCKET: process.env.SAFETY_CORE_PROMPT_SOCKET! } },
+      { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
     ),
   ).resolves.toBe(true);
   expect(prompts).toEqual([]);
 });
 
 test("property: Pi root applies the latest auto-approve setting to every nested prompt", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
+  const environment: Record<string, string | undefined> = {};
   let prompted = 0;
   createPiExtension(
     {
@@ -441,7 +429,7 @@ test("property: Pi root applies the latest auto-approve setting to every nested 
       registerCommand() {},
       appendEntry() {},
     } as never,
-    { runtime: Promise.resolve(runtime) },
+    { runtime: Promise.resolve(runtime), environment },
   );
   for (let seed = 0; seed < 1_024; seed++) {
     const autoApprove = seed % 2 === 0;
@@ -473,7 +461,7 @@ test("property: Pi root applies the latest auto-approve setting to every nested 
     await expect(
       forwardPermissionPrompt(
         { title: `Nested permission ${seed}`, message: `nested deferred command ${seed}` },
-        { environment: { SAFETY_CORE_PROMPT_SOCKET: process.env.SAFETY_CORE_PROMPT_SOCKET! } },
+        { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
       ),
       `seed ${seed}`,
     ).resolves.toBe(autoApprove);
@@ -482,7 +470,7 @@ test("property: Pi root applies the latest auto-approve setting to every nested 
 });
 
 test("Pi synthesizes a defer reason for uncovered invocations and unmodelled constructs", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const uncovered: BashPolicyEvaluation = {
     ...defer,
     analysis: { complete: true },
@@ -529,7 +517,7 @@ test("Pi synthesizes a defer reason for uncovered invocations and unmodelled con
 });
 
 test("Pi preserves code-policy denial guidance when blocking Bash", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const suggestion = "Use the GitHub CLI instead of direct HTTP.";
   const githubDeny: BashPolicyEvaluation = {
@@ -560,7 +548,7 @@ test("Pi preserves code-policy denial guidance when blocking Bash", async () => 
 });
 
 test("Pi supplies tool cwd and an explicit executable resolver", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   let context: { readonly cwd?: string; readonly executableFilesystem?: unknown } | undefined;
   createPiExtension(
@@ -586,7 +574,7 @@ test("Pi supplies tool cwd and an explicit executable resolver", async () => {
 });
 
 test("Pi supplies inherited environment values to a real DSL permission policy", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const root = mkdtempSync(join(tmpdir(), "safety-core-pi-environment-"));
   const home = join(root, "home");
   const policy = join(root, "environment.policy.json");
@@ -597,37 +585,28 @@ test("Pi supplies inherited environment values to a real DSL permission policy",
     JSON.stringify({ version: 1, policies: [policy], projectPolicies: { mode: "disabled" }, bashAnalysis: limits }),
   );
   const loaded = await loadPolicyRuntime(root, { SAFETY_CORE_CONFIG_HOME: home });
-  const previous = process.env.CANARY_INHERITED;
-  try {
-    process.env.CANARY_INHERITED = "exact-pi-inherited-value";
-    const handlers = new Map<string, Function>();
-    createPiExtension(
-      {
-        on: (name: string, handler: Function) => handlers.set(name, handler),
-        registerTool() {},
-        registerCommand() {},
-        appendEntry() {},
-      } as never,
-      { runtime: Promise.resolve(loaded) },
-    );
-    await handlers.get("session_start")!({}, { cwd: root });
-    await expect(
-      handlers.get("tool_call")!(
-        { toolName: "bash", toolCallId: "environment", input: { command: "printf canary" } },
-        { cwd: root, ui: { notify() {} } },
-      ),
-    ).resolves.toBeUndefined();
-  } finally {
-    if (previous === undefined) {
-      delete process.env.CANARY_INHERITED;
-    } else {
-      process.env.CANARY_INHERITED = previous;
-    }
-  }
+  const environment: Record<string, string | undefined> = { CANARY_INHERITED: "exact-pi-inherited-value" };
+  const handlers = new Map<string, Function>();
+  createPiExtension(
+    {
+      on: (name: string, handler: Function) => handlers.set(name, handler),
+      registerTool() {},
+      registerCommand() {},
+      appendEntry() {},
+    } as never,
+    { runtime: Promise.resolve(loaded), environment },
+  );
+  await handlers.get("session_start")!({}, { cwd: root });
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "environment", input: { command: "printf canary" } },
+      { cwd: root, ui: { notify() {} } },
+    ),
+  ).resolves.toBeUndefined();
 });
 
 test("Pi propagates policy startup failure and no active session can evaluate afterward", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   let evaluations = 0;
   createPiExtension(
@@ -657,7 +636,7 @@ test("Pi propagates policy startup failure and no active session can evaluate af
 });
 
 test("Pi persists poison after an evaluation exception without re-evaluating", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   let calls = 0;
   createPiExtension(
@@ -690,7 +669,7 @@ test("Pi persists poison after an evaluation exception without re-evaluating", a
 });
 
 test("Pi loads its immutable runtime from the session project cwd", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const root = mkdtempSync(join(tmpdir(), "safety-core-pi-project-"));
   const home = join(root, "home");
   const project = join(root, "project");
@@ -747,7 +726,7 @@ test("Pi loads its immutable runtime from the session project cwd", async () => 
 });
 
 test("Pi settings put judge selection in a submenu and auto-approve only policy defers", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const commands = new Map<string, { handler: Function }>();
   const entries: unknown[] = [];
@@ -825,7 +804,7 @@ test("Pi settings put judge selection in a submenu and auto-approve only policy 
 });
 
 test("Pi exposes policy reload only through its TUI settings command", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const commands = new Map<string, { handler: Function }>();
   const tools: string[] = [];
   let reloads = 0;
@@ -901,7 +880,7 @@ test("property: Pi session settings use the latest valid branch entry across 1,0
 });
 
 test("Pi permission prompt shows the full command unless disabled", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const command = "printf '%s\\n' one\ntwo";
   for (const showFullCommand of [true, false]) {
     const handlers = new Map<string, Function>();
@@ -961,9 +940,10 @@ test("Pi permission prompt shows the full command unless disabled", async () => 
   }
 });
 
-test("Pi root forwards nested permission prompts through its inherited socket", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+test("Pi root serves nested permission prompts through the endpoint it exports", async () => {
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
+  const environment: Record<string, string | undefined> = {};
   const prompts: Array<{ title: string; message: string }> = [];
   createPiExtension(
     {
@@ -972,7 +952,7 @@ test("Pi root forwards nested permission prompts through its inherited socket", 
       registerCommand() {},
       appendEntry() {},
     } as never,
-    { runtime: Promise.resolve(runtime) },
+    { runtime: Promise.resolve(runtime), environment },
   );
   await handlers.get("session_start")!(
     {},
@@ -992,21 +972,20 @@ test("Pi root forwards nested permission prompts through its inherited socket", 
       },
     },
   );
-  expect(process.env.SAFETY_CORE_PROMPT_SOCKET).toEqual(expect.any(String));
+  expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toEqual(expect.any(String));
   await expect(
     forwardPermissionPrompt(
       { title: "Nested permission", message: "nested OpenCode command" },
-      { environment: { SAFETY_CORE_PROMPT_SOCKET: process.env.SAFETY_CORE_PROMPT_SOCKET! } },
+      { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
     ),
   ).resolves.toBe(true);
   expect(prompts).toEqual([{ title: "Nested permission", message: "nested OpenCode command" }]);
 });
 
 test("Pi keeps an inherited prompt endpoint instead of claiming its own", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const root = await createPermissionPromptServer(async () => true);
-  process.env.SAFETY_CORE_PROMPT_SOCKET = root.path;
-  delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+  const environment: Record<string, string | undefined> = { [SAFETY_CORE_PROMPT_SOCKET]: root.path };
   try {
     const handlers = new Map<string, Function>();
     createPiExtension(
@@ -1016,7 +995,7 @@ test("Pi keeps an inherited prompt endpoint instead of claiming its own", async 
         registerCommand() {},
         appendEntry() {},
       } as never,
-      { runtime: Promise.resolve(runtime) },
+      { runtime: Promise.resolve(runtime), environment },
     );
     await handlers.get("session_start")!(
       {},
@@ -1029,11 +1008,11 @@ test("Pi keeps an inherited prompt endpoint instead of claiming its own", async 
         ui: { notify() {}, confirm: async () => false },
       },
     );
-    expect(process.env.SAFETY_CORE_PROMPT_SOCKET).toBe(root.path);
+    expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
     await expect(
       forwardPermissionPrompt(
         { title: "Nested permission", message: "inherited endpoint" },
-        { environment: { SAFETY_CORE_PROMPT_SOCKET: root.path } },
+        { environment: { [SAFETY_CORE_PROMPT_SOCKET]: root.path } },
       ),
     ).resolves.toBe(true);
   } finally {
@@ -1057,7 +1036,7 @@ test("property: Pi prompt embeds the exact command only when display is enabled"
 });
 
 test("Pi permission prompt keeps command details distinct and shows centered scroll availability", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   const rendered: string[][] = [];
   const customOptions: unknown[] = [];
@@ -1156,7 +1135,7 @@ test("Pi settings tolerate entries written before the command-display option exi
 });
 
 test("Pi persists showFullCommand to a writable settings file without notifying", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-persist-"));
   mkdirSync(join(home, "safety-core"), { recursive: true });
   const configPath = join(home, "safety-core", "config.json");
@@ -1224,7 +1203,7 @@ test("Pi persists showFullCommand to a writable settings file without notifying"
 });
 
 test("Pi keeps showFullCommand runtime-only when the settings file is not writable", async () => {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await importIsolatedPiExtension();
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-readonly-"));
   const target = join(home, "managed-pi.json");
   mkdirSync(join(home, "safety-core"), { recursive: true });

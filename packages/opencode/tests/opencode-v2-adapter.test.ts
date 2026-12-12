@@ -7,6 +7,8 @@ import {
   createPermissionPromptServer,
   initBundledBashParser,
   type LoadedPolicyRuntime,
+  SAFETY_CORE_PROMPT_ROOT_PID,
+  SAFETY_CORE_PROMPT_SOCKET,
 } from "../../core/src/index.ts";
 import OpenCodeV2Plugin, {
   createOpenCodeV2PolicyRuntime,
@@ -17,10 +19,9 @@ import { OPENCODE_POLICY_RELOAD_COMMAND } from "../src/reload.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));
-const originalConfigHome = process.env.SAFETY_CORE_CONFIG_HOME;
+const configEnvironment = { SAFETY_CORE_CONFIG_HOME: configHome };
 
 beforeAll(async () => {
-  process.env.SAFETY_CORE_CONFIG_HOME = configHome;
   mkdirSync(join(configHome, "safety-core"), { recursive: true });
   writeFileSync(
     join(configHome, "safety-core", "config.json"),
@@ -35,11 +36,6 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  if (originalConfigHome === undefined) {
-    delete process.env.SAFETY_CORE_CONFIG_HOME;
-  } else {
-    process.env.SAFETY_CORE_CONFIG_HOME = originalConfigHome;
-  }
   rmSync(configHome, { force: true, recursive: true });
 });
 
@@ -52,29 +48,32 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
   const hooks = new Map<string, (event: any) => Promise<void>>();
   const toolHooks = new Map<string, (event: any) => Promise<void> | void>();
   let command: { execute: (input: unknown) => Promise<void> } | undefined;
-  const cleanup = await OpenCodeV2Plugin.setup({
-    location: { directory: process.cwd() },
-    agent: { list: async () => [] },
-    session: { get: async () => ({}), context: async () => [] },
-    command: {
-      transform: async (callback) => {
-        callback({ add: (definition) => (command = definition) });
-        return { dispose: async () => {} };
+  const cleanup = await OpenCodeV2Plugin.setup(
+    {
+      location: { directory: process.cwd() },
+      agent: { list: async () => [] },
+      session: { get: async () => ({}), context: async () => [] },
+      command: {
+        transform: async (callback) => {
+          callback({ add: (definition) => (command = definition) });
+          return { dispose: async () => {} };
+        },
       },
-    },
-    tool: {
-      hook: async (name, callback) => {
-        toolHooks.set(name, callback);
-        return { dispose: async () => {} };
+      tool: {
+        hook: async (name, callback) => {
+          toolHooks.set(name, callback);
+          return { dispose: async () => {} };
+        },
       },
-    },
-    permission: {
-      hook: async (name, callback) => {
-        hooks.set(`permission.${name}`, callback);
+      permission: {
+        hook: async (name, callback) => {
+          hooks.set(`permission.${name}`, callback);
+        },
       },
+      event: { subscribe: async function* () {} },
     },
-    event: { subscribe: async function* () {} },
-  });
+    { environment: configEnvironment },
+  );
 
   expect([...hooks.keys()]).toEqual(["permission.evaluate"]);
   expect([...toolHooks.keys()]).toEqual(["execute.before", "execute.after"]);
@@ -185,47 +184,31 @@ test("OpenCode V2 maps shell permission outcomes through its policy runtime", as
 });
 
 test("OpenCode never claims the prompt endpoint it cannot serve", async () => {
-  const previous = process.env.SAFETY_CORE_PROMPT_SOCKET;
-  const previousRootPID = process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-  delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-  delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-  try {
-    const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer });
-    expect(process.env.SAFETY_CORE_PROMPT_SOCKET).toBeUndefined();
-    expect(process.env.SAFETY_CORE_PROMPT_ROOT_PID).toBeUndefined();
+  const environment: Record<string, string | undefined> = {};
+  const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer, environment });
+  expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBeUndefined();
+  expect(environment[SAFETY_CORE_PROMPT_ROOT_PID]).toBeUndefined();
 
-    // With no dialogs and no inherited endpoint the native ask stays intact.
-    const tool = toolEvent("shell", "unserved", "unserved-call", { command: "unserved-command" });
-    await policy.before(tool);
-    const permission = permissionEvent("unserved", "unserved-call");
-    await policy.evaluatePermission(permission);
-    expect(permission.effect).toBe("ask");
-  } finally {
-    if (previous === undefined) {
-      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-    } else {
-      process.env.SAFETY_CORE_PROMPT_SOCKET = previous;
-    }
-    if (previousRootPID === undefined) {
-      delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-    } else {
-      process.env.SAFETY_CORE_PROMPT_ROOT_PID = previousRootPID;
-    }
-  }
+  // With no dialogs and no inherited endpoint the native ask stays intact.
+  const tool = toolEvent("shell", "unserved", "unserved-call", { command: "unserved-command" });
+  await policy.before(tool);
+  const permission = permissionEvent("unserved", "unserved-call");
+  await policy.evaluatePermission(permission);
+  expect(permission.effect).toBe("ask");
 });
 
 test("OpenCode forwards nested deferred Bash permission to the root prompt socket", async () => {
-  const previous = process.env.SAFETY_CORE_PROMPT_SOCKET;
-  const previousRootPID = process.env.SAFETY_CORE_PROMPT_ROOT_PID;
   const prompts: string[] = [];
   const server = await createPermissionPromptServer(async (request) => {
     prompts.push(request.message);
     return true;
   });
-  process.env.SAFETY_CORE_PROMPT_SOCKET = server.path;
-  process.env.SAFETY_CORE_PROMPT_ROOT_PID = "nested-root";
+  const environment: Record<string, string | undefined> = {
+    [SAFETY_CORE_PROMPT_SOCKET]: server.path,
+    [SAFETY_CORE_PROMPT_ROOT_PID]: "nested-root",
+  };
   try {
-    const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer });
+    const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer, environment });
     const tool = toolEvent("shell", "nested", "nested-call", { command: "nested-command" });
     await policy.before(tool);
     const permission = permissionEvent("nested", "nested-call");
@@ -233,16 +216,6 @@ test("OpenCode forwards nested deferred Bash permission to the root prompt socke
     expect(permission.effect).toBe("allow");
     expect(prompts).toEqual([expect.stringContaining("nested-command")]);
   } finally {
-    if (previous === undefined) {
-      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
-    } else {
-      process.env.SAFETY_CORE_PROMPT_SOCKET = previous;
-    }
-    if (previousRootPID === undefined) {
-      delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
-    } else {
-      process.env.SAFETY_CORE_PROMPT_ROOT_PID = previousRootPID;
-    }
     await server.close();
   }
 });
@@ -273,6 +246,7 @@ test("OpenCode reload action replaces the active runtime and keeps it on reload 
   let reloads = 0;
   const policy = await createOpenCodeV2PolicyRuntime(
     {
+      environment: {},
       runtime: initial,
       loadRuntime: async () => {
         reloads++;

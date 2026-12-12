@@ -32,5 +32,7 @@ export function createOpenCodeTestRuntime(
   dependencies: OpenCodeV2PluginDependencies = {},
   context: RuntimeContext = openCodeContext(),
 ) {
-  return createOpenCodeV2PolicyRuntime(dependencies, context);
+  // Policy evaluation and prompt relaying read the injected environment, so a
+  // test run never inherits the harness endpoint that started it.
+  return createOpenCodeV2PolicyRuntime({ environment: {}, ...dependencies }, context);
 }

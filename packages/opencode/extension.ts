@@ -42,6 +42,11 @@ export interface OpenCodeV2PluginDependencies {
   ) => BashPolicyEvaluation;
   readonly executableFilesystem?: ExecutableFilesystem;
   readonly filePermissions?: (context: OpenCodeFilePermissionContext) => HarnessFilePermissions;
+  /**
+   * Environment used for configuration discovery, inherited policy facts, and
+   * prompt relay forwarding. Defaults to `process.env`.
+   */
+  readonly environment?: Record<string, string | undefined>;
 }
 
 export type OpenCodeV2ToolEvent = {
@@ -109,8 +114,9 @@ export async function createOpenCodeV2PolicyRuntime(
 ): Promise<OpenCodeV2PolicyRuntime> {
   await initBundledBashParser(import.meta.url);
   const cwd = context.location.directory;
+  const environment = dependencies.environment ?? process.env;
   const runtime = createPolicyRuntimeReloader(
-    dependencies.loadRuntime ?? loadPolicyRuntime,
+    dependencies.loadRuntime ?? ((directory: string) => loadPolicyRuntime(directory, environment)),
     dependencies.runtime === undefined ? undefined : Promise.resolve(dependencies.runtime),
   );
   await runtime.ensure(cwd);
@@ -121,11 +127,11 @@ export async function createOpenCodeV2PolicyRuntime(
       loaded: LoadedPolicyRuntime,
       source: string,
       policyContext?: { readonly cwd?: string; readonly executableFilesystem?: ExecutableFilesystem },
-    ) => evaluateLoadedPolicies(loaded, source, completePolicyInitialEnvironment(process.env), policyContext));
+    ) => evaluateLoadedPolicies(loaded, source, completePolicyInitialEnvironment(environment), policyContext));
   const preflights = createOpenCodeBashPreflights();
   // OpenCode has no permission dialog of its own, so it forwards deferred
   // nested prompts to a root harness and never claims the root endpoint.
-  const promptRelay = await createPermissionPromptRelay({ disableServer: true });
+  const promptRelay = await createPermissionPromptRelay({ disableServer: true, environment });
   let poisoned: string | undefined;
   setJudgeProvider(buildOpenCodeJudgeProvider());
 
@@ -246,8 +252,8 @@ export async function registerOpenCodeV2ReloadCommand(
 
 export default {
   id: "safety-core",
-  async setup(context: OpenCodeV2Context) {
-    const policy = await createOpenCodeV2PolicyRuntime({}, context);
+  async setup(context: OpenCodeV2Context, dependencies: OpenCodeV2PluginDependencies = {}) {
+    const policy = await createOpenCodeV2PolicyRuntime(dependencies, context);
     const reloadCommand = await registerOpenCodeV2ReloadCommand(context.command, () => policy.reload());
     const toolBefore = await context.tool.hook("execute.before", (event) => policy.before(event));
     const toolAfter = await context.tool.hook("execute.after", (event) => policy.after(event));

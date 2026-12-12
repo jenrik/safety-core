@@ -101,18 +101,10 @@ test("OpenCode V2 denies permission events after a runtime evaluation failure", 
 });
 
 test("OpenCode V2 source-load failure aborts startup", async () => {
-  const previous = process.env.SAFETY_CORE_CONFIG_HOME;
   const home = mkdtempSync(join(tmpdir(), "safety-core-opencode-startup-"));
-  try {
-    process.env.SAFETY_CORE_CONFIG_HOME = home;
-    await expect(createOpenCodeTestRuntime()).rejects.toThrow("config.json");
-  } finally {
-    if (previous === undefined) {
-      delete process.env.SAFETY_CORE_CONFIG_HOME;
-    } else {
-      process.env.SAFETY_CORE_CONFIG_HOME = previous;
-    }
-  }
+  await expect(createOpenCodeTestRuntime({ environment: { SAFETY_CORE_CONFIG_HOME: home } })).rejects.toThrow(
+    "config.json",
+  );
 });
 
 test("property: OpenCode V2 supplies every exact inherited canary to a real DSL permission policy", async () => {
@@ -126,76 +118,60 @@ test("property: OpenCode V2 supplies every exact inherited canary to a real DSL 
     JSON.stringify({ version: 1, policies: [policy], projectPolicies: { mode: "disabled" }, bashAnalysis: limits }),
   );
   const loaded = await loadPolicyRuntime(root, { SAFETY_CORE_CONFIG_HOME: home });
-  const previous = process.env.CANARY_INHERITED;
-  try {
-    const policy = await createOpenCodeTestRuntime({ runtime: loaded }, openCodeContext(root));
-    for (let index = 0; index < 64; index++) {
-      process.env.CANARY_INHERITED = `exact-inherited-${index}-!$%`;
-      const event = toolEvent("shell", "session", String(index), { command: "printf canary" });
-      await policy.before(event);
-      const permission = permissionEvent("session", String(index));
-      await policy.evaluatePermission(permission);
-      policy.after(event);
-      expect(permission.effect, `seed ${index}`).toBe("allow");
-    }
-    delete process.env.CANARY_INHERITED;
-    const event = toolEvent("shell", "session", "unset", { command: "printf canary" });
-    await policy.before(event);
-    const permission = permissionEvent("session", "unset");
-    await policy.evaluatePermission(permission);
-    expect(permission.effect).toBe("ask");
-  } finally {
-    if (previous === undefined) {
-      delete process.env.CANARY_INHERITED;
-    } else {
-      process.env.CANARY_INHERITED = previous;
-    }
+  const environment: Record<string, string | undefined> = {};
+  const runtime = await createOpenCodeTestRuntime({ runtime: loaded, environment }, openCodeContext(root));
+  for (let index = 0; index < 64; index++) {
+    environment.CANARY_INHERITED = `exact-inherited-${index}-!$%`;
+    const event = toolEvent("shell", "session", String(index), { command: "printf canary" });
+    await runtime.before(event);
+    const permission = permissionEvent("session", String(index));
+    await runtime.evaluatePermission(permission);
+    runtime.after(event);
+    expect(permission.effect, `seed ${index}`).toBe("allow");
   }
+  delete environment.CANARY_INHERITED;
+  const event = toolEvent("shell", "session", "unset", { command: "printf canary" });
+  await runtime.before(event);
+  const permission = permissionEvent("session", "unset");
+  await runtime.evaluatePermission(permission);
+  expect(permission.effect).toBe("ask");
 });
 
 test("OpenCode V2 startup loads an all-mode project DSL policy from its plugin directory", async () => {
-  const previous = process.env.SAFETY_CORE_CONFIG_HOME;
   const root = mkdtempSync(join(tmpdir(), "safety-core-opencode-project-"));
   const home = join(root, "home");
   const project = join(root, "project");
-  try {
-    mkdirSync(join(home, "safety-core"), { recursive: true });
-    mkdirSync(join(project, ".safety-core"), { recursive: true });
-    writeFileSync(
-      join(home, "safety-core", "config.json"),
-      JSON.stringify({
-        version: 1,
-        policies: [],
-        projectPolicies: { mode: "all" },
-        bashAnalysis: limits,
-      }),
-    );
-    writeFileSync(
-      join(project, ".safety-core", "config.json"),
-      JSON.stringify({ version: 1, policies: ["project.policy.json"] }),
-    );
-    writeFileSync(
-      join(project, "project.policy.json"),
-      JSON.stringify({
-        language: "safety-core/bash-policy-v1",
-        layer: "permission",
-        select: [{ kind: "invocation" }],
-        registers: {},
-        start: "start",
-        states: {
-          start: { cases: [], default: { decision: "ignore" }, end: { decision: "allow", reason: ["project allow"] } },
-        },
-      }),
-    );
-    process.env.SAFETY_CORE_CONFIG_HOME = home;
-    await expect(createOpenCodeTestRuntime({}, openCodeContext(project))).resolves.toBeDefined();
-  } finally {
-    if (previous === undefined) {
-      delete process.env.SAFETY_CORE_CONFIG_HOME;
-    } else {
-      process.env.SAFETY_CORE_CONFIG_HOME = previous;
-    }
-  }
+  mkdirSync(join(home, "safety-core"), { recursive: true });
+  mkdirSync(join(project, ".safety-core"), { recursive: true });
+  writeFileSync(
+    join(home, "safety-core", "config.json"),
+    JSON.stringify({
+      version: 1,
+      policies: [],
+      projectPolicies: { mode: "all" },
+      bashAnalysis: limits,
+    }),
+  );
+  writeFileSync(
+    join(project, ".safety-core", "config.json"),
+    JSON.stringify({ version: 1, policies: ["project.policy.json"] }),
+  );
+  writeFileSync(
+    join(project, "project.policy.json"),
+    JSON.stringify({
+      language: "safety-core/bash-policy-v1",
+      layer: "permission",
+      select: [{ kind: "invocation" }],
+      registers: {},
+      start: "start",
+      states: {
+        start: { cases: [], default: { decision: "ignore" }, end: { decision: "allow", reason: ["project allow"] } },
+      },
+    }),
+  );
+  await expect(
+    createOpenCodeTestRuntime({ environment: { SAFETY_CORE_CONFIG_HOME: home } }, openCodeContext(project)),
+  ).resolves.toBeDefined();
 });
 
 test("property: OpenCode V2 outcomes map deterministically across 1,024 permission requests", async () => {
