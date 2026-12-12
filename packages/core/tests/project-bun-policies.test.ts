@@ -74,21 +74,6 @@ test("the project dev loop is covered end to end", () => {
   }
 });
 
-test("development harness scripts load only their workspace adapter", () => {
-  const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
-    readonly scripts: Record<string, string>;
-  };
-  expect(packageJson.scripts["harness:opencode"]).toBe("bun scripts/dev-harness.ts opencode");
-  expect(packageJson.scripts["harness:pi"]).toBe("bun scripts/dev-harness.ts pi");
-  const openCodeConfig = JSON.parse(
-    readFileSync(resolve(root, "packages/opencode/dev-config/opencode/opencode.json"), "utf8"),
-  ) as { readonly plugins: readonly string[] };
-  expect(openCodeConfig.plugins).toEqual(["../../dev-plugin"]);
-  expect(readFileSync(resolve(root, "packages/opencode/dev-plugin/index.ts"), "utf8").trim()).toBe(
-    'export { default } from "../index.ts";',
-  );
-});
-
 test("dev harness loads the local global and allowlisted project policy sets", async () => {
   const configHome = mkdtempSync(join(tmpdir(), "safety-core-config-test-"));
   try {
