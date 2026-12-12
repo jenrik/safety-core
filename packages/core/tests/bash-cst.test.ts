@@ -52,15 +52,44 @@ describe("parseBashProgram", () => {
     expect(program.statements[0]?.span).toEqual({ start: 0, end: source.length });
   });
 
-  test("property: explicit descriptor-zero redirects never become command words", () => {
+  test("property: descriptor-zero redirects retain their operator and never become command words", () => {
     for (let index = 0; index < 64; index++) {
       const command = `command-${index}`;
       const argument = `${index + 64}`;
-      for (const source of [
-        `0<<<prefix-${index} ${command} ${argument}`,
-        `${command} ${argument} 0<<<suffix-${index}`,
-        `0<<<first-${index} ${command} ${argument} 0<<<second-${index}`,
-      ]) {
+      for (const [source, expected] of [
+        [`0<<<prefix-${index} ${command} ${argument}`, [["here-string", 0, true]]],
+        [`${command} ${argument} 0<<<suffix-${index}`, [["here-string", 0, true]]],
+        [
+          `0<<<first-${index} ${command} ${argument} 0<<<second-${index}`,
+          [
+            ["here-string", 0, true],
+            ["here-string", 0, true],
+          ],
+        ],
+        [`0<input-${index} ${command} ${argument}`, [["input", 0, true]]],
+        [`${command} ${argument} 0>output-${index}`, [["output", 0, true]]],
+        [
+          `${command} ${argument} 3<&0 0<&3`,
+          [
+            ["duplicate", 3, true],
+            ["duplicate", 0, true],
+          ],
+        ],
+        [
+          `${command} ${argument} >output-${index} 0<input-${index}`,
+          [
+            ["output", 1, false],
+            ["input", 0, true],
+          ],
+        ],
+        [
+          `${command} ${argument} 0<&3 0<&4`,
+          [
+            ["duplicate", 0, true],
+            ["duplicate", 0, true],
+          ],
+        ],
+      ] as const) {
         const statement = programFor(source).statements[0];
         expect(statement, source).toMatchObject({ kind: "command" });
         if (statement?.kind !== "command") {
@@ -70,13 +99,37 @@ describe("parseBashProgram", () => {
           statement.words.map((word) => word.text),
           source,
         ).toEqual([command, argument]);
-        expect(statement.redirects, source).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ descriptor: 0, descriptorExplicit: true, kind: "here-string" }),
-          ]),
-        );
+        expect(
+          statement.redirects.map(({ kind, descriptor, descriptorExplicit }) => ({
+            kind,
+            descriptor,
+            descriptorExplicit,
+          })),
+          source,
+        ).toEqual(expected.map(([kind, descriptor, descriptorExplicit]) => ({ kind, descriptor, descriptorExplicit })));
       }
     }
+  });
+
+  test("keeps spaced zero words and a redirect destination named zero", () => {
+    for (const [source, words, explicit] of [
+      ["0 <<<accepted", ["0"], false],
+      ["record-command 0 <<<accepted", ["record-command", "0"], false],
+      ["record-command >0<&3", ["record-command"], false],
+    ] as const) {
+      const statement = programFor(source).statements[0];
+      expect(statement, source).toMatchObject({
+        kind: "command",
+        words: words.map((text) => ({ text })),
+      });
+      if (statement?.kind === "command") {
+        expect(statement.redirects.at(-1)?.descriptorExplicit, source).toBe(explicit);
+      }
+    }
+    expect(programFor("record-command >0<&3").statements[0]).toMatchObject({
+      kind: "command",
+      redirects: [{ target: { text: "0" } }, { kind: "duplicate", descriptor: 0 }],
+    });
   });
 
   test("projects functions, lists, subshells, brace groups, pipelines, and if statements", () => {

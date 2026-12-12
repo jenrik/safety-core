@@ -119,7 +119,7 @@ while IFS= read -r declaration; do
 done < <(export -p)
 {
   printf '%s\\0' '${recordType}' "$#"
-  printf '%s\\0' "$@"
+  if (( $# > 0 )); then printf '%s\\0' "$@"; fi
   printf '%s\\0' "\${#names[@]}"
   for name in "\${names[@]}"; do
     printf '%s\\0%s\\0' "$name" "\${!name}"

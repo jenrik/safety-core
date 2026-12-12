@@ -43,7 +43,6 @@ covered, but do not create harness file-access requests themselves. General
 filesystem mediation, shell execution, and adversarial bypasses are excluded;
 the threat model concerns natural tool use and supported equivalent spellings.
 
-Explicit descriptor-zero forms are a known unresolved parser bug, documented
-as "Description-zero parsing" in `docs/known-bugs.md`. Their executable/argv
-projection is not a reliable proof; this fixture does not claim that bug is
-fixed by the redirect authorization work.
+Explicit descriptor-zero forms are covered by parser and Bash-oracle
+regressions in `bash-cst.test.ts` and `bash-equivalence.test.ts`; this fixture
+tests redirect input authorization, not executable/argv proof.

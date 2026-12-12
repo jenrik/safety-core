@@ -464,7 +464,9 @@ function projectList(node: SyntaxNode): BashList {
 }
 
 function projectRedirectedStatement(node: SyntaxNode): BashStatement {
-  const redirects = node.namedChildren.filter(isRedirectNode).map((redirect) => projectRedirect(redirect));
+  const redirectNodes = node.namedChildren.filter(isRedirectNode);
+  const descriptors = redirectDescriptors(node, redirectNodes);
+  const redirects = redirectNodes.map((redirect) => projectRedirect(redirect, descriptors.get(redirect)?.text));
   const body = node.childForFieldName("body") ?? node.namedChildren.find((child) => !isRedirectNode(child));
   if (!body) {
     return {
@@ -477,26 +479,16 @@ function projectRedirectedStatement(node: SyntaxNode): BashStatement {
   }
 
   const statement = projectStatement(body);
-  return withRedirects(statement, redirects, span(node));
+  return withRedirects(statement, redirects, span(node), descriptorEnds(descriptors));
 }
 
 function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): BashCommand {
   const nameNode = node.childForFieldName("name");
   const commandName = nameNode?.namedChildren[0] ?? null;
   const commandRedirectNodes = node.namedChildren.filter(isRedirectNode);
-  // tree-sitter-bash represents an explicit descriptor as the adjacent command
-  // number, rather than as a child of the redirect.
-  const explicitDescriptors = new Map(
-    commandRedirectNodes.flatMap((redirect) => {
-      const descriptor = node.children.find(
-        (child) => child.endIndex === redirect.startIndex && /^\d+$/.test(child.text),
-      );
-      return descriptor ? [[redirect, descriptor] as const] : [];
-    }),
-  );
-  const descriptorEnds = new Set([...explicitDescriptors.values()].map((descriptor) => descriptor.endIndex));
+  const descriptors = redirectDescriptors(node, commandRedirectNodes);
   const words = [commandName, ...node.childrenForFieldName("argument")].filter(
-    (word): word is SyntaxNode => word !== null && !(descriptorEnds.has(word.endIndex) && /^\d+$/.test(word.text)),
+    (word): word is SyntaxNode => word !== null,
   );
   const command: BashCommand = {
     kind: "command",
@@ -509,10 +501,39 @@ function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): B
     command,
     [
       ...redirects,
-      ...commandRedirectNodes.map((redirect) => projectRedirect(redirect, explicitDescriptors.get(redirect)?.text)),
+      ...commandRedirectNodes.map((redirect) => projectRedirect(redirect, descriptors.get(redirect)?.text)),
     ],
     span(node),
+    descriptorEnds(descriptors),
   );
+}
+
+/** The grammar can attach descriptor 0 to a command word or a preceding redirect's extra destination. */
+function redirectDescriptors(node: SyntaxNode, redirects: readonly SyntaxNode[]): Map<SyntaxNode, SyntaxNode> {
+  const descriptors = new Map<SyntaxNode, SyntaxNode>();
+  for (const redirect of redirects) {
+    const previous = node.namedChildren.find((child) => child.endIndex === redirect.startIndex);
+    const word =
+      previous?.type === "command"
+        ? previous.namedChildren.find((child) => child.endIndex === redirect.startIndex)
+        : previous;
+    const candidate =
+      word?.type === "command_name"
+        ? word.namedChildren[0]
+        : word?.type === "file_redirect"
+          ? word.childrenForFieldName("destination").length > 1
+            ? word.childrenForFieldName("destination").at(-1)
+            : undefined
+          : word;
+    if (candidate?.type === "number" && candidate.endIndex === redirect.startIndex) {
+      descriptors.set(redirect, candidate);
+    }
+  }
+  return descriptors;
+}
+
+function descriptorEnds(descriptors: ReadonlyMap<SyntaxNode, SyntaxNode>): ReadonlySet<number> {
+  return new Set([...descriptors.values()].map((descriptor) => descriptor.endIndex));
 }
 
 function projectAssignment(node: SyntaxNode): BashAssignment {
@@ -724,10 +745,11 @@ function withRedirects(
   statement: BashStatement,
   redirects: readonly BashRedirect[],
   statementSpan: SourceSpan,
+  excludedWords?: ReadonlySet<number>,
 ): BashStatement {
   switch (statement.kind) {
     case "command":
-      return withCommandRedirects(statement, redirects, statementSpan);
+      return withCommandRedirects(statement, redirects, statementSpan, excludedWords);
     case "function":
     case "list":
     case "pipeline":
@@ -746,13 +768,16 @@ function withCommandRedirects(
   command: BashCommand,
   redirects: readonly BashRedirect[],
   statementSpan: SourceSpan,
+  excludedWords?: ReadonlySet<number>,
 ): BashCommand {
   const trailing = redirects.flatMap((redirect) =>
     ["here-string", "here-document"].includes(redirect.kind) ? [] : redirect.words.slice(1),
   );
   return {
     ...command,
-    words: [...command.words, ...trailing].sort((left, right) => left.span.start - right.span.start),
+    words: [...command.words, ...trailing]
+      .filter((word) => !excludedWords?.has(word.span.end))
+      .sort((left, right) => left.span.start - right.span.start),
     redirects: [
       ...command.redirects,
       ...redirects.map((redirect) =>

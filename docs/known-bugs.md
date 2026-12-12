@@ -189,29 +189,15 @@ redirects and effective descriptor bindings propagate to child invocations;
 the owning redirect event produces file-access requirements once, and temporary
 bindings are restored on exit. Function redirects are evaluated at call time.
 
-## Description-zero parsing
+## Resolved: descriptor-zero parsing
 
-The Bash projection can mistake an explicit descriptor `0` for executable or
-argument text without emitting an execution gap. This remains unresolved;
-documenting it does not repair the parser.
-
-For example:
-
-```sh
-0<<<accepted redirect-fixture
-redirect-fixture <<<accepted 3<&0 0<&3
-```
-
-In the first form, Bash executes `redirect-fixture` with the here-string on
-stdin, but the analyzer can report executable `0` and argument
-`redirect-fixture`. In the second form, Bash passes no arguments, but the
-analyzer can fabricate argument `0` while reporting complete analysis.
-
-An argument-sensitive policy could therefore classify an argument or executable
-that Bash does not actually use. Policies must not rely on exact executable/argv
-proof for these descriptor-zero forms until the numeric descriptor boundary is
-recovered structurally, or uncertainty produces an execution gap. A future fix
-needs Bash-oracle properties for prefix/suffix placement, consecutive redirects,
+The Bash grammar attaches an explicit descriptor `0` to a command name, an
+argument, or the preceding file redirect's extra destination rather than to
+its own redirect. The projection now recovers adjacent descriptor-zero nodes
+in all three positions, removes them from command words, and marks the owning
+redirect as explicitly targeting descriptor `0`. Spaced `0` words and file
+redirect destinations named `0` remain ordinary words. Parser properties and
+Bash-oracle regressions cover prefix/suffix placement, consecutive redirects,
 duplication, and mixed input/output operators.
 
 ## Process-substitution argv expansions remain unknown

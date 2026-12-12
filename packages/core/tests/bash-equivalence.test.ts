@@ -41,6 +41,10 @@ test("records a command-local assignment overlay under an empty Bash environment
   ]);
 });
 
+test("records an invocation with no arguments", async () => {
+  assertEquivalentOracleTrace(await runBashOracle("record-command"), [{ argv: [], environment: {} }]);
+});
+
 test("records inherited and command-local exported variables for generated fixtures", async () => {
   const random = lcg(0x0bac_1e55);
 
@@ -189,10 +193,44 @@ test("matches generated supported programs from a deterministic grammar", async 
 
 test.each([
   ["prefix", "0<<<accepted record-command prefix"],
+  ["prefix without arguments", "0<<<accepted record-command"],
   ["suffix", "record-command suffix 0<<<accepted"],
   ["duplicated", "0<<<first record-command duplicated 0<<<second"],
+  ["here-string and duplication", "record-command <<<accepted 3<&0 0<&3"],
+  ["prefix file input", "0</dev/null record-command prefix"],
+  ["suffix file output", "record-command suffix 0>/dev/null"],
+  ["consecutive duplication", "3<<<accepted record-command consecutive 0<&3"],
+  ["mixed operators", "3<<<accepted record-command mixed 0<&3 1>/dev/null"],
+  ["spaced argument", "record-command 0 <<<accepted"],
 ])("matches Bash when descriptor-zero redirects appear at the %s", async (_position, source) => {
   await expectEquivalent(source, {}, []);
+  const result = analyzeBashWithPolicies({
+    source,
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [],
+  });
+  expect(result.analysis.complete, source).toBe(true);
+  expect(
+    result.events.some((event) => event.kind === "execution-gap"),
+    source,
+  ).toBe(false);
+  expect(
+    invocationEvents(result.events).map((event) => event.executable),
+    source,
+  ).toEqual([{ kind: "known", value: "record-command" }]);
+});
+
+test("property: generated descriptor-zero placements match Bash argv", async () => {
+  for (let index = 0; index < 32; index++) {
+    const argument = `argument-${index}`;
+    const source = [
+      `0<<<input-${index} record-command ${argument}`,
+      `record-command ${argument} 0<<<input-${index}`,
+      `3<<<input-${index} record-command ${argument} 0<&3`,
+      `0</dev/null record-command ${argument} 1>/dev/null`,
+    ][index % 4]!;
+    await expectEquivalent(source, {}, []);
+  }
 });
 
 test("keeps unsupported mutation neutral and taints subsequent expansion", () => {

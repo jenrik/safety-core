@@ -103,9 +103,9 @@ policyTest.test(
     expect(pipedToOtherCommand.decision).toBe("defer");
 
     const descriptorZero = evaluate("rg needle 3<&0 0<&3");
-    const misprojected = rgInvocations(descriptorZero.events)[0]!;
-    expect(misprojected.argv.map((word) => (word.kind === "known" ? word.value : "?"))).toEqual(["needle", "0"]);
-    expect(policy.evaluate(misprojected).kind).toBe("allow");
+    const invocation = rgInvocations(descriptorZero.events)[0]!;
+    expect(invocation.argv.map((word) => (word.kind === "known" ? word.value : "?"))).toEqual(["needle"]);
+    expect(policy.evaluate(invocation).kind).toBe("allow");
     expect(descriptorZero.decision).toBe("allow");
   },
 );
