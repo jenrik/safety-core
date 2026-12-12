@@ -14,6 +14,7 @@
       "!!data",
       "!!packages/*/dist",
       "!!packages/*/node_modules",
+      "!!packages/core/vendor",
       "!!packages/core/tree-sitter-bash.wasm",
       "!!packages/core/src/prompt/gen",
       "!!policies/dsl/**/*.policy.json"

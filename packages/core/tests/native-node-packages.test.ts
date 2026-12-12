@@ -1,10 +1,14 @@
 import { afterAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../../../scripts/build-bash-grammar.ts";
+import {
+  nixPatchedGrammarSha256,
+  patchedGrammarSha256,
+  previousPatchedGrammarSha256,
+} from "../../../scripts/build-bash-grammar.ts";
 import {
   cleanupPackedPackages,
   packPackage as pack,
@@ -66,7 +70,7 @@ test("Pi packages declare one native extension and keep host modules development
   ]);
 });
 
-test("core package declares the safety-core executable", () => {
+test("core package declares its executable and vendors the grammar source", () => {
   const manifest = JSON.parse(
     run(
       "node",
@@ -82,11 +86,22 @@ test("core package declares the safety-core executable", () => {
     ),
   );
   expect(manifest.bin).toEqual({ "safety-core": "./dist/cli.js" });
+  const rootManifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
+  expect(rootManifest.dependencies["tree-sitter-bash"]).toBeUndefined();
+  expect(manifest.dependencies["tree-sitter-bash"]).toBeUndefined();
+  expect(manifest.devDependencies?.["tree-sitter-bash"]).toBeUndefined();
+  expect(lock.packages["node_modules/tree-sitter-bash"]).toBeUndefined();
+  for (const file of ["LICENSE", "grammar.js", "tree-sitter.json", "src/scanner.c", "src/tree_sitter/parser.h"]) {
+    expect(existsSync(join(root, "packages", "core", "vendor", "tree-sitter-bash", file))).toBe(true);
+  }
 });
 
 test("packed core includes the reproducibly generated patched Bash grammar", () => {
   const wasm = readTarballFile(pack("core"), "package/tree-sitter-bash.wasm");
-  expect([patchedGrammarSha256, nixPatchedGrammarSha256]).toContain(createHash("sha256").update(wasm).digest("hex"));
+  expect([patchedGrammarSha256, previousPatchedGrammarSha256, nixPatchedGrammarSha256]).toContain(
+    createHash("sha256").update(wasm).digest("hex"),
+  );
 });
 
 test("packed packages install; property: core CLI rejects 1,024 unsupported commands", () => {
@@ -96,6 +111,7 @@ test("packed packages install; property: core CLI rejects 1,024 unsupported comm
   try {
     run("npm", ["init", "--yes"], installation);
     run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
+    expect(existsSync(join(installation, "node_modules", "tree-sitter-bash"))).toBe(false);
     const result = run(
       "node",
       [

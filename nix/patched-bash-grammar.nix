@@ -1,4 +1,4 @@
-{ nodeModules, pkgs }:
+{ pkgs }:
 let
   inherit (pkgs)
     lib
@@ -42,7 +42,7 @@ stdenv.mkDerivation {
   ];
   TREE_SITTER_WASI_SDK_PATH = "${wasiSdk}";
   installPhase = ''
-    cp -r ${nodeModules}/node_modules/tree-sitter-bash grammar
+    cp -r ${../packages/core/vendor/tree-sitter-bash} grammar
     chmod -R u+w grammar
     patch --batch --fuzz=0 --directory=grammar -p1 < ${../patches/tree-sitter-bash-bracket-function.patch}
     patch --batch --fuzz=0 --directory=grammar -p1 < ${../patches/tree-sitter-bash-heredoc.patch}

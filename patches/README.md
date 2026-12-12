@@ -13,10 +13,17 @@ treating the second `<<` as a syntax error. The time/coprocess patch applies
 last.
 
 `@safety-core/core` generates and includes `tree-sitter-bash.wasm` during its
-`prepack` lifecycle step. The generator uses the version-pinned
-`tree-sitter-bash` v0.25.1 npm input and `tree-sitter-cli` v0.26.11 development
-dependency, applies all three patches strictly, and requires SHA-256
-`eb50cd2e99de45c9ab2da59cc8ad4d3bad4449db19bcd1e25c94eccf4275d80a`.
+`prepack` lifecycle step. The grammar source under
+`packages/core/vendor/tree-sitter-bash/` comes from the `tree-sitter-bash`
+v0.25.1 npm tarball (MIT license included). It contains only the grammar,
+scanner, Tree-sitter metadata, and headers needed to regenerate the parser;
+native bindings, prebuilt parsers and WASM are not vendored. This lets Nix and
+npm build from the same source without a second npm lockfile. The generator
+uses the `tree-sitter-cli` v0.26.11 development dependency and applies all three
+patches strictly. Verified native WASM digests are
+`c90984199054cafd0fc81d0d8a7b0681c24c1e3d176d8155ed0ce44d887199a1`
+and `eb50cd2e99de45c9ab2da59cc8ad4d3bad4449db19bcd1e25c94eccf4275d80a`
+(from the earlier WASI toolchain).
 
 After `npm install`, package the core without Nix:
 
@@ -28,7 +35,7 @@ The first `tree-sitter build --wasm` invocation downloads the WASI SDK used by
 the pinned CLI. The digest check makes a changed compiler or grammar input fail
 closed instead of publishing a different parser. Nix independently regenerates
 its grammar from the pinned `tree-sitter` 0.26.9 package, the Nix-native WASI
-cross toolchain, and locked npm grammar input. Its output SHA-256 is
+cross toolchain, and the same vendored grammar source. Its output SHA-256 is
 `3525253b7c78703d74e51429d9ff612e9d46240da9b6ce9fb61e4ca06a48f6a2`; both
 known outputs are accepted, and neither path consumes a checked-in WASM file.
 The cross toolchain is built for the active Nix build host, so the same

@@ -21,40 +21,38 @@
 #   assets; this keeps bare imports resolvable through Home Manager's extension
 #   symlink.
 #
-# * Shell parsing is backed by tree-sitter-bash via web-tree-sitter (pure JS
-#   WASM runtime — no native addons). We bundle the runtime and grammar WASM
+# * Shell parsing is backed by a vendored tree-sitter-bash grammar via
+#   web-tree-sitter (pure JS WASM runtime — no native addons). We bundle both
 #   files alongside the code. The web-tree-sitter JS module is placed in a
 #   node_modules/ directory so Node's bare-specifier resolution finds it.
-#   Both packages come from a dedicated dependency-only package manifest via
-#   buildNpmPackage rather than hand-vendored fetchurl tarballs. Keeping this
-#   lock separate prevents npm workspace entrypoints from becoming Nix runtime
-#   dependencies.
+#   Runtime modules are selected from the root workspace lockfile; Nix only
+#   copies the production dependencies used by core into the final artifacts.
 let
   # ── npm dependencies ──────────────────────────────────────────────────
   nodeModules = buildNpmPackage {
     pname = "safety-core-deps";
     version = "0.0.0";
-    src = ./nix/npm-deps;
+    src = ./.;
     nodejs = nodejs_22;
-    npmDepsHash = "sha256-35Nz4ShZeD/WIQecEHcBMBdLbhh+M7/oZ0bNgc0H2TU=";
+    npmDepsFetcherVersion = 2;
+    npmDepsHash = "sha256-W2ciFeRqDulB3Rpppf/P7zusKdKkXeScqlSYfUKKH2o=";
     dontNpmBuild = true;
-    # tree-sitter-bash ships native-binding install scripts we don't need.
-    npmFlags = [ "--ignore-scripts" ];
+    npmInstallFlags = [
+      "--workspace=packages/core"
+      "--omit=dev"
+    ];
     installPhase = ''
       mkdir -p $out/node_modules
       mkdir -p $out/node_modules/@bufbuild
       cp -r node_modules/@bufbuild/protobuf $out/node_modules/@bufbuild/
       cp -r node_modules/commander $out/node_modules/
       cp -r node_modules/web-tree-sitter $out/node_modules/
-      cp -r node_modules/tree-sitter-bash $out/node_modules/
     '';
   };
 
   # This invocation remains lazy until a runtime package requests the grammar,
   # avoiding cross-toolchain evaluation for DSL-only module configuration.
-  patchedGrammar = import ./nix/patched-bash-grammar.nix {
-    inherit nodeModules pkgs;
-  };
+  patchedGrammar = import ./nix/patched-bash-grammar.nix { inherit pkgs; };
 
   # Lay out the files we need so that Node module resolution works
   # (`import "web-tree-sitter"` resolves to node_modules/web-tree-sitter/,

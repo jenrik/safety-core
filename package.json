@@ -20,8 +20,7 @@
     "@bufbuild/protobuf": "2.16.0",
     "@safety-core/core": "file:packages/core",
     "@safety-core/pi": "file:packages/pi",
-    "web-tree-sitter": "0.26.11",
-    "tree-sitter-bash": "0.25.1"
+    "web-tree-sitter": "0.26.11"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

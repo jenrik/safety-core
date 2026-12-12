@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -19,12 +19,7 @@ const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-command-discovery-"));
 beforeAll(async () => {
   mkdirSync(join(wasmDir, "node_modules"), { recursive: true });
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
-  copyFileSync(
-    existsSync(packagedWasm)
-      ? packagedWasm
-      : join(process.cwd(), "node_modules", "tree-sitter-bash", "tree-sitter-bash.wasm"),
-    join(wasmDir, "tree-sitter-bash.wasm"),
-  );
+  copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
   await initBashParser(wasmDir);
 });

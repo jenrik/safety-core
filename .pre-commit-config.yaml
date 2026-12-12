@@ -54,12 +54,14 @@ repos:
         entry: bunx @biomejs/biome@2.6.10 format --write
         language: system
         files: \.(ts|tsx|js|jsx|mjs|cjs)$
+        exclude: ^packages/core/vendor/
 
       - id: biome-lint
         name: Biome lint
         entry: bunx @biomejs/biome@2.6.10 lint
         language: system
         files: \.(ts|tsx|js|jsx|mjs|cjs)$
+        exclude: ^packages/core/vendor/
 
       - id: nixfmt
         name: nixfmt
