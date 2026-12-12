@@ -331,7 +331,7 @@ Only v2 adds the following total builtins:
 | `span` | `(location, location) -> input-ref` | `O(1)` | immutable half-open slice reference |
 | `descriptorSourceIs` | `(string, string) -> bool` | `O(n)` | effective descriptor source kind |
 | `descriptorPath` | `(string) -> input-ref` | `O(n)` | effective file descriptor path |
-| `descriptorContent` | `(string) -> input-ref` | `O(n)` | effective here-string content |
+| `descriptorContent` | `(string) -> input-ref` | `O(n)` | effective here-string or here-document content |
 | `descriptorContentIsKnown` | `(string) -> bool` | `O(n)` | inline input knownness |
 
 ### Redirects, descriptors, and harness file permissions
@@ -347,12 +347,13 @@ executable, but their file accesses still need harness authorization and all
 applicable policy denials remain effective.
 
 The v2 descriptor builtins take canonical decimal descriptor strings, such as
-`"0"`, `"1"`, and `"2"`. Source kinds are `inherited`, `file`, `here-string`,
+`"0"`, `"1"`, and `"2"`. Source kinds are `inherited`, `file`, `here-string`, `here-document`,
 `pipeline`, `process-substitution`, `closed`, or `unknown`. Missing descriptor
 facts do not prove a source kind. `descriptorPath` returns a raw expanded file
 path; it does not normalize paths or assert command-input trust.
-`descriptorContent` returns expanded here-string input, including Bash's final
-newline. File contents, pipeline output, and command-substitution output are
+`descriptorContent` returns expanded here-string input (including Bash's final
+newline) or here-document body (after delimiter quoting, expansion, and `<<-`
+tab removal). File contents, pipeline output, and command-substitution output are
 not read or executed to discover their value. Unknown input cannot satisfy
 ordinary string predicates. `descriptorContentIsKnown` is false for non-inline
 or unknown input. These operations inspect immutable supplied evidence only;
@@ -367,8 +368,8 @@ For example, a v2 policy can require `descriptorSourceIs("0", "file")` and
 compare `descriptorPath("0")` with an operator-configured trusted input path.
 It can separately compare `descriptorContent("0")` with an accepted literal
 payload. A known readable path is not itself proof of command-input trust.
-Here-string payloads never enter the input-path `redirects` fold. Here-documents
-and unsupported descriptor operations currently emit execution gaps.
+Inline payloads never enter the input-path `redirects` fold. Unsupported
+descriptor operations still emit execution gaps.
 
 Policies are pure classifiers. The core emits `fileAccesses` for shell-owned
 reads/writes and exposes `HarnessFilePermissions.check` to adapters. Offline

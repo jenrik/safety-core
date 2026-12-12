@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 
 export const treeSitterBashVersion = "0.25.1";
 export const treeSitterCliVersion = "0.26.11";
-export const patchedGrammarSha256 = "e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06";
-export const nixPatchedGrammarSha256 = "3cca2abc05942f0133e23b621d7aa9aa2f4cd367dd6e433947511da48a244bee";
+export const patchedGrammarSha256 = "27d1675c0c4a7731f098a38b136e9fc761b2131052953129171c9844e13f9586";
+export const nixPatchedGrammarSha256 = "a724584208e6daf79e96bffaa9e6a874fbacc7208cf3d857cef6bc8ab9b1fa29";
 
 type PatchHunk = {
   readonly oldStart: number;
@@ -136,14 +136,16 @@ export async function buildPatchedBashGrammar(root: string, outputPath: string):
   }
   rmSync(outputPath, { force: true });
   const grammarPackage = resolve(root, "node_modules", "tree-sitter-bash");
-  const patch = readFileSync(resolve(root, "patches", "tree-sitter-bash-time-coproc.patch"), "utf8");
+  const patches = ["tree-sitter-bash-heredoc.patch", "tree-sitter-bash-time-coproc.patch"];
   const workDir = mkdtempSync(join(tmpdir(), "safety-core-tree-sitter-bash-"));
   const grammarDir = join(workDir, "tree-sitter-bash");
   try {
     cpSync(grammarPackage, grammarDir, { recursive: true });
-    for (const file of parseUnifiedPatch(patch)) {
-      const sourcePath = join(grammarDir, file.path);
-      writeFileSync(sourcePath, applyPatchFile(readFileSync(sourcePath, "utf8"), file));
+    for (const patch of patches) {
+      for (const file of parseUnifiedPatch(readFileSync(resolve(root, "patches", patch), "utf8"))) {
+        const sourcePath = join(grammarDir, file.path);
+        writeFileSync(sourcePath, applyPatchFile(readFileSync(sourcePath, "utf8"), file));
+      }
     }
     const cli = resolve(root, "node_modules", ".bin", process.platform === "win32" ? "tree-sitter.cmd" : "tree-sitter");
     await run([cli, "generate"], grammarDir);

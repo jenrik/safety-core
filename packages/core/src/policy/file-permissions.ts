@@ -91,7 +91,7 @@ export function shellFileAccesses(events: readonly BashPolicyEvent[]): readonly 
 
 /** Omitted redirection semantics cannot be repaired by a broad command allow. */
 export function redirectIsUnmodeled(redirect: NormalizedRedirect): boolean {
-  if (redirect.descriptor === null || redirect.kind === "unsupported" || redirect.kind === "here-document") {
+  if (redirect.descriptor === null || redirect.kind === "unsupported") {
     return true;
   }
   if (redirect.kind === "duplicate") {
@@ -101,7 +101,7 @@ export function redirectIsUnmodeled(redirect: NormalizedRedirect): boolean {
       !Number.isSafeInteger(Number(redirect.target.value))
     );
   }
-  return redirect.kind === "here-string" && redirect.content === null;
+  return (redirect.kind === "here-string" || redirect.kind === "here-document") && redirect.content === null;
 }
 
 /** Resolve file requirements separately from pure command-policy evaluation. */

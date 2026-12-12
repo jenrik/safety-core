@@ -392,7 +392,7 @@ function projectStatement(node: SyntaxNode): BashStatement {
         kind: "command",
         assignments: [],
         words: [],
-        redirects: [projectRedirect(node)],
+        redirects: projectRedirectNodes(node),
         span: span(node),
       };
     case "function_definition":
@@ -466,7 +466,10 @@ function projectList(node: SyntaxNode): BashList {
 function projectRedirectedStatement(node: SyntaxNode): BashStatement {
   const redirectNodes = node.namedChildren.filter(isRedirectNode);
   const descriptors = redirectDescriptors(node, redirectNodes);
-  const redirects = redirectNodes.map((redirect) => projectRedirect(redirect, descriptors.get(redirect)?.text));
+  const redirects = redirectNodes.flatMap((redirect) => [
+    ...projectRedirectNodes(redirect, descriptors.get(redirect)?.text),
+    ...redirect.namedChildren.filter(isRedirectNode).map((child) => projectRedirect(child)),
+  ]);
   const body = node.childForFieldName("body") ?? node.namedChildren.find((child) => !isRedirectNode(child));
   if (!body) {
     return {
@@ -478,8 +481,47 @@ function projectRedirectedStatement(node: SyntaxNode): BashStatement {
     };
   }
 
-  const statement = projectStatement(body);
-  return withRedirects(statement, redirects, span(node), descriptorEnds(descriptors));
+  const projectedBody = projectStatement(body);
+  // The grammar can wrap a whole pipeline around a redirect on its final command.
+  const statement =
+    body.type === "pipeline" &&
+    projectedBody.kind === "pipeline" &&
+    redirectNodes.some((redirect) => redirect.type === "heredoc_redirect")
+      ? {
+          ...projectedBody,
+          statements: [
+            ...projectedBody.statements.slice(0, -1),
+            withRedirects(projectedBody.statements.at(-1)!, redirects, span(node), descriptorEnds(descriptors)),
+          ],
+          span: span(node),
+        }
+      : withRedirects(projectedBody, redirects, span(node), descriptorEnds(descriptors));
+  const pipeline = redirectNodes.flatMap((redirect) =>
+    redirect.namedChildren.filter((child) => child.type === "pipeline"),
+  );
+  const following = pipeline.flatMap(function flatten(part): BashStatement[] {
+    return part.type === "pipeline" ? part.namedChildren.flatMap(flatten) : [projectStatement(part)];
+  });
+  const piped = following.length
+    ? {
+        kind: "pipeline" as const,
+        statements: [...(statement.kind === "pipeline" ? statement.statements : [statement]), ...following],
+        negated: false,
+        span: span(node),
+      }
+    : statement;
+  const expression = redirectNodes.flatMap((redirect) => redirect.childrenForFieldName("right"));
+  const operator = redirectNodes.flatMap((redirect) =>
+    redirect.childrenForFieldName("operator").map((child) => child.text),
+  );
+  return expression.length === 1 && (operator[0] === "&&" || operator[0] === "||")
+    ? {
+        kind: "list",
+        statements: [piped, projectStatement(expression[0]!)],
+        operators: [operator[0]],
+        span: span(node),
+      }
+    : piped;
 }
 
 function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): BashCommand {
@@ -501,7 +543,7 @@ function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): B
     command,
     [
       ...redirects,
-      ...commandRedirectNodes.map((redirect) => projectRedirect(redirect, descriptors.get(redirect)?.text)),
+      ...commandRedirectNodes.flatMap((redirect) => projectRedirectNodes(redirect, descriptors.get(redirect)?.text)),
     ],
     span(node),
     descriptorEnds(descriptors),
@@ -546,9 +588,32 @@ function projectAssignment(node: SyntaxNode): BashAssignment {
   };
 }
 
-function projectRedirect(node: SyntaxNode, explicitDescriptor?: string): BashRedirect {
-  const operator = node.children.find((child) => !child.isNamed && /^(?:[<>]|&>)/.test(child.text))?.text ?? "";
-  const descriptorText = node.childForFieldName("descriptor")?.text ?? explicitDescriptor;
+function projectRedirectNodes(node: SyntaxNode, explicitDescriptor?: string): BashRedirect[] {
+  const starts = node.namedChildren.filter((child) => child.type === "heredoc_start");
+  return starts.length > 1
+    ? starts.map((_, index) => projectRedirect(node, index === 0 ? explicitDescriptor : undefined, index))
+    : [projectRedirect(node, explicitDescriptor)];
+}
+
+function projectRedirect(node: SyntaxNode, explicitDescriptor?: string, documentIndex = 0): BashRedirect {
+  const starts = node.namedChildren.filter((child) => child.type === "heredoc_start");
+  const ends = node.namedChildren.filter((child) => child.type === "heredoc_end");
+  const bodies = node.namedChildren.filter((child) => child.type === "heredoc_body");
+  const start = starts[documentIndex];
+  const end = ends[documentIndex];
+  const body = bodies[documentIndex];
+  const header =
+    documentIndex > 0 && start
+      ? node.text.slice(starts[documentIndex - 1]!.endIndex - node.startIndex, start.startIndex - node.startIndex)
+      : "";
+  const operator =
+    documentIndex > 0
+      ? (/<<-?/.exec(header)?.[0] ?? "")
+      : (node.children.find((child) => !child.isNamed && /^(?:[<>]|&>)/.test(child.text))?.text ?? "");
+  const descriptorText =
+    documentIndex > 0
+      ? /(\d+)<<-?\s*$/.exec(header)?.[1]
+      : (node.childForFieldName("descriptor")?.text ?? explicitDescriptor);
   const descriptor =
     descriptorText === undefined
       ? operator.startsWith("<")
@@ -562,6 +627,18 @@ function projectRedirect(node: SyntaxNode, explicitDescriptor?: string): BashRed
       ? node.namedChildren.filter((child) => child.type !== "file_descriptor").map(projectWord)
       : node.childrenForFieldName("destination").map(projectWord);
   const content = node.type === "herestring_redirect" ? (words[0] ?? null) : null;
+  const previous = documentIndex > 0 ? ends[documentIndex - 1] : starts.at(-1);
+  const newline = previous ? node.text.indexOf("\n", previous.endIndex - node.startIndex) : -1;
+  const bodyStart = newline < 0 ? -1 : node.startIndex + newline + 1;
+  const documentContent =
+    node.type === "heredoc_redirect" && start && end && bodyStart > start.endIndex
+      ? {
+          kind: "expansion" as const,
+          text: node.text.slice(bodyStart - node.startIndex, end.startIndex - node.startIndex),
+          statements: /['"\\]/.test(start.text) ? [] : body ? projectNestedStatements(body) : [],
+          span: { start: bodyStart, end: end.startIndex },
+        }
+      : null;
   const kind =
     node.type === "herestring_redirect"
       ? "here-string"
@@ -580,26 +657,45 @@ function projectRedirect(node: SyntaxNode, explicitDescriptor?: string): BashRed
                 : [">", ">|", "&>"].includes(operator)
                   ? "output"
                   : "unsupported";
+  let root = node;
+  if (node.type === "heredoc_redirect") {
+    while (root.parent) {
+      root = root.parent;
+    }
+  }
+  const unmodeledDocumentSyntax =
+    node.type === "heredoc_redirect" &&
+    (starts.length !== ends.length ||
+      starts.length !== bodies.length ||
+      starts.some((delimiter, index) => !ends[index]?.text || ends[index]?.text !== stripQuotes(delimiter.text)) ||
+      ends.some((delimiter) => ![undefined, "\n"].includes(root.text[delimiter.endIndex])) ||
+      (!/['"\\]/.test(start?.text ?? "") && /\\\n\t*$/.test(documentContent?.text ?? "")) ||
+      node.namedChildren.some(
+        (child) =>
+          !["file_descriptor", "heredoc_start", "heredoc_body", "heredoc_end", "file_redirect", "pipeline"].includes(
+            child.type,
+          ) &&
+          !(child.type === "word" && child.text.startsWith("\n") && projectNestedStatements(child).length === 0) &&
+          !(
+            child.startIndex === node.childForFieldName("right")?.startIndex &&
+            child.endIndex === node.childForFieldName("right")?.endIndex &&
+            ["&&", "||"].includes(node.childForFieldName("operator")?.text ?? "")
+          ),
+      ));
   return {
-    kind,
+    kind: unmodeledDocumentSyntax ? "unsupported" : kind,
     operator,
     descriptor,
     descriptorExplicit: descriptorText !== undefined,
     target: kind === "here-string" || kind === "here-document" ? null : (words[0] ?? null),
-    ...(kind === "here-string" ? { content } : {}),
-    words:
-      node.type === "heredoc_redirect"
-        ? node.namedChildren
-            .filter((child) => child.type === "heredoc_body")
-            .map((child) => ({
-              kind: "unsupported-word" as const,
-              text: child.text,
-              reason: "Here-document content is not statically modeled",
-              statements: projectNestedStatements(child),
-              span: span(child),
-            }))
-        : words,
-    span: span(node),
+    ...(kind === "here-string"
+      ? { content }
+      : node.type === "heredoc_redirect"
+        ? { content: documentContent, quotedDelimiter: /['"\\]/.test(start?.text ?? "") }
+        : {}),
+    words: node.type === "heredoc_redirect" ? (documentContent ? [documentContent] : []) : words,
+    span:
+      documentIndex > 0 && start && end ? { start: start.startIndex - header.length, end: end.endIndex } : span(node),
   };
 }
 
@@ -614,7 +710,7 @@ function projectFunction(node: SyntaxNode): BashFunction {
     kind: "function",
     name: name?.text ?? "",
     body,
-    redirects: node.namedChildren.filter(isRedirectNode).map((redirect) => projectRedirect(redirect)),
+    redirects: node.namedChildren.filter(isRedirectNode).flatMap((redirect) => projectRedirectNodes(redirect)),
     span: span(node),
   };
 }

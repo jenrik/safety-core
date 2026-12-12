@@ -6,11 +6,15 @@
 token for reserved-word `time -p`, so safety-core does not recover reserved-word
 syntax by rewriting or reparsing source.
 
+`tree-sitter-bash-heredoc.patch` applies to the same pinned grammar before the
+time/coprocess patch. It queues multiple here-document bodies in delimiter
+order instead of treating the second `<<` as a syntax error.
+
 `@safety-core/core` generates and includes `tree-sitter-bash.wasm` during its
 `prepack` lifecycle step. The generator uses the version-pinned
 `tree-sitter-bash` v0.25.1 npm input and `tree-sitter-cli` v0.26.11 development
-dependency, applies this patch strictly, and requires SHA-256
-`e9d5f7c623675e6c02b35973350f7be8d87d74f6a6ca1a40701654623af31a06`.
+dependency, applies both patches strictly, and requires SHA-256
+`27d1675c0c4a7731f098a38b136e9fc761b2131052953129171c9844e13f9586`.
 
 After `npm install`, package the core without Nix:
 
@@ -23,7 +27,7 @@ the pinned CLI. The digest check makes a changed compiler or grammar input fail
 closed instead of publishing a different parser. Nix independently regenerates
 its grammar from the pinned `tree-sitter` 0.26.9 package, the Nix-native WASI
 cross toolchain, and locked npm grammar input. Its output SHA-256 is
-`3cca2abc05942f0133e23b621d7aa9aa2f4cd367dd6e433947511da48a244bee`; both
+`a724584208e6daf79e96bffaa9e6a874fbacc7208cf3d857cef6bc8ab9b1fa29`; both
 known outputs are accepted, and neither path consumes a checked-in WASM file.
 The cross toolchain is built for the active Nix build host, so the same
 derivation supports both x86_64-linux and aarch64-linux.

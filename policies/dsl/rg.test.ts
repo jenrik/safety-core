@@ -74,6 +74,7 @@ policyTest.test(
       'pattern=needle; rg "$pattern" .',
       "rg -n needle . | rg -F needle",
       "rg needle 3<&0 0<&3",
+      "rg needle <<'EOF'\nneedle\nEOF",
       "if rg needle .; then rg -n needle src; fi",
       "rg needle . > /tmp/rg-results",
       "rg needle < /tmp/rg-input",
@@ -121,7 +122,7 @@ policyTest.test(
 );
 
 policyTest.test(
-  "defers unknown command-substitution-derived patterns and here-document gaps",
+  "defers unknown command-substitution-derived patterns and malformed here-documents",
   ({ policy, evaluate }) => {
     const unknownPattern = evaluate('rg "$(printf needle)" .');
     const unresolved = rgInvocations(unknownPattern.events)[0];
@@ -129,11 +130,15 @@ policyTest.test(
     expect(policy.evaluate(unresolved!).kind).toBe("defer");
 
     const heredoc = evaluate("rg needle <<'EOF'\nneedle\nEOF");
-    expect(heredoc.events).toContainEqual(
-      expect.objectContaining({ kind: "execution-gap", reason: "unsupported-shell-redirect" }),
-    );
+    expect(heredoc.events.some((event) => event.kind === "execution-gap")).toBe(false);
+    expect(rgInvocations(heredoc.events)[0]?.io?.["0"]).toEqual({
+      kind: "here-document",
+      content: { kind: "known", value: "needle\n" },
+    });
     expect(policy.evaluate(rgInvocations(heredoc.events)[0]!).kind).toBe("allow");
-    expect(heredoc.decision).toBe("defer");
+    expect(heredoc.fileAccesses).toEqual([]);
+    expect(heredoc.decision).toBe("allow");
+    expect(evaluate("rg needle <<EOF\nunterminated\n").decision).toBe("defer");
   },
 );
 

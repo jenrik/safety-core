@@ -9,7 +9,7 @@ export type BashDescriptorSource =
       readonly cwd: string | null;
       readonly mode: "input" | "output" | "append" | "read-write";
     }
-  | { readonly kind: "here-string"; readonly content: ResolvedWord | null }
+  | { readonly kind: "here-string" | "here-document"; readonly content: ResolvedWord | null }
   | { readonly kind: "pipeline" | "process-substitution" | "closed" | "unknown" };
 
 export type BashIoContext = Readonly<Record<string, BashDescriptorSource>>;
@@ -54,8 +54,8 @@ export function redirectBashIo(
       }
     } else if (redirect.kind === "close") {
       source = Object.freeze({ kind: "closed" });
-    } else if (redirect.kind === "here-string") {
-      source = Object.freeze({ kind: "here-string", content: redirect.content ?? null });
+    } else if (redirect.kind === "here-string" || redirect.kind === "here-document") {
+      source = Object.freeze({ kind: redirect.kind, content: redirect.content ?? null });
     } else if (["input", "output", "append", "read-write"].includes(redirect.kind)) {
       source =
         redirect.target?.kind === "unknown" && redirect.target.reason.kind === "process-substitution"

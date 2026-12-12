@@ -195,11 +195,10 @@ test("unknown inline input remains explicit and substitutions retain invocation 
   expect(named(unknown.events, "foo").io?.["0"]).toMatchObject({ content: { kind: "unknown" } });
 });
 
-test("unsupported redirect grammar, heredocs, dynamic descriptors and special paths cannot auto-allow", async () => {
+test("unsupported redirect grammar, dynamic descriptors and special paths cannot auto-allow", async () => {
   for (const source of [
     "X=1 >out; foo",
     "foo 3<>out",
-    "foo <<EOF\n$(bar)\nEOF\n",
     "foo 2>&$FD",
     "foo > /dev/tcp/example.test/80",
     "foo > /proc/self/fd/1",
@@ -210,6 +209,134 @@ test("unsupported redirect grammar, heredocs, dynamic descriptors and special pa
   ]) {
     const result = analyze(source);
     expect((await checkBashFilePermissions(result, { check: () => "allow" })).decision, source).toBe("defer");
+  }
+});
+
+test("here-documents expose inline input, require all nested commands, and never request file access", () => {
+  for (const source of [
+    "cat <<'EOF'\nneedle\nEOF\n",
+    "cat <<EOF\nneedle\nEOF\n",
+    "cat <<EOF | cat\nneedle\nEOF\n",
+    "foo | cat <<EOF\nneedle\nEOF\n",
+    "cat <<EOF && bar\nneedle\nEOF\n",
+    "cat <<EOF <<'END'\nfirst\nEOF\nneedle\nEND\n",
+    "cat <<-EOF\n\tneedle\n\tEOF\n",
+  ]) {
+    const result = analyze(source);
+    expect(result.decision, source).toBe("allow");
+    expect(result.fileAccesses, source).toHaveLength(0);
+    expect(named(result.events, "cat").io?.["0"], source).toEqual({
+      kind: "here-document",
+      content: { kind: "known", value: "needle\n" },
+    });
+    expect(
+      named(result.events, "cat").redirects.some((redirect) => redirect.kind === "here-document"),
+      source,
+    ).toBeTrue();
+    if (source.includes("|")) {
+      expect(invocations(result.events), source).toHaveLength(2);
+    }
+    if (source.startsWith("foo |")) {
+      expect(named(result.events, "foo").io?.["0"], source).toEqual({ kind: "inherited", descriptor: 0 });
+    }
+    if (source.includes("&&")) {
+      expect(named(result.events, "bar"), source).toBeDefined();
+    }
+    if (source.includes("<<'END'")) {
+      expect(named(result.events, "cat").redirects, source).toHaveLength(2);
+    }
+  }
+  const substitution = analyze("cat <<EOF\n$(bar)\nEOF\n");
+  expect(named(substitution.events, "bar")).toBeDefined();
+  expect(named(substitution.events, "cat").io?.["0"]).toMatchObject({
+    kind: "here-document",
+    content: { kind: "unknown", reason: { kind: "command-substitution" } },
+  });
+  const quoted = analyze("cat <<'EOF'\n$(bar)\nEOF\n");
+  expect(invocations(quoted.events)).toHaveLength(1);
+  expect(named(quoted.events, "cat").io?.["0"]).toEqual({
+    kind: "here-document",
+    content: { kind: "known", value: "$(bar)\n" },
+  });
+  expect(named(analyze("cat <<EOF\n\\$VALUE\nEOF\n").events, "cat").io?.["0"]).toEqual({
+    kind: "here-document",
+    content: { kind: "known", value: "$VALUE\n" },
+  });
+  expect(named(analyze("cat 3<<'A' <<-B\nfirst\nA\n\tsecond\n\tB\n").events, "cat").redirects).toMatchObject([
+    { kind: "here-document", descriptor: 3, content: { kind: "known", value: "first\n" } },
+    { kind: "here-document", descriptor: 0, content: { kind: "known", value: "second\n" } },
+  ]);
+  expect(analyze("cat <<EOF\n$\nEOF\n").decision).toBe("defer");
+  expect(analyze("cat <<EOF\nEOF\t\nactual\nEOF\n").decision).toBe("defer");
+  expect(analyze("cat <<EOF\nEOF\r\nactual\nEOF\n").decision).toBe("defer");
+  expect(analyze("cat <<EOF\nfoo\\\nEOF\n").decision).toBe("defer");
+  expect(analyze("cat <<EOF arg\nneedle\nEOF\n").decision).toBe("defer");
+  expect(analyze("cat <<EOF\nunterminated\n").decision).toBe("defer");
+  const withOutput = analyze("cat <<EOF >out\nneedle\nEOF\n");
+  expect(withOutput.fileAccesses?.map((access) => access.path)).toEqual(["/workspace/out"]);
+  const guard: ValidatedBashPolicy = {
+    ...allow,
+    layer: "guard",
+    evaluate: (event) =>
+      event.kind === "invocation" && event.redirects.some((redirect) => redirect.kind === "here-document")
+        ? { kind: "deny", reason: [{ kind: "literal", value: "here-document denied" }] }
+        : { kind: "ignore" },
+  };
+  expect(analyze("cat <<EOF\nneedle\nEOF\n", [allow, guard]).decision).toBe("deny");
+});
+
+test("property: here-document delimiter quoting, expansions, tabs and multiple documents agree with Bash", () => {
+  const pieces = ["", "a b", "*?[ab]", "{x,y}", "'", '"', "\\", "~", "é", "\t"];
+  for (let seed = 0; seed < 80; seed++) {
+    const value = pieces[seed % pieces.length]! + pieces[Math.floor(seed / pieces.length)]!;
+    for (const source of [
+      "cat <<EOF\n$VALUE\nEOF\n",
+      "cat <<'EOF'\n$VALUE\nEOF\n",
+      "cat <<-EOF\n\t$VALUE\n\tEOF\n",
+      "cat <<A <<B\nignored\nA\n$VALUE\nB\n",
+      "cat <<EOF | cat\n$VALUE\nEOF\n",
+    ]) {
+      const shell = spawnSync("bash", ["--noprofile", "--norc", "-c", source], {
+        encoding: "utf8",
+        env: { PATH: process.env.PATH ?? "", VALUE: value },
+      });
+      expect(shell.status, `${seed}: ${source}`).toBe(0);
+      expect(named(analyze(source, [allow], { VALUE: value }).events, "cat").io?.["0"], `${seed}: ${source}`).toEqual({
+        kind: "here-document",
+        content: { kind: "known", value: shell.stdout },
+      });
+    }
+  }
+  for (const body of ["é\n", '"$VALUE"\n', "\\$VALUE\n", "a\\\nb\n", "foo\\\n", "$\n", "$'quoted'\n"]) {
+    const source = `cat <<EOF\n${body}EOF\n`;
+    const shell = spawnSync("bash", ["--noprofile", "--norc", "-c", source], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", VALUE: "hello" },
+    });
+    const result = analyze(source, [allow], { VALUE: "hello" });
+    if (result.decision === "allow") {
+      expect(named(result.events, "cat").io?.["0"], source).toEqual({
+        kind: "here-document",
+        content: { kind: "known", value: shell.stdout },
+      });
+    }
+  }
+  const fragments = ["é", "$VALUE", "\\$VALUE", "$", "$'literal'", '"', "'", "\\\n", "\t", "EOF ", "*?[ab]", "{x,y}"];
+  for (let seed = 0; seed < 96; seed++) {
+    const body = `${fragments[seed % fragments.length]}${fragments[Math.floor(seed / fragments.length)]}\n`;
+    const source = `cat <<EOF\n${body}EOF\n`;
+    const shell = spawnSync("bash", ["--noprofile", "--norc", "-c", source], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", VALUE: "hello" },
+    });
+    const result = analyze(source, [allow], { VALUE: "hello" });
+    if (result.decision !== "allow" || shell.status !== 0) {
+      continue;
+    }
+    const content = named(result.events, "cat").io?.["0"];
+    if (content?.kind === "here-document" && content.content?.kind === "known") {
+      expect(content.content.value, `${seed}: ${source}`).toBe(shell.stdout);
+    }
   }
 });
 
@@ -303,6 +430,13 @@ test("v2 policies can condition command approval on inline content or trusted ef
           { call: "equals", args: [{ ref: "event.cwd" }, "/workspace"] },
         ],
       },
+      {
+        all: [
+          { call: "descriptorSourceIs", args: ["0", "here-document"] },
+          { call: "descriptorContentIsKnown", args: ["0"] },
+          { call: "equals", args: [{ call: "descriptorContent", args: ["0"] }, "accepted\n"] },
+        ],
+      },
     ],
   };
   const policy = createDslPolicy(
@@ -327,6 +461,9 @@ test("v2 policies can condition command approval on inline content or trusted ef
     ['foo <<<"accepted"', "allow"],
     ['foo <<<"different"', "defer"],
     ['foo <<<"$(bar)"', "defer"],
+    ["foo <<'EOF'\naccepted\nEOF\n", "allow"],
+    ["foo <<EOF\nrejected\nEOF\n", "defer"],
+    ["foo <<EOF\n$(bar)\nEOF\n", "defer"],
     ["foo -f -", "defer"],
     ["foo -f - <trusted.yaml", "allow"],
     ["foo -f - <untrusted.yaml <trusted.yaml", "allow"],

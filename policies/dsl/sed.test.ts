@@ -154,6 +154,19 @@ policyTest.test("permits the sed child with modeled shell redirects", ({ policy,
     expect.objectContaining({ path: expect.stringMatching(/output$/), operation: "write" }),
   );
   expect(result.decision).toBe("defer");
+
+  const heredoc = evaluate("sed -n 1p input <<'EOF'\nneedle\nEOF");
+  const heredocSed = heredoc.events.find(
+    (event): event is InvocationView =>
+      event.kind === "invocation" && event.executable?.kind === "known" && event.executable.value === "sed",
+  );
+  expect(heredocSed?.io?.["0"]).toEqual({
+    kind: "here-document",
+    content: { kind: "known", value: "needle\n" },
+  });
+  expect(policy.evaluate(heredocSed!).kind).toBe("allow");
+  expect(heredoc.fileAccesses).toEqual([]);
+  expect(heredoc.decision).toBe("allow");
 });
 
 policyTest.test("models POSIXLY_CORRECT terminator and wrapper children separately", ({ policy, evaluate }) => {

@@ -107,6 +107,8 @@ export interface BashRedirect {
   readonly target: BashWord | null;
   /** Inline input is never a filesystem destination. */
   readonly content?: BashWord | null;
+  /** Quoting the delimiter disables every expansion in a here-document body. */
+  readonly quotedDelimiter?: boolean;
   /** All projected destination words, in original source order. */
   readonly words: readonly BashWord[];
   readonly span: SourceSpan;

@@ -226,7 +226,7 @@ export const BUILTINS_V2: Readonly<Record<string, BuiltinDefinition>> = Object.f
     ["string"],
     "input-ref",
     "O(n)",
-    "Effective here-string bytes, including Bash's trailing newline; unknown for other sources.",
+    "Effective here-string or here-document content; unknown for other sources.",
   ),
   descriptorContentIsKnown: builtin(["string"], "bool", "O(n)", "Whether effective inline descriptor input is known."),
 });

@@ -123,9 +123,9 @@ with Bash; packaged-CLI regressions exercise `allow`, `defer`, and `deny` throug
 the scoped `packages/core/tests/fixtures/redirect-input.policy.json` fixture. Existing
 `hasRedirect()` checks now observe here-strings.
 
-## Here-documents emit unsupported-shell-source gaps
+## Resolved: here-documents emitted unsupported-shell-redirect gaps
 
-The Bash analyzer does not currently model here-document bodies as descriptor
+The Bash analyzer previously did not model here-document bodies as descriptor
 input. A source such as:
 
 ```sh
@@ -134,13 +134,16 @@ needle
 EOF
 ```
 
-emits an `unsupported-shell-redirect` execution gap. A nested command event may
-still be modeled, but the request remains incomplete and cannot be automatically
-authorized by a permission policy. The DSL cannot repair this parser limitation;
-the Bash CST/walker needs structural here-document and descriptor-content
-support, with Bash-oracle properties for quoted/unquoted delimiters, expansions,
-multiple documents, and command/pipeline placement. Until then, here-documents
-must defer even where the receiving command's own arguments otherwise match.
+now exposes a `here-document` redirect and its effective descriptor content
+without requesting harness file access. Quoted delimiters preserve literal
+content; unquoted bodies expand supported variables and retain nested command
+events, with unknown content when expansion cannot be established. Multiple
+documents retain ordered redirects and the last input binding. Pipeline and
+conditional placement retain their receiving commands. The pinned Bash grammar
+and scanner now parse multiple documents in source order. Parser and Bash-oracle
+properties cover delimiter quoting, expansion, tab stripping, multiple documents,
+and placement. Unrecognized grammar forms still emit an execution gap or a
+parse failure, rather than silently dropping work.
 
 ## Command-substitution assignment context can be omitted from nested invocation events
 

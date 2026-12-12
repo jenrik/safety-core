@@ -1,0 +1,70 @@
+diff --git a/grammar.js b/grammar.js
+--- a/grammar.js
++++ b/grammar.js
+@@ -542,16 +542,30 @@
+-    heredoc_redirect: $ => seq(
++    heredoc_redirect: $ => prec.right(seq(
+       field('descriptor', optional($.file_descriptor)),
+       choice('<<', '<<-'),
+       $.heredoc_start,
+-      optional(choice(
+-        alias($._heredoc_pipeline, $.pipeline),
+-        seq(
+-          field('redirect', repeat1($._redirect)),
+-          optional($._heredoc_expression),
+-        ),
+-        $._heredoc_expression,
+-        $._heredoc_command,
+-      )),
+-      /\n/,
+-      choice($._heredoc_body, $._simple_heredoc_body),
++      choice(
++        seq(
++          repeat1(seq(
++            field('descriptor', optional($.file_descriptor)),
++            choice('<<', '<<-'),
++            $.heredoc_start,
++          )),
++          /\n/,
++          repeat1(choice($._heredoc_body, $._simple_heredoc_body)),
++          choice($._heredoc_body, $._simple_heredoc_body),
++        ),
++        seq(
++          optional(choice(
++            alias($._heredoc_pipeline, $.pipeline),
++            seq(
++              field('redirect', repeat1($._redirect)),
++              optional($._heredoc_expression),
++            ),
++            $._heredoc_expression,
++            $._heredoc_command,
++          )),
++          /\n/,
++          choice($._heredoc_body, $._simple_heredoc_body),
++        ),
++      ),
+-    ),
++    )),
+diff --git a/src/scanner.c b/src/scanner.c
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -249,1 +249,1 @@
+-    Heredoc *heredoc = array_back(&scanner->heredocs);
++    Heredoc *heredoc = array_get(&scanner->heredocs, 0);
+@@ -309,1 +309,1 @@
+-                        array_pop(&scanner->heredocs);
++                        array_erase(&scanner->heredocs, 0);
+@@ -438,2 +438,2 @@
+     if ((valid_symbols[HEREDOC_BODY_BEGINNING] || valid_symbols[SIMPLE_HEREDOC_BODY]) && scanner->heredocs.size > 0 &&
+-        !array_back(&scanner->heredocs)->started && !in_error_recovery(valid_symbols)) {
++        !array_get(&scanner->heredocs, 0)->started && !in_error_recovery(valid_symbols)) {
+@@ -443,2 +443,2 @@
+     if (valid_symbols[HEREDOC_END] && scanner->heredocs.size > 0) {
+-        Heredoc *heredoc = array_back(&scanner->heredocs);
++        Heredoc *heredoc = array_get(&scanner->heredocs, 0);
+@@ -448,1 +448,1 @@
+-            array_pop(&scanner->heredocs);
++            array_erase(&scanner->heredocs, 0);
+@@ -454,1 +454,1 @@
+-    if (valid_symbols[HEREDOC_CONTENT] && scanner->heredocs.size > 0 && array_back(&scanner->heredocs)->started &&
++    if (valid_symbols[HEREDOC_CONTENT] && scanner->heredocs.size > 0 && array_get(&scanner->heredocs, 0)->started &&

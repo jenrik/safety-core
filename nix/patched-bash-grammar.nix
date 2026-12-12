@@ -44,6 +44,7 @@ stdenv.mkDerivation {
   installPhase = ''
     cp -r ${nodeModules}/node_modules/tree-sitter-bash grammar
     chmod -R u+w grammar
+    patch --batch --directory=grammar -p1 < ${../patches/tree-sitter-bash-heredoc.patch}
     patch --batch --directory=grammar -p1 < ${../patches/tree-sitter-bash-time-coproc.patch}
     mkdir -p $out
     (

@@ -1035,11 +1035,17 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
     }
     case "descriptorContent": {
       const source = descriptorSource(context, string(0));
-      return source?.kind === "here-string" && source.content ? inputReference(source.content) : UNKNOWN;
+      return (source?.kind === "here-string" || source?.kind === "here-document") && source.content
+        ? inputReference(source.content)
+        : UNKNOWN;
     }
     case "descriptorContentIsKnown": {
       const source = descriptorSource(context, string(0));
-      return source !== undefined && source.kind === "here-string" && source.content?.kind === "known";
+      return (
+        source !== undefined &&
+        (source.kind === "here-string" || source.kind === "here-document") &&
+        source.content?.kind === "known"
+      );
     }
     case "atEndOfWord":
       return (

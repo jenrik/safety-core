@@ -118,7 +118,7 @@ export function expandWord(word: BashWord, environment: Environment): ResolvedWo
   return expandWordInContext(word, environment, "argument");
 }
 
-type WordContext = "assignment" | "executable" | "argument" | "redirect" | "here-string";
+type WordContext = "assignment" | "executable" | "argument" | "redirect" | "here-string" | "here-document";
 
 function expandWordInContext(word: BashWord, environment: Environment, context: WordContext): ResolvedWord {
   switch (word.kind) {
@@ -193,7 +193,18 @@ export function normalizeRedirect(
 ): NormalizedRedirect {
   const content = redirect.content
     ? retainBindingProvenance(
-        expandWordInContext(redirect.content, environment, "here-string"),
+        redirect.kind === "here-document"
+          ? redirect.quotedDelimiter
+            ? resolvedKnown(
+                redirect.operator === "<<-" ? redirect.content.text.replace(/^\t+/gm, "") : redirect.content.text,
+              )
+            : expandStaticText(
+                redirect.operator === "<<-" ? redirect.content.text.replace(/^\t+/gm, "") : redirect.content.text,
+                redirect.content.span,
+                environment,
+                "here-document",
+              )
+          : expandWordInContext(redirect.content, environment, "here-string"),
         sourceDerivedFromBinding,
       )
     : null;
@@ -221,7 +232,9 @@ export function normalizeRedirect(
           content:
             content?.kind === "known" ? resolvedKnown(`${content.value}\n`, isBindingResolvedWord(content)) : content,
         }
-      : {}),
+      : redirect.kind === "here-document"
+        ? { content }
+        : {}),
     span: redirect.span,
   });
 }
@@ -272,7 +285,7 @@ function expandStaticText(
       fragments.push(UNKNOWN_FRAGMENT);
     }
     firstUnknown ??= word;
-    unknownMaySplit ||= quote === null && context !== "assignment" && context !== "here-string";
+    unknownMaySplit ||= quote === null && !["assignment", "here-string", "here-document"].includes(context);
   };
 
   for (let index = 0; index < text.length; ) {
@@ -294,7 +307,12 @@ function expandStaticText(
         index += 3;
         continue;
       }
-      if (escaped && (quote !== "double" || escaped === "$" || escaped === "\\" || escaped === '"')) {
+      if (
+        escaped &&
+        (context === "here-document"
+          ? escaped === "$" || escaped === "`" || escaped === "\\"
+          : quote !== "double" || escaped === "$" || escaped === "\\" || escaped === '"')
+      ) {
         appendLiteral(escaped);
         index += 2;
       } else {
@@ -303,12 +321,12 @@ function expandStaticText(
       }
       continue;
     }
-    if (character === "'" && quote !== "double") {
+    if (context !== "here-document" && character === "'" && quote !== "double") {
       quote = quote === "single" ? null : "single";
       index++;
       continue;
     }
-    if (character === '"' && quote !== "single") {
+    if (context !== "here-document" && character === '"' && quote !== "single") {
       quote = quote === "double" ? null : "double";
       index++;
       continue;
@@ -323,12 +341,16 @@ function expandStaticText(
       index = backtickEnd(text, index + 1);
       continue;
     }
-    if (quote === null && context !== "here-string" && (character === "*" || character === "?" || character === "[")) {
+    if (
+      quote === null &&
+      !["here-string", "here-document"].includes(context) &&
+      (character === "*" || character === "?" || character === "[")
+    ) {
       appendUnknown(unresolved("globbing", span));
       index++;
       continue;
     }
-    if (quote === null && character === "$" && text[index + 1] === "'") {
+    if (context !== "here-document" && quote === null && character === "$" && text[index + 1] === "'") {
       const end = ansiCQuoteEnd(text, index + 2);
       if (end < 0) {
         return withCurrentSourceFragments(unresolved("unsupported-dollar-expansion", span));
@@ -345,8 +367,24 @@ function expandStaticText(
       index = end + 1;
       continue;
     }
+    if (
+      context === "here-document" &&
+      character === "$" &&
+      (text[index + 1] === "'" || /\s/.test(text[index + 1] ?? ""))
+    ) {
+      appendLiteral(character);
+      index++;
+      continue;
+    }
     if (quote !== "single" && character === "$") {
-      const expansion = expandVariableAt(text, index, span, environment, context, quote === "double");
+      const expansion = expandVariableAt(
+        text,
+        index,
+        span,
+        environment,
+        context,
+        quote === "double" || context === "here-document",
+      );
       if (expansion.kind === "unknown") {
         const variable = expansion.variable ?? expansion.value.reason.variable;
         appendUnknown(
@@ -367,12 +405,17 @@ function expandStaticText(
       index = expansion.next;
       continue;
     }
-    if (quote === null && character === "~") {
+    if (quote === null && context !== "here-document" && character === "~") {
       appendUnknown(unresolved("tilde-expansion", span));
       index++;
       continue;
     }
-    if (quote === null && context !== "here-string" && character === "{" && text[index + 1] !== "}") {
+    if (
+      quote === null &&
+      !["here-string", "here-document"].includes(context) &&
+      character === "{" &&
+      text[index + 1] !== "}"
+    ) {
       appendUnknown(unresolved("brace-expansion", span));
       index++;
       continue;
@@ -541,6 +584,7 @@ function resolveVariable(
     !quoted &&
     context !== "assignment" &&
     context !== "here-string" &&
+    context !== "here-document" &&
     changesUnquotedWordShape(binding.value, environment)
   ) {
     return {
