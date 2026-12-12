@@ -22,8 +22,7 @@ export { POLICY_LANGUAGE_V1, POLICY_LANGUAGE_V2 } from "./ast.js";
 
 export const POLICY_DOCUMENT_LIMITS = Object.freeze({
   bytes: 256 * 1024,
-  // The pinned GitHub CLI inventory has 309 shared-prefix trie states. Keep
-  // this finite ceiling high enough for an auditable complete command table.
+  // Bound policy size while leaving room for large command tries.
   states: 512,
   registers: 64,
   folds: 32,

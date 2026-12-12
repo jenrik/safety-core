@@ -13,10 +13,6 @@ let
     inherit (pkgs) stdenv;
   };
   completeSources = policyArtifacts.dslPolicies.all;
-  prSource = safetyCore.mkGhPrCreateDslPolicy {
-    allowedRepositories = cfg.prCreate.allowedRepositories;
-    allowedOrganizations = cfg.prCreate.allowedOrganizations;
-  };
   compilePolicySource =
     source:
     if hasSuffix ".policy.ts" (toString source) then safetyCore.mkCodePolicySource source else source;
@@ -24,8 +20,7 @@ let
     "${safetyCore.codePolicies.githubHttp}/github-http.policy.mjs"
   ]
   ++ map compilePolicySource cfg.policySources
-  ++ (if cfg.completePolicySources then completeSources else [ ])
-  ++ optional cfg.prCreate.enable prSource;
+  ++ (if cfg.completePolicySources then completeSources else [ ]);
 in
 {
   options.programs.safetyCorePermissions = {
@@ -36,17 +31,6 @@ in
     };
     completePolicySources = mkEnableOption "the complete packaged DSL policy source set";
     installCli = mkEnableOption "install the packaged safety-core CLI";
-    prCreate = {
-      enable = mkEnableOption "generate and add a repository-scoped gh pr create DSL policy source";
-      allowedRepositories = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-      };
-      allowedOrganizations = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-      };
-    };
     projectPolicies = {
       mode = mkOption {
         type = types.enum [

@@ -33,8 +33,7 @@ bindings, and unsupported execution routes by deferring or denying according to
 the policy. They are narrow command classifiers, not sandboxes for CLI plugins,
 credential helpers, or subprocesses.
 
-The GitHub API policy is `github/gh-api.policy.json`; the allowlisted pull
-request policy is generated at package build time. The separate
+The GitHub API policy is `github/gh-api.policy.json`. The separate
 `kubernetes/kubectl.policy.json` guard blocks `kubectl view-secret`.
 
 ## Updating generated policies

@@ -72,14 +72,9 @@ let
   };
 
   src = ./packages/core/src;
-  data = ./packages/core/data;
   policyArtifacts = import ./nix/dsl-policies.nix { inherit lib stdenv; };
   inherit (policyArtifacts) policySources dslPolicies;
-  checkPrPolicy = mkGhPrCreateDslPolicy {
-    allowedRepositories = [ "acme/widgets" ];
-    allowedOrganizations = [ ];
-  };
-  checkPolicySources = dslPolicies.all ++ [ "${checkPrPolicy}/gh-pr-create.policy.json" ];
+  checkPolicySources = dslPolicies.all;
   checkConfig = builtins.toJSON {
     version = 1;
     policies = checkPolicySources;
@@ -102,7 +97,6 @@ let
     installPhase = ''
       mkdir -p $out/bin
       cp -r ${src} $out/src
-      cp -r ${data} $out/data
       cp -r ${wasmAssets}/node_modules $out/node_modules
       chmod -R u+w $out/node_modules
       cp -r ${nodeModules}/node_modules/commander $out/node_modules/
@@ -155,10 +149,9 @@ let
     name = "safety-core-core-node-package";
     dontUnpack = true;
     installPhase = ''
-      mkdir -p $out
-      cp -r ${core}/src $out/
-      cp -r ${core}/data $out/
-      cp ${core}/tree-sitter-bash.wasm $out/
+       mkdir -p $out
+       cp -r ${core}/src $out/
+       cp ${core}/tree-sitter-bash.wasm $out/
       cat > $out/package.json <<'EOF'
       {"name":"@safety-core/core","type":"module","exports":"./src/index.ts"}
       EOF
@@ -187,9 +180,8 @@ let
         # Copy WASM files to root (referenced by initBashParser).
         cp ${wasmAssets}/tree-sitter-bash.wasm $out/
 
-         # Copy shared source and data.
+         # Copy shared source.
          cp -r ${src} $out/src
-         cp -r ${data} $out/data
 
          # Native package adapters resolve their shared implementation through
          # the same package boundary as the published npm artifact.
@@ -290,20 +282,6 @@ let
         };
       in
       "${artifact}/${name}.policy.mjs";
-  mkGhPrCreateDslPolicy =
-    { allowedRepositories, allowedOrganizations }:
-    stdenv.mkDerivation {
-      pname = "safety-core-gh-pr-create-dsl-policy";
-      version = "0";
-      src = ./.;
-      nativeBuildInputs = [ nodejs_22 ];
-      installPhase = ''
-        mkdir -p $out
-        ${nodejs_22}/bin/node ${./scripts/render-gh-pr-create-dsl.mjs} '${
-          builtins.toJSON { inherit allowedRepositories allowedOrganizations; }
-        }' > "$out/gh-pr-create.policy.json"
-      '';
-    };
 in
 {
   # Directory containing index.ts, adapter/, and WASM assets.  Home-manager
@@ -325,7 +303,6 @@ in
     core
     dslPolicies
     policySources
-    mkGhPrCreateDslPolicy
     mkCodePolicySource
     ;
 
