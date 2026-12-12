@@ -54,12 +54,10 @@ diff --git a/src/scanner.c b/src/scanner.c
 @@ -309,1 +309,1 @@
 -                        array_pop(&scanner->heredocs);
 +                        array_erase(&scanner->heredocs, 0);
-@@ -438,2 +438,2 @@
-     if ((valid_symbols[HEREDOC_BODY_BEGINNING] || valid_symbols[SIMPLE_HEREDOC_BODY]) && scanner->heredocs.size > 0 &&
+@@ -439 +439 @@
 -        !array_back(&scanner->heredocs)->started && !in_error_recovery(valid_symbols)) {
 +        !array_get(&scanner->heredocs, 0)->started && !in_error_recovery(valid_symbols)) {
-@@ -443,2 +443,2 @@
-     if (valid_symbols[HEREDOC_END] && scanner->heredocs.size > 0) {
+@@ -444 +444 @@
 -        Heredoc *heredoc = array_back(&scanner->heredocs);
 +        Heredoc *heredoc = array_get(&scanner->heredocs, 0);
 @@ -448,1 +448,1 @@

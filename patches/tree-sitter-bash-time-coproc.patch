@@ -107,13 +107,10 @@ diff --git a/src/scanner.c b/src/scanner.c
 index 63a4939..ea82761 100644
 --- a/src/scanner.c
 +++ b/src/scanner.c
-@@ -35,5 +35,6 @@ enum TokenType {
-     NEWLINE,
-     OPENING_PAREN,
-     ESAC,
+@@ -38 +38,2 @@ enum TokenType {
 +    TIME_PORTABILITY_OPTION,
-     ERROR_RECOVERY,
- };
+-    ERROR_RECOVERY,
++    ERROR_RECOVERY,
 @@ -347,6 +348,27 @@ static bool scan_heredoc_body(Scanner *scanner, TSLexer *lexer, enum TokenType
  }
  
