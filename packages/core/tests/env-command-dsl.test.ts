@@ -169,6 +169,15 @@ describe("env command DSL policy", () => {
     }
   });
 
+  test("property: null-output options do not dispatch a command operand", () => {
+    for (const option of ["-0", "-i0", "-v0", "-0v", "--null", "--nul"]) {
+      for (const operands of ["command -v tool", "MODE=test command -v tool", "-- command -v tool"]) {
+        const source = `env ${option} ${operands}`;
+        expect(invocationNames(analyze(source)), source).toEqual(["env"]);
+      }
+    }
+  });
+
   test("defers imported and local Bash functions named env before analyzing their bodies", () => {
     for (const [source, initialEnvironment] of [
       ["env command -v tool", completePolicyInitialEnvironment({ "BASH_FUNC_env%%": "() { command -v tool; }" })],
@@ -194,7 +203,7 @@ describe("env command DSL policy", () => {
         visit(`${prefix}${remaining[index]!}`, [...remaining.slice(0, index), ...remaining.slice(index + 1)]);
       }
     };
-    visit("", ["i", "0", "v"]);
+    visit("", ["i", "v"]);
 
     for (const flags of flagClusters) {
       const source = `env -${flags} command -v tool`;

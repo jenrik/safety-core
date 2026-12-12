@@ -90,6 +90,34 @@ test("reserves BASH_ENV so noninteractive Bash cannot inject a fixture command",
   }
 });
 
+test("matches GNU timeout informational options without running their operands", async () => {
+  const timeout = shellQuote(requiredExecutable("timeout"));
+  const options = ["--help", "--h", "--he", "--hel", "--version", "--vers", "--versi", "--versio"];
+  const source = options.map((option) => `${timeout} ${option} 1s record-command`).join("; ");
+
+  assertEquivalentOracleTrace(await runBashOracle(source), []);
+  const result = analyzeBashWithPolicies({
+    source,
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [],
+  });
+  expect(recordedCommandEvents(result.events)).toHaveLength(0);
+});
+
+test("matches GNU env null-output option errors without running their command operands", async () => {
+  const env = shellQuote(requiredExecutable("env"));
+  const options = ["-0", "--null", "--nul", "-i0", "-0v"];
+  const source = options.map((option) => `${env} ${option} record-command || :`).join("; ");
+
+  assertEquivalentOracleTrace(await runBashOracle(source), []);
+  const result = analyzeBashWithPolicies({
+    source,
+    initialEnvironment: { kind: "verified", values: {} },
+    policies: [],
+  });
+  expect(recordedCommandEvents(result.events)).toHaveLength(0);
+});
+
 test("captures a redacted final shell-binding snapshot without values", async () => {
   const oracle = await runBashOracleWithFinalBindings("X=one; export Y=two; unset Z", { BASE: "root" }, [
     "BASE",
@@ -214,6 +242,24 @@ async function expectEquivalent(
 
 function invocationEvents(events: readonly BashPolicyEvent[]): InvocationView[] {
   return events.filter((event): event is InvocationView => event.kind === "invocation");
+}
+
+function recordedCommandEvents(events: readonly BashPolicyEvent[]): InvocationView[] {
+  return invocationEvents(events).filter(
+    (event) => event.executable?.kind === "known" && event.executable.value === "record-command",
+  );
+}
+
+function requiredExecutable(name: string): string {
+  const executable = Bun.which(name);
+  if (!executable) {
+    throw new Error(`GNU coreutils ${name} is required for Bash-oracle tests`);
+  }
+  return executable;
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 function renderInvocations(invocations: readonly InvocationView[], names: readonly string[]) {

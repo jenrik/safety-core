@@ -1,37 +1,35 @@
 # Known Bugs
 
-## `timeout --help` and `--version` incorrectly dispatch a modeled child
+## Resolved: `timeout --help` and `--version` incorrectly dispatch a modeled child
 
-The structural `timeout` handler treats `--help` and `--version` as ordinary
-flags, then continues to locate a duration and child command. GNU coreutils
-9.11 instead prints the requested information and exits successfully without
-executing trailing words. For example, analysis of:
+The structural `timeout` handler previously treated `--help` and `--version` as
+ordinary flags, then continued to locate a duration and child command. GNU
+coreutils instead prints the requested information and exits successfully
+without executing trailing words. For example, analysis of:
 
 ```sh
 timeout --help 1s false
 ```
 
-models both `timeout` and `false`, although GNU `timeout` exits 0 without
-starting `false`. A policy that defers the informational form remains
+previously modeled both `timeout` and `false`, although GNU `timeout` exits 0
+without starting `false`. A policy that defers the informational form remains
 conservative overall, but policy decisions, denials, and audit records for the
-spurious child are inaccurate.
+spurious child were inaccurate.
 
-The timeout structural parser must make `--help` and `--version` terminal,
-including any GNU-accepted unambiguous long-option prefixes, and emit no child
-invocation for those forms. Add parser and Bash-oracle regression tests that
-verify no child event is emitted.
+The parser now treats `--help` and `--version`, including GNU-accepted
+unambiguous long-option prefixes, as terminal. Parser and Bash-oracle
+regressions verify that no child invocation is emitted.
 
-## `env -0` and `env --null` incorrectly dispatch a modeled child
+## Resolved: `env -0` and `env --null` incorrectly dispatch a modeled child
 
-The structural `env` handler currently treats `-0` and `--null` as options that
-can continue to a child command. GNU `env` rejects `-0` when a command follows,
-so it does not execute that child. The analyzer nevertheless emits the child
-invocation.
+The structural `env` handler previously treated `-0` and `--null` as options
+that could continue to a child command. GNU `env` rejects these forms when a
+command follows, so it does not execute that child. The analyzer nevertheless
+emitted the child invocation.
 
-The resulting event and permission trace is safe-side but inaccurate: policy
-evaluation can include a command that GNU `env` would never start. The likely
-repair location is `packages/core/src/bash/handlers/command-env.ts`; no implementation change
-has been made pending scope approval.
+The handler now suppresses child dispatch when a null-output option precedes a
+command. Parser and Bash-oracle regressions verify that the command is not
+modeled.
 
 ## Executable-basename selectors cannot also exclude shell-function declarations
 

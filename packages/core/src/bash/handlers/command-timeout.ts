@@ -1,10 +1,11 @@
 import type { StructuralDispatchContext } from "../dispatch.js";
 import type { ResolvedWord } from "../expand.js";
-import { indeterminate } from "../outcome.js";
+import { indeterminate, safe } from "../outcome.js";
 import { childInvocationFrom, isKnown, known, resolveLongOption, wrapperHandler } from "./wrapper-utils.js";
 
 const VALUE_OPTIONS = new Set(["--kill-after", "--signal"]);
 const FLAG_OPTIONS = new Set(["--foreground", "--preserve-status", "--verbose", "--help", "--version"]);
+const INFORMATIONAL_OPTIONS = new Set(["--help", "--version"]);
 const LONG_OPTIONS = [...VALUE_OPTIONS, ...FLAG_OPTIONS];
 
 export const timeoutHandler = wrapperHandler("timeout", parseTimeout);
@@ -23,6 +24,9 @@ function parseTimeout(arguments_: readonly ResolvedWord[], context: StructuralDi
     if (long) {
       if (long.kind === "ambiguous") {
         return indeterminate(context.span);
+      }
+      if (INFORMATIONAL_OPTIONS.has(long.option)) {
+        return long.value === undefined ? safe() : indeterminate(context.span);
       }
       if (VALUE_OPTIONS.has(long.option)) {
         if (long.value === undefined && !isKnown(arguments_[index + 1])) {

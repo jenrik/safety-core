@@ -101,6 +101,7 @@ async function runOracle(
   }
 
   try {
+    writeFileSync(tracePath, "");
     writeFileSync(
       shimPath,
       `#!${bashPath}

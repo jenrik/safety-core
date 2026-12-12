@@ -134,6 +134,18 @@ describe("timeout DSL policy", () => {
     }
   });
 
+  test("property: informational long-option prefixes terminate child dispatch", () => {
+    for (const option of ["--help", "--h", "--he", "--hel", "--version", "--vers", "--versi", "--versio"]) {
+      const result = analyze(`timeout --verbose ${option} 1s printf OK`);
+      expect(
+        result.events.flatMap((event) =>
+          event.kind === "invocation" && event.executable?.kind === "known" ? [event.executable.value] : [],
+        ),
+        option,
+      ).toEqual(["timeout"]);
+    }
+  });
+
   test("does not authorize a function shadowing timeout", () => {
     expect(timeoutDecision([known("1s"), known("printf")], { executionTarget: "shell-function" })).toBe("defer");
     const result = analyze("timeout() { :; }; timeout 1s printf OK");

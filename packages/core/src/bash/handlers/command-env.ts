@@ -7,7 +7,7 @@ import {
   unsetBinding,
 } from "../environment.js";
 import type { ResolvedWord } from "../expand.js";
-import { indeterminate } from "../outcome.js";
+import { indeterminate, safe } from "../outcome.js";
 import {
   childInvocationFrom,
   isKnown,
@@ -36,6 +36,7 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
   let index = 0;
   let environment = context.environment;
   let unsafe = false;
+  let nullOption = false;
   let splitCount = 0;
   let optionsEnded = false;
   argumentLoop: while (index < arguments_.length) {
@@ -98,6 +99,9 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
       }
       if (ENV_FLAGS.has(option) && long.value !== undefined) {
         return indeterminate(context.span);
+      }
+      if (option === "--null") {
+        nullOption = true;
       }
       if (ENV_OPTIONAL_VALUE_OPTIONS.has(option)) {
         unsafe = true;
@@ -181,7 +185,12 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
       unsafe = true;
       continue;
     }
-    if (!optionsEnded && ["-0", "--null", "-v", "--debug", "--list-signal-handling"].includes(argument)) {
+    if (!optionsEnded && argument === "-0") {
+      nullOption = true;
+      index++;
+      continue;
+    }
+    if (!optionsEnded && ["-v", "--debug", "--list-signal-handling"].includes(argument)) {
       index++;
       continue;
     }
@@ -193,7 +202,11 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
           unsafe = true;
           continue;
         }
-        if (option === "0" || option === "v") {
+        if (option === "0") {
+          nullOption = true;
+          continue;
+        }
+        if (option === "v") {
           continue;
         }
         if (!["u", "C", "a", "S"].includes(option)) {
@@ -259,6 +272,9 @@ function parseEnv(initialArguments: readonly ResolvedWord[], context: Structural
     }
     if (!optionsEnded && argument.startsWith("-")) {
       return indeterminate(context.span);
+    }
+    if (nullOption) {
+      return safe();
     }
     const result = childInvocationFrom(arguments_, index, context, environment, "exec-replace");
     return unsafe ? taintWrapperResult(result, context) : result;
