@@ -420,6 +420,27 @@ describe("Bash generic policy events", () => {
     }
   });
 
+  test("property: permitting unregistered commands does not establish child coverage", () => {
+    for (let index = 0; index < 32; index++) {
+      const wrapper = `unregistered_wrapper_${index}`;
+      const result = analyzeBashWithPolicies({
+        source: `${wrapper} gh read`,
+        initialEnvironment: completePolicyInitialEnvironment({}),
+        policies: [
+          policy("permission", (event) =>
+            event.kind === "invocation" && event.executable?.kind === "known" && event.executable.value === wrapper
+              ? allow
+              : { kind: "ignore" },
+          ),
+        ],
+      });
+      expect(result.events, wrapper).not.toContainEqual(
+        expect.objectContaining({ kind: "invocation", executable: { kind: "known", value: "gh" } }),
+      );
+      expect(result.decision, wrapper).toBe("allow");
+    }
+  });
+
   test("property: modeled builtin effects remain visible across local function names and values", () => {
     for (let index = 0; index < 64; index++) {
       const name = `prepare_${index}`;

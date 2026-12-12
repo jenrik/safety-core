@@ -44,7 +44,7 @@ If this policy is part of a group targeting the same tool, open with a one-line 
 
 <The exact selector projections and executable identity (`isDirectExecutable`, path projection, function-inheritance stance), the invocation envelope (assignments, redirects, environment variables), and the complete command/option/argument grammar. State accepted value forms, argument ordering, `--` handling, and which natural variants are declared equivalent, scoped to the tool identity and version above.>
 
-<Cover the option mechanics: which spellings are exact synonyms for one behavior and are declared under one option (`-s`/`--spelling`); whether options may repeat and any per-option cardinality; and where each option is accepted along a multi-word command path. State that transparent wrappers are deconstructed by the engine, so the wrapper and the wrapped command are each authorized on their own and the wrapper is permitted by default. The policy recognizes known-good command+argument combinations and does not validate argument validity; the command itself rejects invalid arguments. For any inspected URLs, numeric identifiers, or byte-level syntax, state the lexical constraints explicitly.>
+<Cover the option mechanics: which spellings are exact synonyms for one behavior and are declared under one option (`-s`/`--spelling`); whether options may repeat and any per-option cardinality; and where each option is accepted along a multi-word command path. State that supported transparent wrappers are deconstructed by the engine, so the wrapper and the wrapped command are each authorized on their own; unmodeled wrappers do not provide this guarantee (see `docs/known-limitations.md`). The policy recognizes known-good command+argument combinations and does not validate argument validity; the command itself rejects invalid arguments. For any inspected URLs, numeric identifiers, or byte-level syntax, state the lexical constraints explicitly.>
 
 ## Out of scope and threat-model exclusions
 
@@ -54,7 +54,7 @@ If this policy is part of a group targeting the same tool, open with a one-line 
 
 ## Assumptions and non-goals
 
-<Parser/walker facts and harness checks relied upon, plus what the policy deliberately does not establish. State the accepted identity tier (for example basename matching assumed to resolve to the reviewed implementation) and any accepted persistent side effects as operator-accepted assumptions. Link the engine limitations this policy relies on, which must be recorded in `docs/known-bugs.md`.>
+<Parser/walker facts and harness checks relied upon, plus what the policy deliberately does not establish. State the accepted identity tier (for example basename matching assumed to resolve to the reviewed implementation) and any accepted persistent side effects as operator-accepted assumptions. Link relevant engine gaps in `docs/known-bugs.md` or scope exclusions in `docs/known-limitations.md`.>
 
 ## Expected outcomes
 
@@ -141,7 +141,7 @@ Use structural matching rather than superficial prefixes or special cases. Cover
 
 For each rule, identify plausible false positives. A denial must explain why it is blocked and, where practical, steer the user toward a safer alternative. Prefer a general structural fix over a list of spelling-specific exceptions.
 
-Transparent wrappers are an engine responsibility: structural handlers deconstruct a wrapper and its wrapped child into separate events, so a command policy permits the wrapper by default and never re-authorizes wrapper internals. Record any transparent wrapper the engine fails to deconstruct as an engine limitation in `docs/known-bugs.md` rather than encoding a workaround. Because only `deny` reasons reach the agent, put actionable guidance on `deny`, not on `defer`.
+Transparent wrappers are an engine responsibility: supported structural handlers deconstruct a wrapper and its wrapped child into separate events, so a command policy does not re-authorize wrapper internals. Not all wrapper commands are modeled: an unregistered wrapper can be allowed without an event for its child. Record an accepted unmodeled wrapper as an engine limitation in `docs/known-limitations.md` rather than encoding a workaround in the child policy. Because only `deny` reasons reach the agent, put actionable guidance on `deny`, not on `defer`.
 
 Before finalizing, invoke the `bash-policy-adversarial-reviewer` subagent with the policy, co-located `<policy_name>.scope.md`, CLI evidence, available testing evidence, and relevant implementation. Show every review finding to the operator. Do not edit in response to review findings until the operator explicitly directs which findings to address. After approved corrections, invoke the reviewer again and present the follow-up result.
 

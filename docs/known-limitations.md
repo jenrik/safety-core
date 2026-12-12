@@ -1,5 +1,22 @@
 # Known Limitations
 
+## Not all wrapper commands are modeled
+
+The Bash walker deconstructs wrappers whose grammar has a structural handler
+(see `packages/core/src/bash/handlers/wrappers.ts`). For a supported form such
+as `strace foo`, it emits separate `strace` and `foo` invocation events, each
+requiring its own authorization.
+
+Other wrappers, or forms their handlers do not recognize, may not emit an event
+for the wrapped command. An unrecognized form of a supported wrapper defers,
+but an unregistered wrapper is treated as an ordinary command: a policy that
+allows its invocation can allow the request without inspecting its child.
+Do not assume that allowing a wrapper proves its child was authorized. Scope
+documents should identify any unmodeled wrappers they accept; policies should
+not add wrapper-specific child parsing as a workaround. Support for additional
+wrapper grammars belongs in structural handlers, with Bash-oracle tests for
+both wrapper and child events.
+
 ## Command arguments do not declare harness-authorized file accesses
 
 Shell-redirect authorization is limited to file accesses

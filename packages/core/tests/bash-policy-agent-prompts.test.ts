@@ -71,6 +71,7 @@ test("Bash policy author provides a scope-document template", () => {
     "fails closed",
     "persistent side effect",
     "docs/known-bugs.md",
+    "docs/known-limitations.md",
   ]) {
     expect(author, phrase).toContain(phrase);
   }
@@ -143,11 +144,15 @@ test("Bash policy questionnaire reviewer is read-only and checks the questionnai
   expect(questionnaireReviewer).toContain("<policy_name>.test.ts");
 });
 
-test("known-bugs records the wrapper decision and policy-authoring documents the always-defer lint", () => {
+test("known-limitations records unmodeled wrappers and policy-authoring documents the always-defer lint", () => {
   const authoring = normalize(readFileSync(resolve(root, "docs/policy-authoring.md"), "utf8"));
   const knownBugs = normalize(readFileSync(resolve(root, "docs/known-bugs.md"), "utf8"));
+  const knownLimitations = normalize(readFileSync(resolve(root, "docs/known-limitations.md"), "utf8"));
   expect(authoring).toContain(
     "rejects a permission policy whose reachable states cannot produce an `allow` or `deny` decision",
   );
-  expect(knownBugs).toContain("## Transparent wrappers that the engine does not deconstruct");
+  expect(knownBugs).not.toContain("## Transparent wrappers that the engine does not deconstruct");
+  expect(knownLimitations).toContain("## Not all wrapper commands are modeled");
+  expect(knownLimitations).toContain("a policy that allows its invocation can allow the request");
+  expect(questionnaireReviewer).toContain("accepted unmodeled wrappers are identified as limitations");
 });

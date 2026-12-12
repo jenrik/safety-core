@@ -19,10 +19,10 @@ Also verify the default scope assumptions are stated:
 - Tool identity: canonical name, exact implementation, upstream source reference, the pinned version, the known breaking releases, and the forward-compatibility posture.
 - Layer (`guard` or `permission`) and the expected `permit`, `defer`, and `deny` outcomes, with reasons and safer alternatives only on `deny`.
 - Accepted identity tier (default: basename matching, with Bash function shadowing disallowed) recorded as an operator-accepted assumption.
-- Transparent wrappers are permitted by default because the engine deconstructs them.
+- Supported transparent wrappers are deconstructed into separate wrapper and child events; accepted unmodeled wrappers are identified as limitations.
 - The policy recognizes known-good command+argument combinations and does not validate argument validity.
 - Accepted persistent side effects are separated from protected writes.
-- The exhaustively enumerated allowlist fails closed on a newer release, and any engine limitation the policy relies on is linked to `docs/known-bugs.md`.
+- The exhaustively enumerated allowlist fails closed on a newer release, and relevant engine gaps or scope exclusions are linked to `docs/known-bugs.md` or `docs/known-limitations.md`.
 - The co-located `<policy_name>.test.ts` contains both unit tests and property tests.
 
 Return structured findings. For each finding include the questionnaire item or assumption, its status (missing, generic, or contradicted), the evidence or its absence, and the impact. End with a checklist of every questionnaire item marked answered or unanswered. If everything is answered, say so and name any item that was answered only weakly. Do not propose code changes or bypasses.
