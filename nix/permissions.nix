@@ -17,10 +17,13 @@ let
     allowedRepositories = cfg.prCreate.allowedRepositories;
     allowedOrganizations = cfg.prCreate.allowedOrganizations;
   };
+  compilePolicySource =
+    source:
+    if hasSuffix ".policy.ts" (toString source) then safetyCore.mkCodePolicySource source else source;
   sources = [
-    safetyCore.codePolicies.githubHttp
+    "${safetyCore.codePolicies.githubHttp}/github-http.policy.mjs"
   ]
-  ++ cfg.policySources
+  ++ map compilePolicySource cfg.policySources
   ++ (if cfg.completePolicySources then completeSources else [ ])
   ++ optional cfg.prCreate.enable prSource;
 in
@@ -29,7 +32,7 @@ in
     policySources = mkOption {
       type = types.listOf types.path;
       default = [ ];
-      description = "Authoritative global policy sources written as config.json policies.";
+      description = "Global policy sources; .policy.ts files are bundled into .policy.mjs at build time.";
     };
     completePolicySources = mkEnableOption "the complete packaged DSL policy source set";
     installCli = mkEnableOption "install the packaged safety-core CLI";

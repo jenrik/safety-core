@@ -1,11 +1,20 @@
 # Policy authoring
 
-`safety-core` has two policy source forms. Global configuration may reference
-trusted code (`.policy.mjs`) and declarative DCRM (`.policy.json`) sources.
-Project configuration may reference only declarative DCRM sources. Code policy
-is executable trusted code: it must export exactly one frozen default object,
-cannot use relative runtime imports, and is appropriate only when the policy
-author and deployment path are trusted. Prefer DCRM for reviewable policy data.
+`safety-core` has two runtime policy source forms. Global configuration may
+reference trusted code (`.policy.mjs`) and declarative DCRM (`.policy.json`)
+sources. Project configuration may reference only declarative DCRM sources.
+Code policy is executable trusted code: it must export exactly one frozen
+default object, cannot use relative runtime imports, and is appropriate only
+when the policy author and deployment path are trusted. Prefer DCRM for
+reviewable policy data.
+
+The Home Manager Nix module also accepts `.policy.ts` paths in
+`programs.safetyCorePermissions.policySources`. Nix bundles each source into a
+`.policy.mjs` artifact before writing the global configuration. This is
+transpilation, not TypeScript type-checking; keep custom sources self-contained
+because only the configured source file is passed to the build. Direct runtime
+configuration must still point to `.policy.mjs`. Project policy configuration
+continues to accept only `.policy.json`.
 
 ## Configuration schemas
 

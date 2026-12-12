@@ -90,6 +90,7 @@ describe("authoritative global policy configuration", () => {
       { ...globalConfig(), unknown: true },
       { ...globalConfig(), version: 2 },
       { ...globalConfig(), policies: ["not-a-source.js"] },
+      { ...globalConfig(), policies: ["typescript.policy.ts"] },
       { ...globalConfig(), projectPolicies: { mode: "allowlisted" } },
       { ...globalConfig(), bashAnalysis: { maxSteps: 1 } },
       { ...globalConfig(), pi: { autoApprove: true } },

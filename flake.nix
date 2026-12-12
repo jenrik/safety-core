@@ -76,6 +76,81 @@
                 diff -u "$TMPDIR/registered" "$TMPDIR/packaged"
                 touch $out
               '';
+          typescript-code-policy =
+            let
+              source = builtins.toFile "typescript.policy.ts" ''
+                interface Event {
+                  readonly kind: string;
+                }
+
+                const policy = Object.freeze({
+                  apiVersion: 1 as const,
+                  layer: "guard" as const,
+                  select: Object.freeze([]),
+                  evaluate: (event: Event) =>
+                    event.kind === "blocked"
+                      ? Object.freeze({
+                          kind: "deny" as const,
+                          reason: Object.freeze([{ kind: "literal" as const, value: "blocked by TypeScript policy" }]),
+                        })
+                      : Object.freeze({ kind: "ignore" as const }),
+                });
+
+                export default policy;
+              '';
+              policy = sc.mkCodePolicySource source;
+              policyConfig =
+                (lib.evalModules {
+                  modules = [
+                    ./nix/permissions.nix
+                    (
+                      { lib, ... }:
+                      {
+                        options.home.packages = lib.mkOption {
+                          type = lib.types.listOf lib.types.package;
+                          default = [ ];
+                        };
+                        options.xdg.configFile = lib.mkOption {
+                          type = lib.types.attrsOf (
+                            lib.types.submodule {
+                              options.text = lib.mkOption {
+                                type = lib.types.nullOr lib.types.str;
+                                default = null;
+                              };
+                            }
+                          );
+                          default = { };
+                        };
+                        config.programs.safetyCorePermissions.policySources = [ source ];
+                      }
+                    )
+                  ];
+                  specialArgs.pkgs = pkgs // {
+                    safety-core = sc;
+                  };
+                }).config.xdg.configFile."safety-core/config.json".text;
+              defaultCodePolicy = "${sc.codePolicies.githubHttp}/github-http.policy.mjs";
+            in
+            assert
+              lib.hasInfix (builtins.unsafeDiscardStringContext policy) policyConfig
+              && lib.hasInfix (builtins.unsafeDiscardStringContext defaultCodePolicy) policyConfig;
+            pkgs.runCommand "safety-core-typescript-code-policy-check"
+              { nativeBuildInputs = [ pkgs.nodejs_22 ]; }
+              ''
+                set -e
+                test -f ${policy}
+                test -f ${defaultCodePolicy}
+                node --input-type=module -e '
+                  const policy = (await import(process.argv[1])).default;
+                  if (!Object.isFrozen(policy) || policy.apiVersion !== 1 || policy.layer !== "guard") process.exit(1);
+                  for (let seed = 0; seed < 1024; seed++) {
+                    const decision = policy.evaluate({ kind: seed % 2 === 0 ? "blocked" : "other" });
+                    if (seed % 2 === 0 && (decision.kind !== "deny" || decision.reason[0].value !== "blocked by TypeScript policy")) process.exit(1);
+                    if (seed % 2 !== 0 && decision.kind !== "ignore") process.exit(1);
+                  }
+                ' ${policy}
+                touch $out
+              '';
           devshell-cli =
             let
               developmentCli = mkDevelopmentCli pkgs;

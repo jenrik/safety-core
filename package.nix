@@ -226,14 +226,19 @@ let
     adapterPackage = ./packages/opencode;
     corePackage = coreNodePackage;
   };
-  # Trusted code policies are compiled independently. The loader rejects
-  # relative imports, so every artifact must be self-contained at this boundary.
-  mkCodePolicy =
-    name: entry:
+  # Trusted TypeScript policies are bundled independently; the runtime only
+  # loads the resulting frozen .policy.mjs module.
+  mkCodePolicyArtifact =
+    {
+      name,
+      src,
+      entry ? null,
+    }:
     stdenv.mkDerivation {
       pname = "safety-core-${name}-policy";
       version = "0";
-      src = ./.;
+      inherit src;
+      dontUnpack = true;
       nativeBuildInputs = [ esbuild ];
       doInstallCheck = true;
       installPhase = ''
@@ -244,7 +249,7 @@ let
             --format=esm \
             --target=node20 \
             --outfile="$out/${name}.policy.mjs" \
-            "$src/${entry}"
+            "${if entry == null then "$src" else "$src/${entry}"}"
           if grep -Eq '^[[:space:]]*(import|export[[:space:]].*from)[[:space:]]' "$out/${name}.policy.mjs"; then
             echo "bundled policy retained a runtime import" >&2
             exit 1
@@ -259,6 +264,29 @@ let
         runHook postInstallCheck
       '';
     };
+  mkCodePolicy =
+    name: entry:
+    mkCodePolicyArtifact {
+      inherit name;
+      src = ./.;
+      inherit entry;
+    };
+  mkCodePolicySource =
+    source:
+    let
+      filename = builtins.baseNameOf (toString source);
+    in
+    if !lib.hasSuffix ".policy.ts" filename then
+      throw "TypeScript code policy source must use the exact .policy.ts extension: ${filename}"
+    else
+      let
+        name = lib.removeSuffix ".policy.ts" filename;
+        artifact = mkCodePolicyArtifact {
+          inherit name;
+          src = source;
+        };
+      in
+      "${artifact}/${name}.policy.mjs";
   mkGhPrCreateDslPolicy =
     { allowedRepositories, allowedOrganizations }:
     stdenv.mkDerivation {
@@ -295,6 +323,7 @@ in
     dslPolicies
     policySources
     mkGhPrCreateDslPolicy
+    mkCodePolicySource
     ;
 
   # Compatibility alias for Home Manager and callers using the former name.

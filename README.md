@@ -69,6 +69,12 @@ trusted; `"allowlisted"` requires canonical absolute roots in `allowedRoots`.
 Project permissions can expand global permission coverage, but a global guard
 denial remains dominant.
 
+With the Home Manager module, a global `policySources` entry may also be a
+`.policy.ts` file. Nix bundles it into a frozen `.policy.mjs` artifact; direct
+runtime configuration still references `.policy.mjs` or `.policy.json`.
+TypeScript policies are trusted executable code, and project policies remain
+JSON-only.
+
 ## Policy tests
 
 Put a Bun test beside its policy using the `<policy>.test.ts` name, then run
