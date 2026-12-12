@@ -420,6 +420,70 @@ describe("Bash generic policy events", () => {
     }
   });
 
+  test("nested transparent wrappers require authorization at every layer", () => {
+    const wrappers = [
+      { name: "timeout", prefix: "timeout 5s " },
+      { name: "strace", prefix: "strace -f " },
+      { name: "env", prefix: "env -i " },
+      { name: "nice", prefix: "nice -n 5 " },
+    ];
+    const names = [...wrappers.map((wrapper) => wrapper.name), "gh"];
+    const source = `${wrappers.map((wrapper) => wrapper.prefix).join("")}gh read`;
+    const run = (authorized: ReadonlySet<string>) =>
+      analyzeBashWithPolicies({
+        source,
+        initialEnvironment: completePolicyInitialEnvironment({}),
+        policies: [
+          policy("permission", (event) =>
+            event.kind === "invocation" && event.executable?.kind === "known" && authorized.has(event.executable.value)
+              ? allow
+              : { kind: "ignore" },
+          ),
+        ],
+      });
+
+    expect(
+      run(new Set(names))
+        .events.filter((event) => event.kind === "invocation")
+        .map((event) => (event.executable?.kind === "known" ? event.executable.value : null)),
+    ).toEqual(names);
+    expect(run(new Set(names)).decision).toBe("allow");
+    for (const omitted of names) {
+      expect(run(new Set(names.filter((name) => name !== omitted))).decision, omitted).toBe("defer");
+    }
+  });
+
+  test("property: each nested transparent wrapper depth retains every authorization event", () => {
+    for (let depth = 1; depth <= 16; depth++) {
+      const source = `${"env -i ".repeat(depth)}gh read`;
+      const run = (authorized: ReadonlySet<string>) =>
+        analyzeBashWithPolicies({
+          source,
+          initialEnvironment: completePolicyInitialEnvironment({}),
+          policies: [
+            policy("permission", (event) =>
+              event.kind === "invocation" &&
+              event.executable?.kind === "known" &&
+              authorized.has(event.executable.value)
+                ? allow
+                : { kind: "ignore" },
+            ),
+          ],
+        });
+      const result = run(new Set(["env", "gh"]));
+      expect(
+        result.events
+          .filter((event) => event.kind === "invocation")
+          .map((event) => (event.executable?.kind === "known" ? event.executable.value : null)),
+        source,
+      ).toEqual([...Array(depth).fill("env"), "gh"]);
+      expect(result.decision, source).toBe("allow");
+      for (const omitted of ["env", "gh"]) {
+        expect(run(new Set(["env", "gh"].filter((name) => name !== omitted))).decision, source).toBe("defer");
+      }
+    }
+  });
+
   test("property: permitting unregistered commands does not establish child coverage", () => {
     for (let index = 0; index < 32; index++) {
       const wrapper = `unregistered_wrapper_${index}`;
