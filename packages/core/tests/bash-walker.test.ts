@@ -397,6 +397,63 @@ describe("stateful Bash statement walker", () => {
     }
   });
 
+  test("keeps enclosing capture and prefix assignments distinct across nested execution routes", () => {
+    for (const source of [
+      "out=$(nix-prefetch-url https://example.test/source)",
+      "out=$(command nix-prefetch-url https://example.test/source)",
+      "out=$(env nix-prefetch-url https://example.test/source)",
+      "out=$(nix-prefetch-url https://example.test/source | cat)",
+      "out=$(if true; then nix-prefetch-url https://example.test/source; fi)",
+      "out=$(eval nix-prefetch-url https://example.test/source)",
+    ]) {
+      const event = analyzeWith(source, (request) => dispatchCommand(request as never)).policyInvocations.find(
+        (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "nix-prefetch-url",
+      );
+      expect(Object.keys(event?.assignments ?? {}), source).toEqual(["out"]);
+      expect(event?.prefixAssignments, source).toEqual({});
+    }
+
+    const mixed = analyzeWith(
+      'out=$(FLAG=inside command nix-prefetch-url https://example.test/source); FLAG=outside echo "$(nix-prefetch-url https://example.test/source)"',
+      (request) => dispatchCommand(request as never),
+    ).policyInvocations.filter(
+      (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "nix-prefetch-url",
+    );
+    expect(mixed.map((event) => Object.keys(event.assignments).sort())).toEqual([["FLAG", "out"], ["FLAG"]]);
+    expect(mixed.map((event) => Object.keys(event.prefixAssignments ?? {}))).toEqual([["FLAG"], ["FLAG"]]);
+
+    const adjacent = analyzeWith(
+      'FIRST=$(nix-prefetch-url https://example.test/source); SECOND=$(nix-prefetch-url https://example.test/source); FIRST=plain echo "$(nix-prefetch-url https://example.test/source)"',
+      (request) => dispatchCommand(request as never),
+    ).policyInvocations.filter(
+      (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "nix-prefetch-url",
+    );
+    expect(adjacent.map((event) => Object.keys(event.prefixAssignments ?? {}).sort())).toEqual([[], [], ["FIRST"]]);
+
+    const functionCall = analyzeWith(
+      "f(){ nix-prefetch-url https://example.test/source; }; FLAG=value f; nix-prefetch-url https://example.test/source",
+      (request) => dispatchCommand(request as never),
+    ).policyInvocations.filter(
+      (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "nix-prefetch-url",
+    );
+    expect(functionCall.map((event) => Object.keys(event.prefixAssignments ?? {}))).toEqual([["FLAG"], []]);
+  });
+
+  test("property: substitution context follows assignment placement, not variable spelling", () => {
+    for (let index = 0; index < 64; index++) {
+      const name = `CAPTURE_${index}`;
+      const source =
+        index % 2 === 0
+          ? `${name}=$(FLAG=value command nix-prefetch-url https://example.test/source)`
+          : `FLAG=value echo "$(${name}=$(nix-prefetch-url https://example.test/source))"`;
+      const event = analyzeWith(source, (request) => dispatchCommand(request as never)).policyInvocations.find(
+        (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "nix-prefetch-url",
+      );
+      expect(Object.keys(event?.assignments ?? {}).sort(), source).toEqual(["FLAG", name].sort());
+      expect(Object.keys(event?.prefixAssignments ?? {}), source).toEqual(["FLAG"]);
+    }
+  });
+
   test("walks retained redirect substitutions on every compound statement before its body", () => {
     for (const source of [
       '{ outer; } >"$(denied-command)"',

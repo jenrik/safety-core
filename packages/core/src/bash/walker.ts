@@ -104,8 +104,9 @@ export interface BashDispatchRequest {
   readonly inPipeline: boolean;
   readonly provenance: BashExecutionProvenance;
   readonly processEffect: ProcessEffect;
-  /** Prefix assignments enclosing a nested command substitution. */
+  /** Assignments on commands enclosing a nested substitution. */
   readonly assignmentContext?: Readonly<Record<string, BindingValue>>;
+  readonly prefixAssignmentContext?: Readonly<Record<string, BindingValue>>;
   readonly executionTarget: BashExecutionTargetKind;
   readonly cwd?: string;
   readonly executableFilesystem?: ExecutableFilesystem;
@@ -224,13 +225,15 @@ interface Path {
   readonly sourceSpanOverride?: SourceSpan;
   readonly io: BashIoContext;
   readonly inheritedRedirects: readonly NormalizedRedirect[];
-  /** Prefix assignments enclosing a command substitution currently being evaluated. */
+  /** Assignments enclosing a command substitution currently being evaluated. */
   readonly assignmentContext: Readonly<Record<string, BindingValue>>;
+  readonly prefixAssignmentContext: Readonly<Record<string, BindingValue>>;
 }
 
 interface RetainedStatement {
   readonly statement: BashStatement;
-  readonly fromAssignment: boolean;
+  /** Assignment whose value contains this substitution (not a command prefix). */
+  readonly captureName?: string;
 }
 
 interface StatementWork {
@@ -686,6 +689,8 @@ function executeCommand(
         retained,
         child,
         assignmentContextFor(preflightCommand, input.assignmentContext),
+        assignmentContextFor(preflightCommand, input.prefixAssignmentContext),
+        command.words.length > 0,
         (finished) => {
           const nested = withEnvironment(
             input,
@@ -1012,6 +1017,7 @@ function dispatchNormalized(
     provenance: input.provenance,
     processEffect: input.processEffect,
     assignmentContext: input.assignmentContext,
+    prefixAssignmentContext: input.prefixAssignmentContext,
     executionTarget,
     ...((command.cwd ?? input.state.cwd) ? { cwd: command.cwd ?? input.state.cwd! } : {}),
     ...(context.executableFilesystem !== undefined ? { executableFilesystem: context.executableFilesystem } : {}),
@@ -1087,9 +1093,25 @@ function dispatchNormalized(
   const next = addOutcome(withEnvironment(input, nextEnvironment), outcome);
   scheduleChildExecutions(
     result.children ?? [],
-    withRedirectContext(next, command),
+    withRedirectContext(
+      withAssignmentContext(
+        next,
+        assignmentContextFor(command, input.assignmentContext),
+        assignmentContextFor(command, input.prefixAssignmentContext),
+      ),
+      command,
+    ),
     context,
-    (finished) => complete(freeze({ ...finished, io: input.io, inheritedRedirects: input.inheritedRedirects })),
+    (finished) =>
+      complete(
+        freeze({
+          ...finished,
+          io: input.io,
+          inheritedRedirects: input.inheritedRedirects,
+          assignmentContext: input.assignmentContext,
+          prefixAssignmentContext: input.prefixAssignmentContext,
+        }),
+      ),
     schedule,
     span,
   );
@@ -1434,7 +1456,18 @@ function scheduleFunctionCall(
   }
   const callerIo = input.io;
   const callerRedirects = input.inheritedRedirects;
-  input = withRedirectContext(input, normalized);
+  const callerAssignments = input.assignmentContext;
+  const callerPrefixes = input.prefixAssignmentContext;
+  const finishCall = (finished: Path): void =>
+    complete(withAssignmentContext(finished, callerAssignments, callerPrefixes));
+  input = withRedirectContext(
+    withAssignmentContext(
+      input,
+      assignmentContextFor(normalized, callerAssignments),
+      assignmentContextFor(normalized, callerPrefixes),
+    ),
+    normalized,
+  );
   if (mayResolveExternally) {
     context.recordPolicyEvent?.(
       projectExecutionGapEvent("ambiguous-shell-function", {
@@ -1445,7 +1478,7 @@ function scheduleFunctionCall(
         processEffect: input.processEffect,
       }),
     );
-    complete(
+    finishCall(
       addOutcome(
         withEnvironment(input, taintFrame(input.state.environment, { kind: "branch-function-absence", span })),
         indeterminate(span),
@@ -1496,7 +1529,7 @@ function scheduleFunctionCall(
     );
     if (called.functionDepth > called.state.environment.budgets.functionDepth) {
       recordPathGap(context, called, "max-function-depth", span, false);
-      complete(addOutcome(called, analysisFailure("max-function-depth", span)));
+      finishCall(addOutcome(called, analysisFailure("max-function-depth", span)));
       continue;
     }
     const body =
@@ -1513,7 +1546,7 @@ function scheduleFunctionCall(
       [body],
       called,
       (finished) =>
-        complete(
+        finishCall(
           freeze({
             ...withSourceSpanOverride(
               withExecutionProvenance(
@@ -1551,6 +1584,8 @@ function scheduleRetained(
   retained: readonly RetainedStatement[],
   input: Path,
   assignmentContext: Readonly<Record<string, BindingValue>>,
+  prefixAssignmentContext: Readonly<Record<string, BindingValue>>,
+  hasExecutable: boolean,
   complete: (path: Path) => void,
   schedule: (work: Work) => void,
   inPipeline = false,
@@ -1561,11 +1596,16 @@ function scheduleRetained(
       complete(current);
       return;
     }
-    const child = next.fromAssignment ? withAssignmentContext(current, assignmentContext) : current;
+    const prefixes = { ...prefixAssignmentContext };
+    if (!hasExecutable && next.captureName && !Object.hasOwn(current.prefixAssignmentContext, next.captureName)) {
+      delete prefixes[next.captureName];
+    }
+    const child = withAssignmentContext(current, assignmentContext, freeze(prefixes));
     scheduleNested(
       [next.statement],
       child,
-      (finished) => advance(index + 1, withAssignmentContext(finished, current.assignmentContext)),
+      (finished) =>
+        advance(index + 1, withAssignmentContext(finished, current.assignmentContext, current.prefixAssignmentContext)),
       schedule,
       inPipeline,
     );
@@ -1773,6 +1813,7 @@ function path(
     io: inheritedBashIo(),
     inheritedRedirects: freeze([]),
     assignmentContext: freeze({}),
+    prefixAssignmentContext: freeze({}),
   });
 }
 
@@ -1850,8 +1891,12 @@ function withSourceSpanOverride(input: Path, sourceSpanOverride?: SourceSpan): P
   return freeze(withoutSourceSpanOverride);
 }
 
-function withAssignmentContext(input: Path, assignmentContext: Readonly<Record<string, BindingValue>>): Path {
-  return freeze({ ...input, assignmentContext });
+function withAssignmentContext(
+  input: Path,
+  assignmentContext: Readonly<Record<string, BindingValue>>,
+  prefixAssignmentContext: Readonly<Record<string, BindingValue>>,
+): Path {
+  return freeze({ ...input, assignmentContext, prefixAssignmentContext });
 }
 
 function assignmentContextFor(
@@ -1887,6 +1932,7 @@ function recordInvocationEvent(
     inPipeline,
     processEffect: input.processEffect,
     assignments: input.assignmentContext,
+    prefixAssignments: input.prefixAssignmentContext,
     ...(input.state.cwd !== null ? { cwd: input.state.cwd } : {}),
     ...(context.executableFilesystem !== undefined ? { executableFilesystem: context.executableFilesystem } : {}),
     executionTarget,
@@ -1944,18 +1990,18 @@ function statementSpan(work: Work): SourceSpan | undefined {
 function retainedStatements(command: BashCommand): readonly RetainedStatement[] {
   const ordered: Array<RetainedStatement & { readonly index: number }> = [];
   let index = 0;
-  const collect = (word: BashWord, fromAssignment: boolean): void => {
+  const collect = (word: BashWord, captureName?: string): void => {
     switch (word.kind) {
       case "command-substitution":
       case "expansion":
       case "unsupported-word":
         for (const statement of word.statements) {
-          ordered.push({ statement, fromAssignment, index: index++ });
+          ordered.push({ statement, index: index++, ...(captureName ? { captureName } : {}) });
         }
         break;
       case "concatenation":
         for (const part of word.parts) {
-          collect(part, fromAssignment);
+          collect(part, captureName);
         }
         break;
       case "word":
@@ -1964,20 +2010,20 @@ function retainedStatements(command: BashCommand): readonly RetainedStatement[] 
   };
   for (const assignment of command.assignments) {
     if (assignment.value) {
-      collect(assignment.value, true);
+      collect(assignment.value, assignment.name);
     }
   }
   for (const word of command.words) {
-    collect(word, false);
+    collect(word);
   }
   for (const redirect of command.redirects) {
     for (const word of redirect.words) {
-      collect(word, false);
+      collect(word);
     }
   }
   return ordered
     .sort((left, right) => left.statement.span.start - right.statement.span.start || left.index - right.index)
-    .map(({ statement, fromAssignment }) => ({ statement, fromAssignment }));
+    .map(({ statement, captureName }) => ({ statement, ...(captureName ? { captureName } : {}) }));
 }
 
 function retainedRedirectStatements(statement: Exclude<BashStatement, BashCommand>): readonly BashStatement[] {

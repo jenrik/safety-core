@@ -145,47 +145,38 @@ properties cover delimiter quoting, expansion, tab stripping, multiple documents
 and placement. Unrecognized grammar forms still emit an execution gap or a
 parse failure, rather than silently dropping work.
 
-## Command-substitution assignment context can be omitted from nested invocation events
+## Resolved: command-substitution assignment context could be omitted from nested invocation events
 
-The Bash analyzer can model an invocation nested in a command substitution
-without projecting its enclosing assignment context onto that invocation.
-For example, a policy that rejects assignments on its invocation event can
-still allow:
+The Bash analyzer previously omitted some enclosing assignments on commands
+reached through wrappers or substitutions in command arguments. A direct
+output capture such as:
 
 ```sh
 out=$(nix-prefetch-url https://example.test/source)
 ```
 
-The nested `nix-prefetch-url` event currently has an empty `assignments` object,
-despite the source-level command-substitution assignment. Consequently, a policy check over only the
-modeled invocation cannot prove that the complete Bash source lacks these
-effects. The core must propagate enclosing assignment contexts to nested events or emit an
-execution gap that forces `defer`; until then, policies that rely on this proof
-must explicitly declare the limitation out of scope.
+already carried `out`, but nested execution routes could lose other source
+assignments. The walker now carries assignment context through substitutions,
+function bodies, and wrapper children, and restores it before sibling commands.
+Invocation events retain the complete modeled `assignments` map and separately
+expose `prefixAssignments`. Unsupported Bash forms still defer via execution
+gaps; event coverage of other shell work remains limited as described above.
 
-## `rg` policy over-defers command-substitution output capture
+## Resolved: `rg` policy over-deferred command-substitution output capture
 
-The `rg` permission policy rejects invocations with Bash prefix assignments so
-that a request cannot change executable lookup or inject a
-`RIPGREP_CONFIG_PATH` value on the command. The walker also projects an enclosing
-output-capture assignment onto the nested invocation for a source such as:
+The `rg` permission policy must defer command prefixes that could alter
+executable lookup or inject `RIPGREP_CONFIG_PATH`. It previously could not
+distinguish those prefixes from an enclosing output capture such as:
 
 ```sh
 result=$(rg needle .)
 ```
 
-The resulting `rg` event has `result` in its `assignments` map. DCRM currently
-cannot distinguish this outer capture from an assignment prefixed to `rg`, so
-the policy conservatively defers both. Do not solve this with a finite list of
-variable-name exceptions. The `rg` scope records a TODO to revisit once the
-analyzer exposes reliable assignment context.
-
-This observed `rg` projection does not close the general limitation above:
-assignment context is omitted on other nested-command routes. For those routes
-the `rg` policy sees no assignment to reject and may allow the nested event.
-Its assignment-defer guarantee is therefore limited to assignment context
-present in the invocation event; it does not prove that the complete source has
-no enclosing output capture.
+The event still includes `result` in `assignments`, but not in
+`prefixAssignments`. The policy now allows an otherwise accepted search under
+output capture while deferring prefix assignments, including a prefix with the
+same name as the capture. The distinction follows Bash structure, not a list of
+variable names. Every other modeled event and file access must still allow.
 
 The brace-group and subshell output-redirect part is resolved. Ordered enclosing
 redirects and effective descriptor bindings propagate to child invocations;

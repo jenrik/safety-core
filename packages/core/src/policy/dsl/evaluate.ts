@@ -1017,6 +1017,11 @@ function builtin(name: string, args: readonly RuntimeValue[], context: RuntimeCo
       );
     case "hasAnyAssignment":
       return context.event.kind === "invocation" && Object.keys(context.event.assignments).length > 0;
+    case "hasAnyPrefixAssignment":
+      return (
+        context.event.kind === "invocation" &&
+        Object.keys(context.event.prefixAssignments ?? context.event.assignments).length > 0
+      );
     case "assignmentsAreSubset": {
       const allowedNames = args[0];
       return context.event.kind === "invocation" && Array.isArray(allowedNames)
@@ -1308,6 +1313,7 @@ function requiresKnownOperands(name: string): boolean {
     "missingEnvironmentMayBePresent",
     "isInPipeline",
     "hasAnyAssignment",
+    "hasAnyPrefixAssignment",
     "hasRedirect",
   ].includes(name);
 }

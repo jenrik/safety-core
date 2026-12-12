@@ -83,8 +83,10 @@ export interface InvocationView {
   readonly ownRedirects?: readonly NormalizedRedirect[];
   readonly io?: BashIoContext;
   readonly cwd?: string | null;
-  /** Command-prefix assignments in source order, represented by their effective bindings. */
+  /** Own assignments and those enclosing a nested substitution. */
   readonly assignments: Readonly<Record<string, BindingValue>>;
+  /** Command prefixes (own or enclosing), excluding assignment-only output capture. */
+  readonly prefixAssignments?: Readonly<Record<string, BindingValue>>;
   readonly span: SourceSpan;
   readonly provenance: BashExecutionProvenance;
   readonly inPipeline: boolean;

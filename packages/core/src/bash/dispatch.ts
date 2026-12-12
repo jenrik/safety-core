@@ -90,6 +90,7 @@ export function dispatchCommand(request: BashDispatchRequest): BashDispatchResul
     inPipeline: request.inPipeline,
     processEffect: request.processEffect,
     ...(request.assignmentContext !== undefined ? { assignments: request.assignmentContext } : {}),
+    ...(request.prefixAssignmentContext !== undefined ? { prefixAssignments: request.prefixAssignmentContext } : {}),
     ...(request.cwd !== undefined ? { cwd: request.cwd } : {}),
     ...(request.executableFilesystem !== undefined ? { executableFilesystem: request.executableFilesystem } : {}),
     executionTarget: request.executionTarget,

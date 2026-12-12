@@ -322,7 +322,7 @@
               { "ref": "valuesNonEmpty" },
               { "call": "atEndOfArguments", "args": [] },
               { "call": "executionTargetIs", "args": ["external-path"] },
-              { "not": { "call": "hasAnyAssignment", "args": [] } },
+              { "not": { "call": "hasAnyPrefixAssignment", "args": [] } },
               { "not": { "call": "environmentOriginIs", "args": ["RIPGREP_CONFIG_PATH", "script"] } }
             ]
           },

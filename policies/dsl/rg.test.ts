@@ -112,12 +112,44 @@ policyTest.test(
 );
 
 policyTest.test(
-  "defers output capture assignments until the analyzer distinguishes them from prefixes",
+  "permits output capture while deferring prefix assignments even with the same name",
   ({ policy, evaluate }) => {
-    const result = evaluate("result=$(rg -n needle .)");
-    const invocation = rgInvocations(result.events)[0];
-    expect(invocation?.assignments).toHaveProperty("result");
-    expect(policy.evaluate(invocation!).kind).toBe("defer");
+    for (const source of [
+      "result=$(rg -n needle .)",
+      "result=$(command rg -n needle .)",
+      "result=$(rg -n needle . | rg needle .)",
+    ]) {
+      const result = evaluate(source);
+      for (const invocation of rgInvocations(result.events)) {
+        expect(invocation.assignments, source).toHaveProperty("result");
+        expect(invocation.prefixAssignments, source).toEqual({});
+        expect(policy.evaluate(invocation).kind, source).toBe("allow");
+      }
+    }
+    expect(evaluate("result=$(rg needle .)").decision).toBe("allow");
+
+    for (const source of [
+      "RIPGREP_CONFIG_PATH=other rg needle .",
+      "result=$(result=other rg needle .)",
+      'result=other echo "$(rg needle .)"',
+    ]) {
+      const invocation = rgInvocations(evaluate(source).events)[0]!;
+      expect(Object.keys(invocation.prefixAssignments ?? {}), source).not.toEqual([]);
+      expect(policy.evaluate(invocation).kind, source).toBe("defer");
+    }
+    expect(evaluate("OTHER=value result=$(rg needle .)").decision).toBe("defer");
+  },
+);
+
+policyTest.property(
+  "capture names do not affect approval, but any prefix assignment defers",
+  { cases: 64, seed: 26 },
+  ({ policy, evaluate, random, index }) => {
+    const name = `result_${index}`;
+    const source = random.boolean() ? `${name}=$(rg needle .)` : `${name}=$(${name}=value rg needle .)`;
+    const invocation = rgInvocations(evaluate(source).events)[0]!;
+    expect(invocation.assignments, source).toHaveProperty(name);
+    expect(policy.evaluate(invocation).kind, source).toBe(source.includes("=value rg") ? "defer" : "allow");
   },
 );
 

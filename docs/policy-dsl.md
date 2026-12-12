@@ -297,9 +297,10 @@ The table below is the closed v1 catalogue (also available in v2).
 | `environmentOriginIs` | `(string, string) -> bool` | `O(1)` | binding origin: `inherited` or `script` |
 | `missingEnvironmentMayBePresent` | `() -> bool` | `O(1)` | absent versus unknown environment |
 | `redirectHasInputPath` | `(stringish) -> bool` | `O(r + n)` | secret redirects |
-| `hasAssignment` | `(string) -> bool` | `O(a)` | prefix assignments |
-| `hasAnyAssignment` | `() -> bool` | `O(1)` | any prefix assignment |
-| `assignmentsAreSubset` | `(string-set) -> bool` | `O(as)` | finite assignment allowlist |
+| `hasAssignment` | `(string) -> bool` | `O(a)` | own or enclosing assignment |
+| `hasAnyAssignment` | `() -> bool` | `O(1)` | any own or enclosing assignment |
+| `hasAnyPrefixAssignment` | `() -> bool` | `O(1)` | own or enclosing command prefix, excluding output capture |
+| `assignmentsAreSubset` | `(string-set) -> bool` | `O(as)` | finite assignment allowlist, including output capture |
 | `hasRedirect` | `() -> bool` | `O(1)` | redirection boundary |
 | `atEndOfArguments` | `() -> bool` | `O(1)` | EOF-only terminal guard |
 | `isDirectExecutable` | `(string) -> bool` | `O(n)` | exact unqualified executable |
@@ -322,6 +323,13 @@ unknown name or a non-empty script binding remains unsafe. Policies that need
 the distinction directly can use `environmentOriginIs(name, "inherited")` or
 `environmentOriginIs(name, "script")`; a missing origin is unknown, never
 inherited.
+
+Invocation `assignments` include modeled assignments enclosing a command
+substitution. `prefixAssignments` separates command prefixes from an
+assignment-only output capture, so policies can reject environment-changing
+prefixes without rejecting `result=$(command)`. Events constructed without
+this optional field fail closed for `hasAnyPrefixAssignment`: it checks the
+complete `assignments` map instead.
 
 Only v2 adds the following total builtins:
 

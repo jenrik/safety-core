@@ -144,6 +144,12 @@ export const BUILTINS_V1: Readonly<Record<string, BuiltinDefinition>> = Object.f
   redirectHasInputPath: builtin(["stringish"], "bool", "O(r + n)", "Input redirect path predicate."),
   hasAssignment: builtin(["string"], "bool", "O(a)", "Exact leading assignment-name predicate."),
   hasAnyAssignment: builtin([], "bool", "O(1)", "Whether an invocation has one or more leading assignments."),
+  hasAnyPrefixAssignment: builtin(
+    [],
+    "bool",
+    "O(1)",
+    "Whether an invocation or its enclosing substitution has a command-prefix assignment.",
+  ),
   assignmentsAreSubset: builtin(
     ["string-set"],
     "bool",

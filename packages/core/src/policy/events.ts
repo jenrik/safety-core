@@ -21,21 +21,24 @@ export interface BashPolicyEventContext {
   readonly cwd?: string;
   readonly executableFilesystem?: ExecutableFilesystem;
   readonly executionTarget?: BashExecutionTargetKind;
-  /** Prefix assignments enclosing a nested command substitution. */
+  /** Assignments enclosing a nested command substitution. */
   readonly assignments?: Readonly<Record<string, import("../bash/environment.js").BindingValue>>;
+  readonly prefixAssignments?: Readonly<Record<string, import("../bash/environment.js").BindingValue>>;
 }
 
 /** Project the walker model into a complete, immutable policy-facing event. */
 export function projectInvocationEvent(command: NormalizedCommand, context: BashPolicyEventContext): InvocationView {
   const environment = modeledBindings(command.environment);
-  const assignments = immutableBindings({
-    ...context.assignments,
-    ...Object.fromEntries(
-      [...command.assignmentPatch.writes].map((name) => [
-        name,
-        lookupBinding(command.assignmentPatch.environment, name).value,
-      ]),
-    ),
+  const ownAssignments = Object.fromEntries(
+    [...command.assignmentPatch.writes].map((name) => [
+      name,
+      lookupBinding(command.assignmentPatch.environment, name).value,
+    ]),
+  );
+  const assignments = immutableBindings({ ...context.assignments, ...ownAssignments });
+  const prefixAssignments = immutableBindings({
+    ...(context.prefixAssignments ?? context.assignments),
+    ...(command.executable ? ownAssignments : {}),
   });
   return Object.freeze({
     kind: "invocation",
@@ -64,6 +67,7 @@ export function projectInvocationEvent(command: NormalizedCommand, context: Bash
     io: command.io ?? redirectBashIo(inheritedBashIo(), command.redirects, command.cwd ?? context.cwd ?? null),
     cwd: command.cwd === undefined ? (context.cwd ?? null) : command.cwd,
     assignments: Object.freeze(assignments),
+    prefixAssignments,
     span: copySpan(context.span),
     provenance: copyProvenance(context.provenance),
     inPipeline: context.inPipeline,
