@@ -2,9 +2,10 @@
 
 ## Goal
 
-Make the Pi integration installable by non-Nix users through its native Node
-plugin mechanism. The shared policy engine remains common; OpenCode continues
-to use its Nix-packaged V2 plugin.
+Make both harness integrations installable by non-Nix users through their
+native package mechanisms: Pi packages and OpenCode V2 plugins, from npm or a
+Git source. The shared policy engine remains common, and Nix remains a
+supported consumer of the same artifacts.
 
 Nix remains the only policy distribution mechanism for now. No safety-core npm
 package may ship policy files. A future native policy distributor should write
@@ -30,12 +31,14 @@ shared engine:
   can change its settings without changing the shared configuration format; it
   finds the directory through `GlobalPolicyConfig.configDirectory`, which stays
   the user-facing location even when `config.json` is a Nix store symlink.
-- Harness entrypoints live in their package root; OpenCode uses
-  `packages/opencode/index.ts`, while Pi uses `packages/pi/extension.ts` for
-  its bundler configuration. Each package's `src/` holds modules used only by
+- Harness entrypoints live in their package root as TypeScript sources:
+  OpenCode uses `packages/opencode/index.ts`, Pi uses
+  `packages/pi/extension.ts`. Each package's `src/` holds modules used only by
   that harness, such as event wiring, permission translation, and judge
-  transport. Harness packages depend on `@safety-core/core`; the core never
-  imports a harness package.
+  transport. Both harnesses load TypeScript package entrypoints directly, so
+  neither adapter ships a prebuilt bundle and both work from a source checkout.
+  Harness packages depend on `@safety-core/core`; the core never imports a
+  harness package.
 - `@safety-core/core` resolves to `./src/index.ts` under the `bun` export
   condition and to `./dist/index.js` otherwise. Bun consumers — the adapters
   and their tests — therefore share one module instance instead of mixing
@@ -45,9 +48,12 @@ shared engine:
   out in the repository), `node_modules/@safety-core/core`, and the parser
   assets. Keeping the repository layout under `adapter/` lets the entrypoint's
   relative imports resolve unchanged.
-- OpenCode support uses the V2 plugin API and is distributed as a Nix extension,
-  not as an npm package; Pi additionally bundles its entrypoint into
-  `packages/pi/extensions/extension.js` for native npm installation.
+- Each harness package is a self-contained distribution unit. `npm pack` and a
+  split Git repository expose the same files: the entrypoint, `src/`, and an
+  exact dependency on the published `@safety-core/core`. The monorepo root is
+  not an install target for either harness because its workspace layout places
+  the entrypoints below the repository root; publish or split the packages
+  instead.
 
 ## Parser assets
 
@@ -69,7 +75,17 @@ The integration targets only OpenCode's native V2 plugin API. The flake exposes
 the packaged plugin as `opencodeV2Plugin`, and `package.nix` provides its
 entrypoint at `opencodeV2PluginFile`. The V2 plugin registers the human-only
 policy reload command directly; no separate TUI companion or V1 compatibility
-adapter is shipped. There is no npm install flow for OpenCode.
+adapter is shipped. The package is an ordinary npm package whose `.` export
+OpenCode's V2 loader resolves as its server part, so it installs with:
+
+```sh
+opencode plugin add @safety-core/opencode
+```
+
+OpenCode installs the package under its own npm cache, resolves the entrypoint,
+and appends the package to `plugins` in the global `opencode.json`. The
+plugin's default export is `{ id: "safety-core", setup }`, which is the shape
+the V2 loader validates.
 
 ## Pi
 
@@ -78,7 +94,7 @@ adapter is shipped. There is no npm install flow for OpenCode.
 ```json
 {
   "pi": {
-    "extensions": ["./extensions/extension.js"]
+    "extensions": ["./extension.ts"]
   }
 }
 ```
@@ -89,12 +105,35 @@ Install it with Pi's package manager:
 pi install npm:@safety-core/pi
 ```
 
+Pi loads the TypeScript entrypoint directly, which keeps the published tarball
+and a Git checkout identical. A prebuilt `extension.js` bundle was removed: it
+existed only for npm, so a Git source install loaded nothing.
+
 Pi provides `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai`,
 `@earendil-works/pi-tui`, and `typebox` to extensions. They are development-only
 dependencies for type checking and are deliberately neither bundled nor runtime
-dependencies of this package. `@safety-core/core` remains its sole runtime
-dependency. The extension keeps its existing `/safety-core` TUI-only settings
-and session-local auto-approve/judge behavior.
+dependencies of this package: Pi resolves them from its own extension loader.
+`@safety-core/core` remains its sole runtime dependency. The extension keeps
+its existing `/safety-core` TUI-only settings and session-local
+auto-approve/judge behavior.
+
+## Git sources
+
+Both harnesses also install from a Git source, with one constraint: a Git
+source installs a repository root, so each adapter package needs its own
+repository (or tag) and cannot point at a subdirectory of this monorepo.
+
+```sh
+pi install git:github.com/<owner>/safety-core-pi
+opencode plugin add git+https://github.com/<owner>/safety-core-opencode
+```
+
+The cloned package installs its exact `@safety-core/core` dependency from the
+registry, so `@safety-core/core` must be published before a Git install
+succeeds. Everything the adapter needs is tracked source: no build step, no
+`prepack`, and no generated parser or bundle. Tests materialize each package
+directory as a standalone Git repository, serve it over dumb HTTP together
+with a local registry, and run the real installers.
 
 ## Implementation work
 
@@ -102,12 +141,12 @@ and session-local auto-approve/judge behavior.
    boundaries while retaining Nix as a consumer of the resulting artifacts.
 2. Move parser asset discovery and packaging into `@safety-core/core` and test
    installation from a packed npm tarball, not only a workspace checkout.
-3. Keep OpenCode's V2 extension Nix-packaged until its external package contract
-   is stable.
+3. Publish the OpenCode V2 plugin package alongside the Pi package; both keep
+   their Nix artifacts.
 4. Keep policies absent from every npm tarball; add a test that fails if policy
    source files are included.
-5. Publish the Pi entrypoint package without moving policy sources out of Nix
-   distribution.
+5. Test native installation from both npm tarballs and Git sources without
+   moving policy sources out of Nix distribution.
 
 ## Research references
 

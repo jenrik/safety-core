@@ -76,7 +76,7 @@ async function runHarness(adapter: "opencode" | "pi"): Promise<void> {
     const command =
       adapter === "opencode"
         ? ["opencode", "--standalone"]
-        : ["pi", "--no-extensions", "--extension", "./packages/pi/extensions/extension.js"];
+        : ["pi", "--no-extensions", "--extension", "./packages/pi/extension.ts"];
     const child = spawn(command[0]!, command.slice(1), { cwd: root, env, stdio: "inherit" });
     const forwardSignal = (signal: NodeJS.Signals) => child.kill(signal);
     process.on("SIGINT", forwardSignal);

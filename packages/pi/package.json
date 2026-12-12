@@ -4,15 +4,13 @@
   "type": "module",
   "description": "Pi safety-core extension",
   "files": [
-    "extensions"
+    "extension.ts",
+    "src"
   ],
   "pi": {
     "extensions": [
-      "./extensions/extension.js"
+      "./extension.ts"
     ]
-  },
-  "scripts": {
-    "prepack": "bun ../../scripts/build-native-node-packages.ts"
   },
   "dependencies": {
     "@safety-core/core": "0.0.0"

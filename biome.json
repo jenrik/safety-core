@@ -14,7 +14,6 @@
       "!!data",
       "!!packages/*/dist",
       "!!packages/*/node_modules",
-      "!!packages/pi/extensions/extension.js",
       "!!packages/core/tree-sitter-bash.wasm",
       "!!packages/core/src/prompt/gen",
       "!!policies/dsl/**/*.policy.json"

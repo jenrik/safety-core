@@ -1,40 +1,19 @@
 import { afterAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { nixPatchedGrammarSha256, patchedGrammarSha256 } from "../../../scripts/build-bash-grammar.ts";
+import {
+  cleanupPackedPackages,
+  packPackage as pack,
+  repositoryRoot as root,
+  run,
+  writePiHostStubs,
+} from "./helpers/native-packages.ts";
 
-const root = resolve(import.meta.dir, "../../..");
-const packageDirectories = ["core", "pi"] as const;
-const generatedTarballs: string[] = [];
-const packedTarballs = new Map<(typeof packageDirectories)[number], string>();
-
-function run(command: string, args: readonly string[], cwd: string, input?: string): string {
-  const result = spawnSync(command, args, { cwd, encoding: "utf8", input });
-  if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed:\n${result.stderr || result.stdout}`);
-  }
-  return result.stdout;
-}
-
-function pack(packageName: (typeof packageDirectories)[number]): string {
-  const existing = packedTarballs.get(packageName);
-  if (existing) {
-    return existing;
-  }
-  const directory = join(root, "packages", packageName);
-  const output = run("npm", ["pack", "--json"], directory);
-  const filename = JSON.parse(output)[0]?.filename;
-  if (typeof filename !== "string") {
-    throw new Error(`npm pack did not produce ${packageName}`);
-  }
-  const tarball = join(directory, filename);
-  generatedTarballs.push(tarball);
-  packedTarballs.set(packageName, tarball);
-  return tarball;
-}
+const packageDirectories = ["core", "pi", "opencode"] as const;
 
 function readTarballFile(tarball: string, path: string): Buffer {
   const result = spawnSync("tar", ["-xOf", tarball, path], { maxBuffer: 2_000_000 });
@@ -44,11 +23,7 @@ function readTarballFile(tarball: string, path: string): Buffer {
   return result.stdout;
 }
 
-afterAll(() => {
-  for (const tarball of generatedTarballs) {
-    rmSync(tarball, { force: true });
-  }
-});
+afterAll(cleanupPackedPackages);
 
 // Packed adapters ship engine code only. Policy sources stay in the Nix
 // distribution, so the policy collection and any declarative or trusted-code
@@ -80,7 +55,8 @@ test("Pi packages declare one native extension and keep host modules development
       root,
     ),
   );
-  expect(manifest.pi).toEqual({ extensions: ["./extensions/extension.js"] });
+  expect(manifest.pi).toEqual({ extensions: ["./extension.ts"] });
+  expect(manifest.files).toEqual(["extension.ts", "src"]);
   expect(manifest.dependencies).toEqual({ "@safety-core/core": "0.0.0" });
   expect(Object.keys(manifest.devDependencies).sort()).toEqual([
     "@earendil-works/pi-ai",
@@ -224,12 +200,11 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
     run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", core, pi], installation);
     writePiHostStubs(installation);
     const result = run(
-      "node",
+      "bun",
       [
-        "--input-type=module",
         "--eval",
         `
-      import { createPiExtension, resolvePiSessionSettings } from "@safety-core/pi/extensions/extension.js";
+      import { createPiExtension, resolvePiSessionSettings } from "@safety-core/pi/extension.ts";
       const handlers = new Map();
       const commands = new Map();
       const tools = [];
@@ -270,37 +245,3 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
     rmSync(installation, { force: true, recursive: true });
   }
 }, 30_000);
-
-function writePiHostStubs(installation: string): void {
-  writeModule(
-    installation,
-    "@earendil-works/pi-coding-agent",
-    `
-    export const createBashTool = () => ({ execute() {} });
-    export const getSettingsListTheme = () => ({});
-  `,
-  );
-  writeModule(
-    installation,
-    "@earendil-works/pi-tui",
-    `
-    export class Container { addChild() {} render() { return []; } invalidate() {} }
-    export class SettingsList { constructor() {} handleInput() {} }
-    export class Text {}
-  `,
-  );
-  writeModule(
-    installation,
-    "typebox",
-    `
-    export const Type = { Object: (value) => value, String: () => ({}), Optional: (value) => value, Number: () => ({}) };
-  `,
-  );
-}
-
-function writeModule(installation: string, name: string, source: string): void {
-  const directory = join(installation, "node_modules", ...name.split("/"));
-  mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, "package.json"), JSON.stringify({ name, type: "module", exports: "./index.js" }));
-  writeFileSync(join(directory, "index.js"), source);
-}

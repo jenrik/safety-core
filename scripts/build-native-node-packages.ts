@@ -26,21 +26,11 @@ async function build(
   }
 }
 
-for (const packageName of ["core", "pi"]) {
-  rmSync(resolve(root, "packages", packageName, "dist"), { force: true, recursive: true });
-  mkdirSync(resolve(root, "packages", packageName, "dist"), { recursive: true });
-}
+rmSync(resolve(root, "packages/core/dist"), { force: true, recursive: true });
+mkdirSync(resolve(root, "packages/core/dist"), { recursive: true });
 
 await build("packages/core/src/index.ts", "packages/core/dist", ["web-tree-sitter"]);
 await build("packages/core/src/cli.ts", "packages/core/dist", ["web-tree-sitter"], "#!/usr/bin/env node\n");
 await build("packages/core/src/policy/testing.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
 await build("packages/core/src/test-preload.ts", "packages/core/dist", ["web-tree-sitter", "bun:test"]);
 await buildPatchedBashGrammar(root, resolve(root, "packages/core/tree-sitter-bash.wasm"));
-
-await build("packages/pi/extension.ts", "packages/pi/extensions", [
-  "@safety-core/core",
-  "@earendil-works/pi-coding-agent",
-  "@earendil-works/pi-ai",
-  "@earendil-works/pi-tui",
-  "typebox",
-]);
