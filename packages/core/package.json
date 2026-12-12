@@ -7,15 +7,25 @@
     "node": ">=22.12.0"
   },
   "exports": {
-    ".": "./dist/index.js",
-    "./cli": "./dist/cli.js",
-    "./testing": "./dist/testing.js"
+    ".": {
+      "bun": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./cli": {
+      "bun": "./src/cli.ts",
+      "default": "./dist/cli.js"
+    },
+    "./testing": {
+      "bun": "./src/policy/testing.ts",
+      "default": "./dist/testing.js"
+    }
   },
   "bin": {
     "safety-core": "./dist/cli.js"
   },
   "files": [
     "dist",
+    "src",
     "tree-sitter-bash.wasm"
   ],
   "scripts": {

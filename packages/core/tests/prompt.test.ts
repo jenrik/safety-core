@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import { createConnection, type Socket } from "node:net";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
-import { createPermissionPromptServer, forwardPermissionPrompt, SAFETY_CORE_PROMPT_SOCKET } from "../src/index.ts";
+import {
+  createPermissionPromptRelay,
+  createPermissionPromptServer,
+  forwardPermissionPrompt,
+  SAFETY_CORE_PROMPT_ROOT_PID,
+  SAFETY_CORE_PROMPT_SOCKET,
+} from "../src/index.ts";
 import { ClientHelloSchema, ServerHello_Failure, ServerHelloSchema } from "../src/prompt/gen/prompt_handshake_pb.ts";
 
 test("permission prompt server forwards an exact request and decision over its Unix socket", async () => {
@@ -85,6 +91,150 @@ test("property: prompt protocol preserves each generated request and its decisio
     }
   } finally {
     await server.close();
+  }
+});
+
+test("a relay serves the root endpoint when the environment inherits none", async () => {
+  const environment: Record<string, string | undefined> = {};
+  const relay = await createPermissionPromptRelay({
+    environment,
+    prompt: async (request) => request.title === "allowed",
+  });
+  try {
+    expect(relay.role).toBe("server");
+    expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBeDefined();
+    expect(environment[SAFETY_CORE_PROMPT_ROOT_PID]).toBe(String(process.pid));
+    // The root never prompts itself through its own socket.
+    await expect(relay.forward({ title: "allowed", message: "root" })).resolves.toBeUndefined();
+    // A nested harness inherits the socket without the root process marker.
+    const nested = { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] };
+    await expect(
+      forwardPermissionPrompt({ title: "allowed", message: "nested" }, { environment: nested }),
+    ).resolves.toBe(true);
+    await expect(
+      forwardPermissionPrompt({ title: "denied", message: "nested" }, { environment: nested }),
+    ).resolves.toBe(false);
+  } finally {
+    await relay.close();
+  }
+  expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBeUndefined();
+  expect(environment[SAFETY_CORE_PROMPT_ROOT_PID]).toBeUndefined();
+});
+
+test("a relay with an inherited endpoint becomes a client and never opens its own socket", async () => {
+  const root = await createPermissionPromptServer(async () => true);
+  const environment: Record<string, string | undefined> = {
+    [SAFETY_CORE_PROMPT_SOCKET]: root.path,
+    [SAFETY_CORE_PROMPT_ROOT_PID]: "root-process",
+  };
+  try {
+    const relay = await createPermissionPromptRelay({
+      environment,
+      prompt: async () => false,
+    });
+    expect(relay.role).toBe("client");
+    expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
+    await expect(relay.forward({ title: "title", message: "message" })).resolves.toBe(true);
+  } finally {
+    await root.close();
+  }
+});
+
+test("a harness without permission dialogs can disable the server and still forward", async () => {
+  const disabled = await createPermissionPromptRelay({ environment: {}, disableServer: true });
+  expect(disabled.role).toBe("disabled");
+  await expect(disabled.forward({ title: "title", message: "message" })).resolves.toBeUndefined();
+  await disabled.close();
+
+  const root = await createPermissionPromptServer(async () => false);
+  const environment: Record<string, string | undefined> = { [SAFETY_CORE_PROMPT_SOCKET]: root.path };
+  try {
+    const client = await createPermissionPromptRelay({ environment, disableServer: true });
+    expect(client.role).toBe("client");
+    expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
+    await expect(client.forward({ title: "title", message: "message" })).resolves.toBe(false);
+  } finally {
+    await root.close();
+  }
+});
+
+test("the role can be forced and a contradictory request is rejected", async () => {
+  const asClient = await createPermissionPromptRelay({ environment: {}, role: "client" });
+  expect(asClient.role).toBe("disabled");
+  await asClient.close();
+
+  const environment: Record<string, string | undefined> = {};
+  const asServer = await createPermissionPromptRelay({
+    environment,
+    role: "server",
+    prompt: async () => true,
+  });
+  try {
+    expect(asServer.role).toBe("server");
+    expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBeDefined();
+  } finally {
+    await asServer.close();
+  }
+
+  await expect(
+    createPermissionPromptRelay({ environment: {}, role: "server", disableServer: true, prompt: async () => true }),
+  ).rejects.toThrow();
+  // A forced server role without a renderer cannot answer for descendants.
+  await expect(createPermissionPromptRelay({ environment: {}, role: "server" })).rejects.toThrow();
+  const promptless = await createPermissionPromptRelay({ environment: { [SAFETY_CORE_PROMPT_SOCKET]: "/run/x.sock" } });
+  expect(promptless.role).toBe("client");
+  await promptless.close();
+});
+
+test("property: 1,024 environment, role, and dialog combinations select one relay role", async () => {
+  const inherited = await createPermissionPromptServer(async () => true);
+  try {
+    for (let seed = 0; seed < 1_024; seed++) {
+      const hasEndpoint = seed % 2 === 0;
+      const hasPrompt = seed % 4 < 2;
+      const disableServer = seed % 8 >= 4;
+      const role = seed % 16 >= 8 ? (seed % 32 >= 16 ? "server" : "client") : undefined;
+      const environment: Record<string, string | undefined> = hasEndpoint
+        ? { [SAFETY_CORE_PROMPT_SOCKET]: inherited.path, [SAFETY_CORE_PROMPT_ROOT_PID]: "root-process" }
+        : {};
+      const before = environment[SAFETY_CORE_PROMPT_SOCKET];
+
+      if (role === "server" && (disableServer || !hasPrompt)) {
+        await expect(
+          createPermissionPromptRelay({
+            environment,
+            role,
+            disableServer,
+            ...(hasPrompt ? { prompt: async () => true } : {}),
+          }),
+          `seed ${seed}`,
+        ).rejects.toThrow();
+        continue;
+      }
+      const relay = await createPermissionPromptRelay({
+        environment,
+        ...(role === undefined ? {} : { role }),
+        disableServer,
+        ...(hasPrompt ? { prompt: async () => true } : {}),
+      });
+      const expectedRole =
+        !disableServer && hasPrompt && role !== "client" && (role === "server" || !hasEndpoint)
+          ? "server"
+          : hasEndpoint
+            ? "client"
+            : "disabled";
+      expect(relay.role, `seed ${seed}`).toBe(expectedRole);
+      if (expectedRole === "server") {
+        expect(environment[SAFETY_CORE_PROMPT_SOCKET], `seed ${seed}`).not.toBe(before);
+        await relay.close();
+        expect(environment[SAFETY_CORE_PROMPT_SOCKET], `seed ${seed}`).toBeUndefined();
+      } else {
+        expect(environment[SAFETY_CORE_PROMPT_SOCKET], `seed ${seed}`).toBe(before);
+        await relay.close();
+      }
+    }
+  } finally {
+    await inherited.close();
   }
 });
 

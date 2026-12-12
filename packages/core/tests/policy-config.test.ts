@@ -1,23 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  statSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
   loadGlobalPolicyConfig,
   PolicyStartupError,
-  persistPiAdapterConfig,
   resolveSessionPolicyConfig,
+  safetyCoreConfigDirectory,
 } from "../src/policy/config.ts";
 
 function fixtureDirectory(): string {
@@ -102,6 +92,7 @@ describe("authoritative global policy configuration", () => {
       { ...globalConfig(), policies: ["not-a-source.js"] },
       { ...globalConfig(), projectPolicies: { mode: "allowlisted" } },
       { ...globalConfig(), bashAnalysis: { maxSteps: 1 } },
+      { ...globalConfig(), pi: { autoApprove: true } },
     ]) {
       writeGlobalConfig(home, invalid);
       expect(() => loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }), JSON.stringify(invalid)).toThrow(
@@ -112,90 +103,38 @@ describe("authoritative global policy configuration", () => {
     writeGlobalConfig(home, globalConfig(["policies/read.policy.mjs"]));
     const loaded = loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home });
     expect(loaded.bashAnalysis).toEqual({ maxFunctionDepth: 7, maxNestedScriptDepth: 6, maxSteps: 5, maxWorkItems: 4 });
-    expect(loaded.pi).toEqual({ autoApprove: false, showFullCommand: true });
     expect(Object.isFrozen(loaded)).toBeTrue();
     expect(Object.isFrozen(loaded.bashAnalysis)).toBeTrue();
   });
 
-  test("parses Pi settings, defaulting command display on and rejecting malformed values", () => {
+  test("reports the logical configuration directory even when the file is a store symlink", () => {
     const home = fixtureDirectory();
-    writeGlobalConfig(home, {
-      ...globalConfig(),
-      pi: { autoApprove: true, judgeModel: "anthropic/claude-haiku", showFullCommand: false },
-    });
-    expect(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }).pi).toEqual({
-      autoApprove: true,
-      judgeModel: "anthropic/claude-haiku",
-      showFullCommand: false,
-    });
-    writeGlobalConfig(home, { ...globalConfig(), pi: { autoApprove: true } });
-    expect(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }).pi).toEqual({
-      autoApprove: true,
-      showFullCommand: true,
-    });
-    for (const pi of [
-      true,
-      { autoApprove: "true" },
-      { judgeModel: "" },
-      { showFullCommand: "yes" },
-      { showFullCommand: 1 },
-      { unknown: true },
-    ]) {
-      writeGlobalConfig(home, { ...globalConfig(), pi });
-      expect(() => loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }), JSON.stringify(pi)).toThrow(
-        PolicyStartupError,
-      );
-    }
+    const directory = join(home, "safety-core");
+    mkdirSync(directory, { recursive: true });
+    const target = join(home, "nix-config.json");
+    writeFileSync(target, JSON.stringify(globalConfig()));
+    const linked = join(directory, "config.json");
+    symlinkSync(target, linked);
+
+    const loaded = loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home });
+    expect(loaded.path).toBe(realpathSync(target));
+    expect(loaded.configDirectory).toBe(directory);
+    expect(loaded.configuration.logicalPath).toBe(linked);
+    expect(loaded.configuration.canonicalPath).toBe(realpathSync(target));
   });
 
-  test("persists Pi settings into a writable config file while preserving other keys", () => {
-    const home = fixtureDirectory();
-    const path = writeGlobalConfig(home, {
-      ...globalConfig(["read.policy.mjs"]),
-      pi: { autoApprove: true, judgeModel: "provider/model", showFullCommand: true },
-    });
-    chmodSync(path, 0o640);
-    expect(persistPiAdapterConfig(path, { showFullCommand: false })).toBe(true);
-    const updated = JSON.parse(readFileSync(path, "utf8"));
-    expect(updated.pi).toEqual({ autoApprove: true, judgeModel: "provider/model", showFullCommand: false });
-    expect(updated.version).toBe(1);
-    expect(updated.policies).toEqual(["read.policy.mjs"]);
-    expect(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }).pi.showFullCommand).toBe(false);
-    expect(statSync(path).mode & 0o777).toBe(0o640);
-    expect(readdirSync(join(home, "safety-core"))).toEqual(["config.json"]);
-  });
-
-  test("skips symlinked, malformed, and missing config files without throwing", () => {
-    const home = fixtureDirectory();
-    const target = join(home, "target.json");
-    const linkedDirectory = join(home, "linked", "safety-core");
-    mkdirSync(linkedDirectory, { recursive: true });
-    const linkedPath = join(linkedDirectory, "config.json");
-    writeFileSync(target, JSON.stringify({ ...globalConfig(), pi: { autoApprove: false, showFullCommand: true } }));
-    symlinkSync(target, linkedPath);
-    const before = readFileSync(target, "utf8");
-    expect(persistPiAdapterConfig(linkedPath, { showFullCommand: false })).toBe(false);
-    expect(readFileSync(target, "utf8")).toBe(before);
-
-    const malformed = writeGlobalConfig(join(home, "malformed"), globalConfig());
-    writeFileSync(malformed, "{");
-    expect(persistPiAdapterConfig(malformed, { showFullCommand: false })).toBe(false);
-    expect(
-      persistPiAdapterConfig(join(home, "missing", "safety-core", "config.json"), { showFullCommand: false }),
-    ).toBe(false);
-  });
-
-  test("property: 1,024 writable config files round-trip the toggled command display", () => {
+  test("property: config directory selection follows the first present environment variable", () => {
+    const roots = ["/config-home", "/xdg-home", "/home/user/.config"];
     for (let seed = 0; seed < 1_024; seed++) {
-      const home = fixtureDirectory();
-      const value = seed % 2 === 0;
-      const path = writeGlobalConfig(home, {
-        ...globalConfig(),
-        pi: { autoApprove: seed % 3 === 0, showFullCommand: !value },
-      });
-      expect(persistPiAdapterConfig(path, { showFullCommand: value }), `seed ${seed}`).toBe(true);
-      expect(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }).pi.showFullCommand, `seed ${seed}`).toBe(value);
-      expect(readdirSync(join(home, "safety-core")), `seed ${seed}`).toEqual(["config.json"]);
+      const withConfigHome = seed % 3 !== 2;
+      const withXdg = seed % 3 !== 1;
+      const environment = {
+        ...(withConfigHome ? { SAFETY_CORE_CONFIG_HOME: roots[0]! } : {}),
+        ...(withXdg ? { XDG_CONFIG_HOME: roots[1]! } : {}),
+        HOME: "/home/user",
+      };
+      const expected = withConfigHome ? roots[0]! : withXdg ? roots[1]! : "/home/user/.config";
+      expect(safetyCoreConfigDirectory(environment), `seed ${seed}`).toBe(join(expected, "safety-core"));
     }
   });
 

@@ -5,12 +5,10 @@ import {
   buildJudgeUserPrompt,
   checkBashFilePermissions,
   completePolicyInitialEnvironment,
-  createOpenCodeBashPreflights,
-  createOpenCodeFilePermissions,
+  createPermissionPromptRelay,
   createPolicyRuntimeReloader,
   type ExecutableFilesystem,
   evaluateLoadedPolicies,
-  forwardPermissionPrompt,
   type HarnessFilePermissions,
   initBundledBashParser,
   invokeJudge,
@@ -20,15 +18,19 @@ import {
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
   nodeExecutableFilesystem,
-  OPENCODE_POLICY_RELOAD_COMMAND,
-  type OpenCodeFilePermissionContext,
-  type OpenCodePermissionClient,
-  openCodeBashPermissionStatus,
   parseJudgeResponse,
   SECRET_BLOCK_MESSAGE,
   setJudgeProvider,
   shouldInvokeJudge,
 } from "@safety-core/core";
+
+import {
+  createOpenCodeFilePermissions,
+  type OpenCodeFilePermissionContext,
+  type OpenCodePermissionClient,
+} from "./src/file-permissions.js";
+import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "./src/preflight.js";
+import { OPENCODE_POLICY_RELOAD_COMMAND } from "./src/reload.js";
 
 export interface OpenCodeV2PluginDependencies {
   readonly runtime?: LoadedPolicyRuntime;
@@ -121,6 +123,9 @@ export async function createOpenCodeV2PolicyRuntime(
       policyContext?: { readonly cwd?: string; readonly executableFilesystem?: ExecutableFilesystem },
     ) => evaluateLoadedPolicies(loaded, source, completePolicyInitialEnvironment(process.env), policyContext));
   const preflights = createOpenCodeBashPreflights();
+  // OpenCode has no permission dialog of its own, so it forwards deferred
+  // nested prompts to a root harness and never claims the root endpoint.
+  const promptRelay = await createPermissionPromptRelay({ disableServer: true });
   let poisoned: string | undefined;
   setJudgeProvider(buildOpenCodeJudgeProvider());
 
@@ -203,7 +208,7 @@ export async function createOpenCodeV2PolicyRuntime(
       if (event.effect !== "ask" || preflight?.kind !== "complete" || preflight.evaluation.decision !== "defer") {
         return;
       }
-      const approved = await forwardPermissionPrompt({
+      const approved = await promptRelay.forward({
         title: "Safety permission required",
         message: `Nested OpenCode requires approval to execute:\n\n${preflight.source}\n\nAllow it once?`,
       });

@@ -44,8 +44,6 @@ export * from "./policy/executable.js";
 export * from "./policy/file-permissions.js";
 export * from "./policy/filesystem.js";
 export * from "./policy/load.js";
-export * from "./policy/opencode-file-permissions.js";
-export * from "./policy/opencode-preflight.js";
 export * from "./policy/reload.js";
 export * from "./policy/runtime.js";
 export * from "./policy/session.js";

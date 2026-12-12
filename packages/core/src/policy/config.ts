@@ -1,17 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import {
-  accessSync,
-  chmodSync,
-  constants,
-  existsSync,
-  lstatSync,
-  readFileSync,
-  realpathSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve as resolvePath } from "node:path";
 
 export class PolicyStartupError extends Error {
@@ -40,23 +28,21 @@ export interface ProjectPoliciesConfig {
   readonly allowedRoots: readonly string[];
 }
 
-export interface PiAdapterConfig {
-  /** Automatically accept policy-deferred Bash calls in the Pi adapter. */
-  readonly autoApprove: boolean;
-  /** Show the full command in the Pi one-time permission prompt. */
-  readonly showFullCommand: boolean;
-  /** Optional Pi provider/model key used for the secret-command judge. */
-  readonly judgeModel?: string;
-}
-
 export interface GlobalPolicyConfig {
+  /** Canonical path of the configuration file these values came from. */
   readonly path: string;
+  /**
+   * Directory the configuration was read from, without resolving symlinks.
+   * Harness adapter settings live next to it in their own files, so this must
+   * stay the user-facing location even when the file itself is a Nix store
+   * symlink.
+   */
+  readonly configDirectory: string;
   readonly configuration: PolicyConfigurationSource;
   readonly version: 1;
   readonly policies: readonly string[];
   readonly projectPolicies: ProjectPoliciesConfig;
   readonly bashAnalysis: BashAnalysisConfig;
-  readonly pi: PiAdapterConfig;
 }
 
 export interface ResolvedPolicySource {
@@ -67,6 +53,12 @@ export interface ResolvedPolicySource {
 /** Immutable identity of configuration bytes selected at session startup. */
 export interface PolicyConfigurationSource {
   readonly canonicalPath: string;
+  /**
+   * Path the configuration was requested at, before symlink resolution. A
+   * session restored from a manifest still finds the user-facing configuration
+   * directory, where adapter settings live, through this field.
+   */
+  readonly logicalPath: string;
   readonly scope: "global" | "project";
   readonly sha256: string;
 }
@@ -82,9 +74,15 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 /** Load the authoritative global file selected by an explicit path or environment presence. */
 export function loadGlobalPolicyConfig(env: Environment = process.env, configPath?: string): GlobalPolicyConfig {
-  const path = canonicalPath(configPath ?? globalConfigPath(env), "global configuration");
+  const logicalPath = configPath ?? globalConfigPath(env);
+  const path = canonicalPath(logicalPath, "global configuration");
   const document = readJson(path);
-  return parseGlobalConfig(document.value, path, configurationSource(path, "global", document.bytes));
+  return parseGlobalConfig(
+    document.value,
+    path,
+    dirname(logicalPath),
+    configurationSource(path, logicalPath, "global", document.bytes),
+  );
 }
 
 /** Resolve global sources and the one applicable nearest project configuration. */
@@ -117,17 +115,22 @@ export function resolveSessionPolicyConfig(
 }
 
 function globalConfigPath(env: Environment): string {
+  return join(safetyCoreConfigDirectory(env), "config.json");
+}
+
+/**
+ * Directory holding safety-core configuration for the current environment.
+ * Harness adapter settings sit next to `config.json` here, one file per
+ * adapter, so each adapter owns the shape of its own file.
+ */
+export function safetyCoreConfigDirectory(env: Environment = process.env): string {
   if (env.SAFETY_CORE_CONFIG_HOME !== undefined) {
-    return join(
-      requireAbsolutePath("SAFETY_CORE_CONFIG_HOME", env.SAFETY_CORE_CONFIG_HOME),
-      "safety-core",
-      "config.json",
-    );
+    return join(requireAbsolutePath("SAFETY_CORE_CONFIG_HOME", env.SAFETY_CORE_CONFIG_HOME), "safety-core");
   }
   if (env.XDG_CONFIG_HOME !== undefined) {
-    return join(requireAbsolutePath("XDG_CONFIG_HOME", env.XDG_CONFIG_HOME), "safety-core", "config.json");
+    return join(requireAbsolutePath("XDG_CONFIG_HOME", env.XDG_CONFIG_HOME), "safety-core");
   }
-  return join(requireAbsolutePath("HOME", env.HOME), ".config", "safety-core", "config.json");
+  return join(requireAbsolutePath("HOME", env.HOME), ".config", "safety-core");
 }
 
 function requireAbsolutePath(name: string, value: string | undefined): string {
@@ -151,9 +154,14 @@ function readJson(path: string): { readonly bytes: Buffer; readonly value: unkno
   }
 }
 
-function parseGlobalConfig(value: unknown, path: string, configuration: PolicyConfigurationSource): GlobalPolicyConfig {
+function parseGlobalConfig(
+  value: unknown,
+  path: string,
+  configDirectory: string,
+  configuration: PolicyConfigurationSource,
+): GlobalPolicyConfig {
   const record = requireRecord(value, path, "configuration must be an object");
-  requireOnlyKeys(record, new Set(["version", "policies", "projectPolicies", "bashAnalysis", "pi"]), path);
+  requireOnlyKeys(record, new Set(["version", "policies", "projectPolicies", "bashAnalysis"]), path);
   if (record.version !== 1) {
     throw new PolicyStartupError(path, "version must be 1");
   }
@@ -161,73 +169,16 @@ function parseGlobalConfig(value: unknown, path: string, configuration: PolicyCo
   requireGlobalSourceExtensions(policies, path);
   const projectPolicies = parseProjectPolicies(record.projectPolicies, path);
   const bashAnalysis = parseBashAnalysis(record.bashAnalysis, path);
-  const pi = parsePiAdapter(record.pi, path);
 
   return Object.freeze({
     path,
+    configDirectory,
     configuration,
     version: 1,
     policies: Object.freeze(policies),
     projectPolicies,
     bashAnalysis,
-    pi,
   });
-}
-
-function parsePiAdapter(value: unknown, path: string): PiAdapterConfig {
-  if (value === undefined) {
-    return Object.freeze({ autoApprove: false, showFullCommand: true });
-  }
-  const record = requireRecord(value, path, "pi must be an object");
-  requireOnlyKeys(record, new Set(["autoApprove", "judgeModel", "showFullCommand"]), path);
-  const autoApprove = record.autoApprove ?? false;
-  if (typeof autoApprove !== "boolean") {
-    throw new PolicyStartupError(path, "pi.autoApprove must be a boolean");
-  }
-  const judgeModel = record.judgeModel;
-  if (judgeModel !== undefined && (typeof judgeModel !== "string" || judgeModel.length === 0)) {
-    throw new PolicyStartupError(path, "pi.judgeModel must be a non-empty string");
-  }
-  const showFullCommand = record.showFullCommand ?? true;
-  if (typeof showFullCommand !== "boolean") {
-    throw new PolicyStartupError(path, "pi.showFullCommand must be a boolean");
-  }
-  return Object.freeze({ autoApprove, showFullCommand, ...(judgeModel === undefined ? {} : { judgeModel }) });
-}
-
-/**
- * Best-effort persistence of Pi adapter settings into the global configuration
- * file. Only a regular, writable config file is updated: a nix-managed symlink
- * or otherwise unwritable file is left untouched and `false` is returned. All
- * errors are swallowed so a caller can keep the override runtime-only without
- * telling the user which path was taken.
- */
-export function persistPiAdapterConfig(path: string, patch: Partial<PiAdapterConfig>): boolean {
-  try {
-    if (!lstatSync(path).isFile()) {
-      return false;
-    }
-    accessSync(path, constants.W_OK);
-    const record = requireRecord(readJson(path).value, path, "configuration must be an object");
-    const current = record.pi === undefined ? {} : requireRecord(record.pi, path, "pi must be an object");
-    const temporaryPath = join(dirname(path), `.${basename(path)}-${randomUUID()}.tmp`);
-    try {
-      writeFileSync(temporaryPath, `${JSON.stringify({ ...record, pi: { ...current, ...patch } }, null, 2)}\n`, {
-        flag: "wx",
-      });
-      chmodSync(temporaryPath, statSync(path).mode);
-      renameSync(temporaryPath, path);
-    } finally {
-      try {
-        unlinkSync(temporaryPath);
-      } catch {
-        // Temporary-file cleanup must not turn a completed replacement into a failure.
-      }
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function parseProjectPolicies(value: unknown, path: string): ProjectPoliciesConfig {
@@ -289,8 +240,8 @@ function resolveApplicableProjectConfig(
     }
   }
 
-  const configPath = canonicalPath(join(root, ".safety-core", "config.json"), "project configuration");
-  return parseProjectConfig(root, configPath);
+  const logicalPath = join(root, ".safety-core", "config.json");
+  return parseProjectConfig(root, canonicalPath(logicalPath, "project configuration"), logicalPath);
 }
 
 /** Explicit CLI selection composes the supplied project manifest with global sources. */
@@ -305,13 +256,13 @@ function resolveExplicitProjectConfig(projectConfigPath: string): {
     throw new PolicyStartupError(suppliedPath, "explicit project configuration must be named .safety-core/config.json");
   }
   const root = canonicalPath(dirname(projectConfigDirectory), "project root");
-  const configPath = canonicalPath(suppliedPath, "project configuration");
-  return parseProjectConfig(root, configPath);
+  return parseProjectConfig(root, canonicalPath(suppliedPath, "project configuration"), suppliedPath);
 }
 
 function parseProjectConfig(
   root: string,
   configPath: string,
+  logicalPath: string,
 ): {
   readonly root: string;
   readonly configuration: PolicyConfigurationSource;
@@ -328,7 +279,7 @@ function parseProjectConfig(
   const sources = policies.map((reference) => resolveSource(reference, root, "project", configPath));
   return Object.freeze({
     root,
-    configuration: configurationSource(configPath, "project", document.bytes),
+    configuration: configurationSource(configPath, logicalPath, "project", document.bytes),
     sources: Object.freeze(sources),
   });
 }
@@ -423,11 +374,13 @@ function canonicalPath(path: string, subject: string): string {
 
 function configurationSource(
   canonicalPath: string,
+  logicalPath: string,
   scope: PolicyConfigurationSource["scope"],
   bytes: Buffer,
 ): PolicyConfigurationSource {
   return Object.freeze({
     canonicalPath,
+    logicalPath,
     scope,
     sha256: createHash("sha256").update(bytes).digest("hex"),
   });

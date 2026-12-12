@@ -105,13 +105,17 @@ in
         else
           { mode = cfg.projectPolicies.mode; };
       bashAnalysis = cfg.bashAnalysis;
-      pi = {
+    };
+    # Pi adapter settings are a separate file owned by the Pi adapter, next to
+    # the shared policy configuration.
+    xdg.configFile."safety-core/pi.json".text = builtins.toJSON (
+      {
         autoApprove = cfg.pi.autoApprove;
         showFullCommand = cfg.pi.showFullCommand;
       }
       // optionalAttrs (cfg.pi.judgeModel != null) {
         judgeModel = cfg.pi.judgeModel;
-      };
-    };
+      }
+    );
   };
 }

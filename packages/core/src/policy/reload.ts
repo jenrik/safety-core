@@ -1,8 +1,5 @@
 import type { LoadedPolicyRuntime } from "./runtime.js";
 
-/** Name of the human-controlled OpenCode policy reload command. */
-export const OPENCODE_POLICY_RELOAD_COMMAND = "safety-core.policy.reload";
-
 export interface PolicyRuntimeReloader {
   ensure(cwd: string): Promise<LoadedPolicyRuntime>;
   reload(cwd: string): Promise<LoadedPolicyRuntime>;

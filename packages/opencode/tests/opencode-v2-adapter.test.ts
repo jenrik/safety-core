@@ -7,13 +7,13 @@ import {
   createPermissionPromptServer,
   initBundledBashParser,
   type LoadedPolicyRuntime,
-  OPENCODE_POLICY_RELOAD_COMMAND,
 } from "../../core/src/index.ts";
 import OpenCodeV2Plugin, {
   createOpenCodeV2PolicyRuntime,
   normalizeOpenCodeV2ToolName,
   registerOpenCodeV2ReloadCommand,
 } from "../extension.ts";
+import { OPENCODE_POLICY_RELOAD_COMMAND } from "../src/reload.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const configHome = mkdtempSync(join(tmpdir(), "safety-core-opencode-v2-"));
@@ -181,6 +181,36 @@ test("OpenCode V2 maps shell permission outcomes through its policy runtime", as
     await policy.evaluatePermission(permission);
     expect(permission.effect).toBe(expected);
     policy.after(tool);
+  }
+});
+
+test("OpenCode never claims the prompt endpoint it cannot serve", async () => {
+  const previous = process.env.SAFETY_CORE_PROMPT_SOCKET;
+  const previousRootPID = process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+  delete process.env.SAFETY_CORE_PROMPT_SOCKET;
+  delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+  try {
+    const policy = await createOpenCodeTestRuntime({ runtime, evaluatePolicies: () => defer });
+    expect(process.env.SAFETY_CORE_PROMPT_SOCKET).toBeUndefined();
+    expect(process.env.SAFETY_CORE_PROMPT_ROOT_PID).toBeUndefined();
+
+    // With no dialogs and no inherited endpoint the native ask stays intact.
+    const tool = toolEvent("shell", "unserved", "unserved-call", { command: "unserved-command" });
+    await policy.before(tool);
+    const permission = permissionEvent("unserved", "unserved-call");
+    await policy.evaluatePermission(permission);
+    expect(permission.effect).toBe("ask");
+  } finally {
+    if (previous === undefined) {
+      delete process.env.SAFETY_CORE_PROMPT_SOCKET;
+    } else {
+      process.env.SAFETY_CORE_PROMPT_SOCKET = previous;
+    }
+    if (previousRootPID === undefined) {
+      delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+    } else {
+      process.env.SAFETY_CORE_PROMPT_ROOT_PID = previousRootPID;
+    }
   }
 });
 

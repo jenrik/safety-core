@@ -5,15 +5,11 @@ import { Container, type SettingItem, SettingsList, Text } from "@earendil-works
 import {
   type BashPolicyEvaluation,
   buildJudgeUserPrompt,
-  clearJudgeVerdict,
-  clearJudgeVerdicts,
   completePolicyInitialEnvironment,
-  createPermissionPromptServer,
+  createPermissionPromptRelay,
   createPolicyRuntimeReloader,
   type ExecutableFilesystem,
   evaluateLoadedPolicies,
-  forwardPermissionPrompt,
-  getJudgeVerdict,
   initBundledBashParser,
   invokeJudge,
   isSecretPath,
@@ -22,18 +18,21 @@ import {
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
   nodeExecutableFilesystem,
-  type PermissionPromptServer,
-  type PiAdapterConfig,
+  type PermissionPromptRelay,
   parseJudgeResponse,
-  persistPiAdapterConfig,
-  SAFETY_CORE_PROMPT_ROOT_PID,
-  SAFETY_CORE_PROMPT_SOCKET,
   SECRET_BLOCK_MESSAGE,
   setJudgeProvider,
-  setJudgeVerdict,
   shouldInvokeJudge,
 } from "@safety-core/core";
 import { Type } from "typebox";
+
+import {
+  loadPiAdapterConfig,
+  type PiAdapterConfig,
+  persistPiAdapterConfig,
+  piAdapterConfigPath,
+} from "./src/config.js";
+import { clearJudgeVerdict, clearJudgeVerdicts, getJudgeVerdict, setJudgeVerdict } from "./src/judge-verdicts.js";
 
 export interface PiExtensionDependencies {
   readonly runtime?: Promise<LoadedPolicyRuntime>;
@@ -117,7 +116,6 @@ export function nextPermissionPromptScrollTop(
   }
 }
 
-let rootPromptServer: PermissionPromptServer | undefined;
 let rootPromptContext: ExtensionContext | undefined;
 // The socket is process-wide, so keep the root session's current setting next
 // to its context rather than capturing whichever extension created it first.
@@ -134,6 +132,7 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
     dependencies.evaluatePolicies ??
     ((runtime, source, context) =>
       evaluateLoadedPolicies(runtime, source, completePolicyInitialEnvironment(process.env), context));
+  let promptRelay: PermissionPromptRelay | undefined;
   let settings: PiSessionSettings = { autoApprove: false, showFullCommand: true };
   let activeModel: Model<any> | undefined;
   let modelRegistry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined;
@@ -143,7 +142,10 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   };
   const restoreSettings = async (ctx: ExtensionContext) => {
     const runtime = await ensureRuntime(ctx.cwd);
-    settings = resolvePiSessionSettings(sessionEntries(ctx), runtime.config.pi);
+    settings = resolvePiSessionSettings(
+      sessionEntries(ctx),
+      loadPiAdapterConfig(piAdapterConfigPath(runtime.config.configDirectory)),
+    );
     rootPromptAutoApprove = settings.autoApprove;
     activeModel = ctx.model;
     modelRegistry = ctx.modelRegistry;
@@ -173,39 +175,38 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   const persistShowFullCommand = async (ctx: ExtensionContext, value: boolean) => {
     try {
       const active = await ensureRuntime(ctx.cwd);
-      persistPiAdapterConfig(active.config.path, { showFullCommand: value });
+      persistPiAdapterConfig(piAdapterConfigPath(active.config.configDirectory), { showFullCommand: value });
     } catch {
       // Best-effort: an unavailable or nix-managed config stays runtime-only.
     }
   };
   const updateRootPromptContext = (ctx: ExtensionContext) => {
-    if (rootPromptServer !== undefined) {
+    if (promptRelay !== undefined) {
       rootPromptContext = ctx;
     }
   };
-  const ensureRootPromptServer = async (ctx: ExtensionContext) => {
-    if (process.env[SAFETY_CORE_PROMPT_SOCKET] !== undefined) {
-      updateRootPromptContext(ctx);
-      return;
-    }
+  // The core decides from the inherited environment whether this process owns
+  // the prompt endpoint or forwards to the one it inherited.
+  const ensurePromptRelay = async (ctx: ExtensionContext): Promise<PermissionPromptRelay> => {
     rootPromptContext = ctx;
-    rootPromptServer ??= await createPermissionPromptServer(async ({ title, message }) => {
-      // Nested harnesses only forward policy defers. Apply the same session
-      // setting as Pi's direct Bash path before falling back to the root UI.
-      if (rootPromptAutoApprove) {
-        return true;
-      }
-      const root = rootPromptContext;
-      return root?.hasUI
-        ? showPiPermissionPrompt(root, {
-            title,
-            nativeMessage: message,
-            ...parsePermissionPromptMessage(message),
-          }).catch(() => false)
-        : false;
+    promptRelay ??= await createPermissionPromptRelay({
+      prompt: async ({ title, message }) => {
+        // Nested harnesses only forward policy defers. Apply the same session
+        // setting as Pi's direct Bash path before falling back to the root UI.
+        if (rootPromptAutoApprove) {
+          return true;
+        }
+        const root = rootPromptContext;
+        return root?.hasUI
+          ? showPiPermissionPrompt(root, {
+              title,
+              nativeMessage: message,
+              ...parsePermissionPromptMessage(message),
+            }).catch(() => false)
+          : false;
+      },
     });
-    process.env[SAFETY_CORE_PROMPT_SOCKET] = rootPromptServer.path;
-    process.env[SAFETY_CORE_PROMPT_ROOT_PID] = String(process.pid);
+    return promptRelay;
   };
   const confirmPermission = async (
     ctx: ExtensionContext,
@@ -217,7 +218,8 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       title: "Safety permission required",
       message: permissionPromptMessage(source, settings.showFullCommand, reason),
     };
-    const forwarded = await forwardPermissionPrompt(request, ctx.signal === undefined ? {} : { signal: ctx.signal });
+    const relay = await ensurePromptRelay(ctx);
+    const forwarded = await relay.forward(request, ctx.signal === undefined ? {} : { signal: ctx.signal });
     if (forwarded !== undefined) {
       return forwarded;
     }
@@ -234,7 +236,7 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   pi.on("session_start", async (_event, ctx) => {
     try {
       await parserReady;
-      await ensureRootPromptServer(ctx);
+      await ensurePromptRelay(ctx);
       await restoreSettings(ctx);
     } catch (error) {
       poisoned = policyFailureReason(error);

@@ -5,15 +5,16 @@ import { join } from "node:path";
 import {
   type BashPolicyEvaluation,
   completePolicyInitialEnvironment,
+  createPermissionPromptServer,
   evaluateLoadedPolicies,
   forwardPermissionPrompt,
-  getJudgeVerdict,
   initBundledBashParser,
   JUDGE_SYSTEM_PROMPT,
   type LoadedPolicyRuntime,
   loadPolicyRuntime,
   type ValidatedBashPolicy,
 } from "../../core/src/index.ts";
+import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
 const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: string) => unknown }> = [];
 const initialPromptSocket = process.env.SAFETY_CORE_PROMPT_SOCKET;
@@ -76,8 +77,19 @@ mock.module("typebox", () => ({
 }));
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
+
+/** A configuration directory whose pi.json carries the given adapter settings. */
+function piConfigDirectory(settings?: Record<string, unknown>): string {
+  const directory = mkdtempSync(join(tmpdir(), "safety-core-pi-settings-"));
+  if (settings !== undefined) {
+    writeFileSync(join(directory, "pi.json"), JSON.stringify(settings));
+  }
+  return directory;
+}
+
+const defaultConfigDirectory = piConfigDirectory();
 const runtime = {
-  config: { bashAnalysis: limits, pi: { autoApprove: false, showFullCommand: true } },
+  config: { bashAnalysis: limits, configDirectory: defaultConfigDirectory },
   policySet: { policies: [], sources: [] },
   limits,
 } as unknown as LoadedPolicyRuntime;
@@ -378,7 +390,10 @@ test("Pi root auto-approves nested deferred permissions when configured", async 
   const prompts: string[] = [];
   const configured = {
     ...runtime,
-    config: { ...runtime.config, pi: { autoApprove: true, showFullCommand: true } },
+    config: {
+      ...runtime.config,
+      configDirectory: piConfigDirectory({ autoApprove: true, showFullCommand: true }),
+    },
   } as LoadedPolicyRuntime;
   createPiExtension(
     {
@@ -893,7 +908,10 @@ test("Pi permission prompt shows the full command unless disabled", async () => 
     const calls: Array<{ title: string; message: string }> = [];
     const configured = {
       ...runtime,
-      config: { ...runtime.config, pi: { autoApprove: false, showFullCommand } },
+      config: {
+        ...runtime.config,
+        configDirectory: piConfigDirectory({ autoApprove: false, showFullCommand }),
+      },
     } as LoadedPolicyRuntime;
     createPiExtension(
       {
@@ -982,6 +1000,45 @@ test("Pi root forwards nested permission prompts through its inherited socket", 
     ),
   ).resolves.toBe(true);
   expect(prompts).toEqual([{ title: "Nested permission", message: "nested OpenCode command" }]);
+});
+
+test("Pi keeps an inherited prompt endpoint instead of claiming its own", async () => {
+  const { createPiExtension } = await import("../extension.ts");
+  const root = await createPermissionPromptServer(async () => true);
+  process.env.SAFETY_CORE_PROMPT_SOCKET = root.path;
+  delete process.env.SAFETY_CORE_PROMPT_ROOT_PID;
+  try {
+    const handlers = new Map<string, Function>();
+    createPiExtension(
+      {
+        on: (name: string, handler: Function) => handlers.set(name, handler),
+        registerTool() {},
+        registerCommand() {},
+        appendEntry() {},
+      } as never,
+      { runtime: Promise.resolve(runtime) },
+    );
+    await handlers.get("session_start")!(
+      {},
+      {
+        cwd: "/workspace",
+        hasUI: true,
+        model: undefined,
+        modelRegistry: { getAvailable: () => [], getAll: () => [] },
+        sessionManager: { getBranch: () => [] },
+        ui: { notify() {}, confirm: async () => false },
+      },
+    );
+    expect(process.env.SAFETY_CORE_PROMPT_SOCKET).toBe(root.path);
+    await expect(
+      forwardPermissionPrompt(
+        { title: "Nested permission", message: "inherited endpoint" },
+        { environment: { SAFETY_CORE_PROMPT_SOCKET: root.path } },
+      ),
+    ).resolves.toBe(true);
+  } finally {
+    await root.close();
+  }
 });
 
 test("property: Pi prompt embeds the exact command only when display is enabled", async () => {
@@ -1098,11 +1155,12 @@ test("Pi settings tolerate entries written before the command-display option exi
   });
 });
 
-test("Pi persists showFullCommand to a writable config file without notifying", async () => {
+test("Pi persists showFullCommand to a writable settings file without notifying", async () => {
   const { createPiExtension } = await import("../extension.ts");
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-persist-"));
   mkdirSync(join(home, "safety-core"), { recursive: true });
   const configPath = join(home, "safety-core", "config.json");
+  const piConfigPath = join(home, "safety-core", "pi.json");
   writeFileSync(
     configPath,
     JSON.stringify({
@@ -1110,12 +1168,13 @@ test("Pi persists showFullCommand to a writable config file without notifying", 
       policies: [],
       projectPolicies: { mode: "disabled" },
       bashAnalysis: limits,
-      pi: { autoApprove: false, showFullCommand: true },
     }),
   );
+  writeFileSync(piConfigPath, JSON.stringify({ autoApprove: false, showFullCommand: true }));
+  const sharedBefore = readFileSync(configPath, "utf8");
   const configured = {
     ...runtime,
-    config: { ...runtime.config, path: configPath, pi: { autoApprove: false, showFullCommand: true } },
+    config: { ...runtime.config, path: configPath, configDirectory: join(home, "safety-core") },
   } as LoadedPolicyRuntime;
   const commands = new Map<string, { handler: Function }>();
   const entries: unknown[] = [];
@@ -1159,30 +1218,31 @@ test("Pi persists showFullCommand to a writable config file without notifying", 
   };
   await commands.get("safety-core")!.handler("", context);
   await renderedSettings[0]!.onChange("show-full-command", "disabled");
-  expect(JSON.parse(readFileSync(configPath, "utf8")).pi.showFullCommand).toBe(false);
+  expect(JSON.parse(readFileSync(piConfigPath, "utf8")).showFullCommand).toBe(false);
+  expect(readFileSync(configPath, "utf8")).toBe(sharedBefore);
   expect(notifications).toEqual([]);
 });
 
-test("Pi keeps showFullCommand runtime-only when the config file is not writable", async () => {
+test("Pi keeps showFullCommand runtime-only when the settings file is not writable", async () => {
   const { createPiExtension } = await import("../extension.ts");
   const home = mkdtempSync(join(tmpdir(), "safety-core-pi-readonly-"));
-  const target = join(home, "managed.json");
+  const target = join(home, "managed-pi.json");
   mkdirSync(join(home, "safety-core"), { recursive: true });
   const configPath = join(home, "safety-core", "config.json");
   writeFileSync(
-    target,
+    configPath,
     JSON.stringify({
       version: 1,
       policies: [],
       projectPolicies: { mode: "disabled" },
       bashAnalysis: limits,
-      pi: { autoApprove: false, showFullCommand: true },
     }),
   );
-  symlinkSync(target, configPath);
+  writeFileSync(target, JSON.stringify({ autoApprove: false, showFullCommand: true }));
+  symlinkSync(target, join(home, "safety-core", "pi.json"));
   const configured = {
     ...runtime,
-    config: { ...runtime.config, path: configPath, pi: { autoApprove: false, showFullCommand: true } },
+    config: { ...runtime.config, path: configPath, configDirectory: join(home, "safety-core") },
   } as LoadedPolicyRuntime;
   const commands = new Map<string, { handler: Function }>();
   const handlers = new Map<string, Function>();
@@ -1227,7 +1287,7 @@ test("Pi keeps showFullCommand runtime-only when the config file is not writable
   await commands.get("safety-core")!.handler("", context);
   await renderedSettings[0]!.onChange("show-full-command", "disabled");
 
-  expect(JSON.parse(readFileSync(target, "utf8")).pi.showFullCommand).toBe(true);
+  expect(JSON.parse(readFileSync(target, "utf8")).showFullCommand).toBe(true);
   expect(entries.at(-1)).toMatchObject({ data: { showFullCommand: false } });
   expect(notifications).toEqual([]);
   await handlers.get("tool_call")!(

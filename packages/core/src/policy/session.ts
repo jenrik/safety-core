@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
+import { dirname } from "node:path";
 
 import {
   type BashAnalysisConfig,
@@ -89,6 +90,7 @@ export async function loadPolicySessionRuntime(manifest: PolicySessionManifest):
   }
   const config: GlobalPolicyConfig = Object.freeze({
     path: globalConfiguration.canonicalPath,
+    configDirectory: dirname(globalConfiguration.logicalPath),
     configuration: globalConfiguration,
     version: 1,
     policies: Object.freeze(
@@ -96,7 +98,6 @@ export async function loadPolicySessionRuntime(manifest: PolicySessionManifest):
     ),
     projectPolicies: Object.freeze({ mode: "disabled", allowedRoots: Object.freeze([]) }),
     bashAnalysis: manifest.limits,
-    pi: Object.freeze({ autoApprove: false, showFullCommand: true }),
   });
   return Object.freeze({
     config,

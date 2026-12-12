@@ -252,5 +252,11 @@ tests showing that both the wrapper and the child are emitted.
 ## Nested harness prompt socket should be set at core initialization
 
 Running test from agent causes all defers from tests to propagate up to the user.
-Suggestion solution is to use a dependency injection pattern to set the prompt socket,
-and to not set the prompt socket for tests. This should free us from side-effect from environment variables.
+
+The core half is done: `createPermissionPromptRelay` derives the server/client
+role from an injectable environment, accepts a `role` override, can disable
+serving, and only mutates the environment it was given. What remains is adapter
+plumbing: `PiExtensionDependencies` and `OpenCodeV2PluginDependencies` still call
+it with `process.env`, so tests in this repository inherit a live socket from
+the agent that started them and must clear `SAFETY_CORE_PROMPT_SOCKET` and
+`SAFETY_CORE_PROMPT_ROOT_PID` before running.

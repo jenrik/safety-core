@@ -1,4 +1,4 @@
-import type { BashPolicyEvaluation } from "../authorization.js";
+import type { BashPolicyEvaluation } from "@safety-core/core";
 
 export interface OpenCodeBashPreflight {
   readonly kind: "complete";

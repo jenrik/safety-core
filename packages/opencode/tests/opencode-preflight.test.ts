@@ -4,13 +4,12 @@ import {
   type BashPolicyEvaluation,
   checkBashFilePermissions,
   combineBashPermissionVerdicts,
-  createOpenCodeBashPreflights,
   type HarnessFilePermission,
   initBundledBashParser,
   type LoadedPolicyRuntime,
-  openCodeBashPermissionStatus,
   type ValidatedBashPolicy,
 } from "../../core/src/index.ts";
+import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "../src/preflight.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 beforeAll(initBundledBashParser);

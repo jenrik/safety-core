@@ -18,6 +18,5 @@
     "maxNestedScriptDepth": 64,
     "maxSteps": 7500,
     "maxWorkItems": 10000
-  },
-  "pi": { "autoApprove": false }
+  }
 }

@@ -1,0 +1,13 @@
+{
+  "name": "@safety-core/opencode",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode safety-core V2 plugin adapter",
+  "exports": {
+    ".": "./extension.ts"
+  },
+  "dependencies": {
+    "@safety-core/core": "0.0.0"
+  }
+}

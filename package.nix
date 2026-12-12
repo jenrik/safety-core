@@ -11,13 +11,15 @@
 #
 # Design notes
 # ------------
-# * The core lives under ./packages/core/src. Harness entrypoints live under
-#   ./packages/<harness>/ or ./adapters/<harness>/ and wire the core into each API.
+# * The shared engine lives under ./packages/core/src. Each harness package
+#   (./packages/<harness>/) owns its entrypoint, its own modules under src/,
+#   and everything specific to that harness API.
 #
 # * Pi and OpenCode load TypeScript at runtime and import the shared engine
 #   through `@safety-core/core`. Each Nix extension is a directory containing
-#   index.ts, node_modules/, and the parser assets; this keeps bare imports
-#   resolvable through Home Manager's extension symlink.
+#   index.ts, adapter/ (the harness package), node_modules/, and the parser
+#   assets; this keeps bare imports resolvable through Home Manager's extension
+#   symlink.
 #
 # * Shell parsing is backed by tree-sitter-bash via web-tree-sitter (pure JS
 #   WASM runtime — no native addons). We bundle the runtime and grammar WASM
@@ -164,11 +166,12 @@ let
   };
 
   # Package a harness adapter as a directory extension with index.ts at root,
-  # shared source in node_modules/@safety-core/core, and parser assets.
+  # the adapter's own modules under adapter/, the shared engine in
+  # node_modules/@safety-core/core, and parser assets.
   mkExtensionDir =
     {
       name,
-      adapterFile,
+      adapterPackage,
       corePackage,
     }:
     stdenv.mkDerivation {
@@ -195,21 +198,32 @@ let
            cp -r ${corePackage} $out/node_modules/@safety-core/core
          fi
 
-          # Place the adapter at the root so the harness can load it directly.
-          cp ${adapterFile} $out/index.ts
+          # Keep the adapter's repository layout under adapter/ so the
+          # relative imports between its entrypoint and its own modules resolve
+          # exactly as they do in the checkout. index.ts is the harness-facing
+          # entrypoint and only re-exports it.
+          mkdir -p $out/adapter
+          cp ${adapterPackage}/extension.ts $out/adapter/extension.ts
+          if [ -d ${adapterPackage}/src ]; then
+            cp -r ${adapterPackage}/src $out/adapter/src
+          fi
+          printf '%s\n' \
+            'export * from "./adapter/extension.ts";' \
+            'export { default } from "./adapter/extension.ts";' \
+            > $out/index.ts
       '';
     };
 
   piDir = mkExtensionDir {
     name = "pi";
-    adapterFile = ./packages/pi/extension.ts;
+    adapterPackage = ./packages/pi;
     corePackage = coreNodePackage;
   };
   # OpenCode uses its native V2 plugin API and registers its reload command
   # directly; no separate TUI companion is needed.
   opencodeV2Plugin = mkExtensionDir {
     name = "opencode-v2";
-    adapterFile = ./packages/opencode/extension.ts;
+    adapterPackage = ./packages/opencode;
     corePackage = coreNodePackage;
   };
   # Trusted code policies are compiled independently. The loader rejects
@@ -261,12 +275,13 @@ let
     };
 in
 {
-  # Directory containing index.ts + src/ + WASM assets.  Home-manager
+  # Directory containing index.ts, adapter/, and WASM assets.  Home-manager
   # symlinks this as ~/.pi/agent/extensions/safety-hook/ so pi discovers
   # index.ts inside it.
   piExtensionDir = piDir;
 
-  # OpenCode V2 plugin entrypoint with ./src/, node_modules/, and WASM assets.
+  # OpenCode V2 plugin entrypoint with ./adapter/, node_modules/, and WASM
+  # assets.
   opencodeV2PluginFile = "${opencodeV2Plugin}/index.ts";
   inherit opencodeV2Plugin;
 

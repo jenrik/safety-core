@@ -4,16 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   analyzeBashWithPolicies,
-  createOpenCodeFilePermissions,
   type ExecutableFilesystem,
-  evaluateOpenCodePermission,
   type HarnessFileAccessRequest,
   initBundledBashParser,
   type LoadedPolicyRuntime,
-  type OpenCodePermissionClient,
-  type OpenCodePermissionRule,
   type ValidatedBashPolicy,
 } from "../../core/src/index.ts";
+import {
+  createOpenCodeFilePermissions,
+  evaluateOpenCodePermission,
+  type OpenCodePermissionClient,
+  type OpenCodePermissionRule,
+} from "../src/file-permissions.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 beforeAll(initBundledBashParser);

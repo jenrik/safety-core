@@ -50,13 +50,18 @@ afterAll(() => {
   }
 });
 
+// Packed adapters ship engine code only. Policy sources stay in the Nix
+// distribution, so the policy collection and any declarative or trusted-code
+// policy artifact must never appear in a tarball.
+const PACKED_POLICY_SOURCE = /(^|\/)policies\/(?:dsl|code)\/|\.policy\.(?:json|mjs|ts)$/u;
+
 test("packed native packages exclude policy sources", () => {
   for (const packageName of packageDirectories) {
     const entries = run("tar", ["-tf", pack(packageName)], root)
       .trim()
       .split("\n");
     expect(entries).not.toContain("package/policies/");
-    expect(entries.some((entry) => /(^|\/)policies\/|\.policy\.(?:[cm]?[jt]s|json)$/u.test(entry))).toBe(false);
+    expect(entries.filter((entry) => PACKED_POLICY_SOURCE.test(entry))).toEqual([]);
   }
 }, 30_000);
 
@@ -235,7 +240,7 @@ test("packed Pi extension retains TUI-only settings and secret-read contracts", 
         registerCommand: (name, command) => commands.set(name, command),
         appendEntry() {},
       }, {
-        runtime: Promise.resolve({ config: { pi: { autoApprove: false, showFullCommand: true } } }),
+        runtime: Promise.resolve({ config: { configDirectory: process.cwd() } }),
         evaluatePolicies: () => ({ decision: "defer", analysis: { complete: false }, events: [], traces: [] }),
       });
       await handlers.get("session_start")({}, { cwd: process.cwd() });

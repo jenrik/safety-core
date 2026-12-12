@@ -1,5 +1,5 @@
 import { dirname, relative, resolve } from "node:path";
-import type { HarnessFilePermission, HarnessFilePermissions } from "./file-permissions.js";
+import type { HarnessFilePermission, HarnessFilePermissions } from "@safety-core/core";
 
 export interface OpenCodePermissionRule {
   readonly permission: string;

@@ -48,12 +48,19 @@ from its start state, and rejects a permission policy that has no reachable
     "maxNestedScriptDepth": 64,
     "maxSteps": 7500,
     "maxWorkItems": 10000
-  },
-  "pi": {
-    "autoApprove": false
   }
 }
 ```
+
+Adapter settings live in their own files beside `config.json`. The Pi adapter
+reads `pi.json` from the same directory:
+
+```json
+{ "autoApprove": false, "showFullCommand": true }
+```
+
+A missing file selects the defaults; a malformed one fails the Pi session
+instead of silently changing safety behavior.
 
 Global sources may be trusted frozen `.policy.mjs` code or declarative
 `.policy.json` files. Project sources are declarative `.policy.json` only. Use
@@ -137,14 +144,20 @@ Pi exposes `/safety-core` in TUI mode. Its `Auto-approve deferred commands`
 setting skips only the one-time confirmation for policy `defer` outcomes; it
 never bypasses deterministic policy denials, startup/evaluation failures,
 secret-path blocks, or a judge denial. The setting and the selected judge model
-follow the active Pi session branch. Global Pi defaults come from the `pi`
-configuration above (or the matching Home Manager options).
+follow the active Pi session branch. Global Pi defaults come from `pi.json`
+next to the shared configuration (written here by the matching Home Manager
+options).
 
-When Pi starts as the root harness, it creates a private Unix-domain prompt
-socket and exports its location as `SAFETY_CORE_PROMPT_SOCKET`. Nested Pi and
-OpenCode processes inherit that variable. Their policy-deferred
-Bash prompts are shown in the root Pi TUI; if the root endpoint is unavailable,
-the nested harness keeps its native permission behavior. The socket uses a
+The shared core decides at initialization whether a process owns the prompt
+endpoint (server) or forwards to the one it inherited (client), based on
+`SAFETY_CORE_PROMPT_SOCKET`. Harnesses that can show permission dialogs pass a
+prompt callback and may become the root; harnesses without dialogs, such as
+OpenCode, disable the server so they never claim the endpoint. When Pi starts as
+the root harness, it creates a private Unix-domain prompt socket and exports its
+location as `SAFETY_CORE_PROMPT_SOCKET`. Nested Pi and OpenCode processes inherit
+that variable. Their policy-deferred Bash prompts are shown in the root Pi TUI;
+if the root endpoint is unavailable, the nested harness keeps its native
+permission behavior. The socket uses a
 4-byte big-endian frame length, a protobuf version handshake, and versioned
 protobuf request/response messages. Regenerate its checked-in TypeScript
 schemas with `bun run generate:prompt-proto` from the Nix development shell.

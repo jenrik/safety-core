@@ -11,13 +11,44 @@ package may ship policy files. A future native policy distributor should write
 the existing safety-core configuration format and supply policy paths without
 changing the adapter packages.
 
-## Proposed package boundaries
+## Package boundaries
 
-- `@safety-core/core` owns the shared policy engine, `safety-core` CLI,
-  configuration loader, parser initialization, `web-tree-sitter`, and
-  `tree-sitter-bash.wasm`.
+A harness integration is a package directory, not a set of modules inside the
+shared engine:
+
+- `packages/core` owns the shared policy engine, `safety-core` CLI,
+  configuration loader, parser initialization, `web-tree-sitter`,
+  `tree-sitter-bash.wasm`, and the interfaces an adapter implements
+  (`HarnessFilePermissions`, `JudgeProvider`, `ExecutableFilesystem`).
+- The core owns cross-harness protocols, including the permission prompt relay.
+  `createPermissionPromptRelay` derives from the environment whether the process
+  serves the endpoint or forwards to the one it inherited; adapters pass a
+  prompt callback when they can show dialogs and `disableServer` when they
+  cannot.
+- Adapter settings live in the adapter's own file next to the shared
+  `config.json` (`pi.json` today). The core never parses them, so an adapter
+  can change its settings without changing the shared configuration format; it
+  finds the directory through `GlobalPolicyConfig.configDirectory`, which stays
+  the user-facing location even when `config.json` is a Nix store symlink.
+- `packages/<harness>/extension.ts` is that harness's entrypoint and
+  `packages/<harness>/src/` holds every module that only that harness uses:
+  its event wiring, its permission translation, and its judge transport.
+  Harness packages depend on `@safety-core/core`; the core never imports a
+  harness package.
+- `@safety-core/core` resolves to `./src/index.ts` under the `bun` export
+  condition and to `./dist/index.js` otherwise. Bun consumers — the adapters
+  and their tests — therefore share one module instance instead of mixing
+  source and build artifacts, while Node consumers keep the built entrypoint.
+- A Nix extension directory therefore contains `index.ts` (a one-line
+  re-export of the adapter entrypoint), `adapter/` (the harness package as laid
+  out in the repository), `node_modules/@safety-core/core`, and the parser
+  assets. Keeping the repository layout under `adapter/` lets the entrypoint's
+  relative imports resolve unchanged.
 - OpenCode support uses the V2 plugin API and is distributed as a Nix extension,
-  not as an npm package.
+  not as an npm package; Pi additionally bundles its entrypoint into
+  `packages/pi/extensions/extension.js` for native npm installation.
+
+## Parser assets
 
 Shipping the WASM with `@safety-core/core` is preferred over a dedicated WASM
 package. Parser initialization is a core responsibility, and one package avoids

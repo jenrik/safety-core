@@ -1,23 +1,18 @@
 // LLM-as-Judge for the safety hook.
 //
 // Two layers:
-//   1. Rule-based verdicts (deterministic pattern matching) — fast path stored
-//      via setJudgeVerdict / getJudgeVerdict.  Rendered as 🧑‍⚖️ ✅ / ❌ in TUI.
+//   1. Rule-based verdicts (deterministic pattern matching) — fast path, which
+//      each adapter stores per tool call for its own renderer.
 //   2. LLM judge — invoked as a second pass when a Bash command matches
 //      secret-related keyword patterns but the rule-based checks didn't
 //      hard-block.
 //
 // The core defines the judge prompt, patterns, and response parsing.
 // Harness adapters inject a JudgeProvider — a function that knows how to
-// call a model using that harness's native provider configuration.
-//
-// Harness adapters store a verdict per tool call in the `tool_call` /
-// `PreToolUse` event handler, and the TUI reads it back in `renderCall`.
-// Verdicts are TUI-agnostic — only the harness adapter knows how to
-// format them for display.
+// call a model using that harness's native provider configuration — and keep
+// their own verdict store for rendering.
 
 // ── Types ───────────────────────────────────────────────────────────────────
-
 export interface JudgeVerdict {
   /** true = safe, false = suspicious. */
   safe: boolean;
@@ -64,30 +59,6 @@ export async function invokeJudge(command: string, signal?: AbortSignal): Promis
   } catch {
     return null; // fail open
   }
-}
-
-// ── Verdict store ───────────────────────────────────────────────────────────
-
-const verdicts = new Map<string, JudgeVerdict>();
-
-/** Store a verdict for the given tool call. */
-export function setJudgeVerdict(toolCallId: string, verdict: JudgeVerdict): void {
-  verdicts.set(toolCallId, verdict);
-}
-
-/** Retrieve the verdict for the given tool call, or undefined. */
-export function getJudgeVerdict(toolCallId: string): JudgeVerdict | undefined {
-  return verdicts.get(toolCallId);
-}
-
-/** Remove the verdict for the given tool call (cleanup). */
-export function clearJudgeVerdict(toolCallId: string): void {
-  verdicts.delete(toolCallId);
-}
-
-/** Remove all verdicts when the harness session ends. */
-export function clearJudgeVerdicts(): void {
-  verdicts.clear();
 }
 
 // ── Judge trigger patterns ──────────────────────────────────────────────────

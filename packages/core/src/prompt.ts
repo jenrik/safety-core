@@ -38,6 +38,87 @@ export interface PermissionPromptClientOptions {
 }
 
 /**
+ * How a harness process participates in the prompt relay. A root harness owns
+ * a private endpoint and answers for its descendants; a nested harness forwards
+ * to the endpoint it inherited.
+ */
+export type PermissionPromptRelayRole = "server" | "client" | "disabled";
+
+export interface PermissionPromptRelayOptions {
+  /** Render a decision for a nested harness. Required to serve as the root. */
+  readonly prompt?: (request: PermissionPromptRequest) => Promise<boolean>;
+  /** Force a role instead of deriving it from the inherited environment. */
+  readonly role?: Exclude<PermissionPromptRelayRole, "disabled">;
+  /** Harnesses without permission dialogs must never claim the root endpoint. */
+  readonly disableServer?: boolean;
+  readonly environment?: Record<string, string | undefined>;
+}
+
+export interface PermissionPromptRelay {
+  readonly role: PermissionPromptRelayRole;
+  /**
+   * Ask the root harness for a decision. `undefined` means no endpoint
+   * answered, so the caller keeps its native permission behavior.
+   */
+  forward(request: PermissionPromptRequest, options?: PermissionPromptClientOptions): Promise<boolean | undefined>;
+  close(): Promise<void>;
+}
+
+/**
+ * Initialize the relay for this process.
+ *
+ * The environment decides by default: an inherited endpoint makes this process
+ * a client, otherwise a harness that passed a `prompt` becomes the root
+ * server. `role` overrides that decision, and `disableServer` keeps a harness
+ * that cannot show dialogs from ever claiming the root endpoint.
+ */
+export async function createPermissionPromptRelay(
+  options: PermissionPromptRelayOptions = {},
+): Promise<PermissionPromptRelay> {
+  const environment = options.environment ?? process.env;
+  if (options.role === "server" && options.disableServer === true) {
+    throw new Error("a permission prompt relay cannot be the server while the server is disabled");
+  }
+  if (options.role === "server" && options.prompt === undefined) {
+    throw new Error("a permission prompt relay needs a prompt callback to serve as the root");
+  }
+  const inheritedEndpoint = environment[SAFETY_CORE_PROMPT_SOCKET];
+  const inherited = typeof inheritedEndpoint === "string" && inheritedEndpoint.length > 0;
+  const serve =
+    options.disableServer !== true &&
+    options.prompt !== undefined &&
+    options.role !== "client" &&
+    (options.role === "server" || !inherited);
+
+  if (serve && options.prompt !== undefined) {
+    const server = await createPermissionPromptServer(options.prompt);
+    environment[SAFETY_CORE_PROMPT_SOCKET] = server.path;
+    environment[SAFETY_CORE_PROMPT_ROOT_PID] = String(process.pid);
+    return Object.freeze({
+      role: "server" as const,
+      forward: (request: PermissionPromptRequest, forwardOptions?: PermissionPromptClientOptions) =>
+        forwardPermissionPrompt(request, { ...forwardOptions, environment }),
+      async close() {
+        await server.close();
+        if (environment[SAFETY_CORE_PROMPT_SOCKET] === server.path) {
+          delete environment[SAFETY_CORE_PROMPT_SOCKET];
+          delete environment[SAFETY_CORE_PROMPT_ROOT_PID];
+        }
+      },
+    });
+  }
+
+  return Object.freeze({
+    role: (inherited ? "client" : "disabled") as PermissionPromptRelayRole,
+    forward: (request: PermissionPromptRequest, forwardOptions?: PermissionPromptClientOptions) =>
+      inherited ? forwardPermissionPrompt(request, { ...forwardOptions, environment }) : Promise.resolve(undefined),
+    async close() {
+      // Nothing to release: this process never owned an endpoint.
+    },
+  });
+}
+
+/**
  * Start a root-harness prompt endpoint. Each endpoint uses its own mode-0700
  * temporary directory so unrelated local users cannot replace the socket.
  */
