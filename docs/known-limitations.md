@@ -42,6 +42,21 @@ Path-based command trust also assumes the referenced contents are trusted;
 a readable or agent-writable file is not automatically a trusted command
 input merely because its name is allowlisted.
 
+## Process-substitution paths are unknown during authorization
+
+In `cat <(printf data)`, Bash passes `cat` a path to the process substitution
+(typically `/dev/fd/N`), not the word `data`. `cat` reads the producer's output
+through that path. The path is allocated at execution time, so preflight
+analysis marks that argv word unknown (`process-substitution`) rather than
+guessing a path or treating the producer's output as an argument. A policy
+that needs to match the exact argv path cannot automatically authorize it.
+
+The producer (`printf`) and consumer (`cat`) are separate invocation events
+and both require authorization. When process substitution supplies a shell
+redirect instead, as in `cat < <(printf data)`, the input descriptor is
+represented as `process-substitution`, not as a file path. The connection
+itself does not create a harness file-permission request.
+
 ## Unsupported shell redirect and directory facts defer
 
 Here-document content and unsupported descriptor operations produce execution

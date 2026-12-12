@@ -203,18 +203,6 @@ redirect destinations named `0` remain ordinary words. Parser properties and
 Bash-oracle regressions cover prefix/suffix placement, consecutive redirects,
 duplication, and mixed input/output operators.
 
-## Process-substitution argv expansions remain unknown
-
-The Bash word expander does not execute process substitutions to discover their
-runtime path or contents. A word such as `<(printf data)` is projected as
-unknown (`process-substitution`), so a consumer invocation whose argv depends
-on that word cannot be authorized by an argument-sensitive policy. The process
-producer remains a separate invocation event and must be covered independently.
-When process substitution is used as a descriptor input source instead, the
-descriptor is represented as `process-substitution`, not as a file path; it
-does not create a harness file-permission request. Both producer and consumer
-invocations still require authorization.
-
 ## Redirect and input authorization boundary
 
 The implemented boundary is:
