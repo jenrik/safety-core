@@ -5,7 +5,7 @@
   "type": "module",
   "description": "OpenCode safety-core V2 plugin adapter",
   "exports": {
-    ".": "./extension.ts"
+    ".": "./index.ts"
   },
   "dependencies": {
     "@safety-core/core": "0.0.0"

@@ -4,7 +4,7 @@ import {
   type OpenCodeV2PermissionEvent,
   type OpenCodeV2PluginDependencies,
   type OpenCodeV2ToolEvent,
-} from "../extension.ts";
+} from "../index.ts";
 
 type RuntimeContext = Pick<OpenCodeV2Context, "location" | "agent" | "session">;
 

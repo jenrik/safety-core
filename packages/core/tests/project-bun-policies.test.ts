@@ -85,7 +85,7 @@ test("development harness scripts load only their workspace adapter", () => {
   ) as { readonly plugins: readonly string[] };
   expect(openCodeConfig.plugins).toEqual(["../../dev-plugin"]);
   expect(readFileSync(resolve(root, "packages/opencode/dev-plugin/index.ts"), "utf8").trim()).toBe(
-    'export { default } from "../extension.ts";',
+    'export { default } from "../index.ts";',
   );
 });
 

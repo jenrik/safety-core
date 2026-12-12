@@ -14,7 +14,7 @@ import OpenCodeV2Plugin, {
   createOpenCodeV2PolicyRuntime,
   normalizeOpenCodeV2ToolName,
   registerOpenCodeV2ReloadCommand,
-} from "../extension.ts";
+} from "../index.ts";
 import { OPENCODE_POLICY_RELOAD_COMMAND } from "../src/reload.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 

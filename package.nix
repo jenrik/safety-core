@@ -172,6 +172,7 @@ let
     {
       name,
       adapterPackage,
+      entrypoint,
       corePackage,
     }:
     stdenv.mkDerivation {
@@ -203,13 +204,13 @@ let
           # exactly as they do in the checkout. index.ts is the harness-facing
           # entrypoint and only re-exports it.
           mkdir -p $out/adapter
-          cp ${adapterPackage}/extension.ts $out/adapter/extension.ts
+          cp ${adapterPackage}/${entrypoint} $out/adapter/${entrypoint}
           if [ -d ${adapterPackage}/src ]; then
             cp -r ${adapterPackage}/src $out/adapter/src
           fi
           printf '%s\n' \
-            'export * from "./adapter/extension.ts";' \
-            'export { default } from "./adapter/extension.ts";' \
+            'export * from "./adapter/${entrypoint}";' \
+            'export { default } from "./adapter/${entrypoint}";' \
             > $out/index.ts
       '';
     };
@@ -217,6 +218,7 @@ let
   piDir = mkExtensionDir {
     name = "pi";
     adapterPackage = ./packages/pi;
+    entrypoint = "extension.ts";
     corePackage = coreNodePackage;
   };
   # OpenCode uses its native V2 plugin API and registers its reload command
@@ -224,6 +226,7 @@ let
   opencodeV2Plugin = mkExtensionDir {
     name = "opencode-v2";
     adapterPackage = ./packages/opencode;
+    entrypoint = "index.ts";
     corePackage = coreNodePackage;
   };
   # Trusted TypeScript policies are bundled independently; the runtime only

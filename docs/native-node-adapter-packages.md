@@ -30,11 +30,12 @@ shared engine:
   can change its settings without changing the shared configuration format; it
   finds the directory through `GlobalPolicyConfig.configDirectory`, which stays
   the user-facing location even when `config.json` is a Nix store symlink.
-- `packages/<harness>/extension.ts` is that harness's entrypoint and
-  `packages/<harness>/src/` holds every module that only that harness uses:
-  its event wiring, its permission translation, and its judge transport.
-  Harness packages depend on `@safety-core/core`; the core never imports a
-  harness package.
+- Harness entrypoints live in their package root; OpenCode uses
+  `packages/opencode/index.ts`, while Pi uses `packages/pi/extension.ts` for
+  its bundler configuration. Each package's `src/` holds modules used only by
+  that harness, such as event wiring, permission translation, and judge
+  transport. Harness packages depend on `@safety-core/core`; the core never
+  imports a harness package.
 - `@safety-core/core` resolves to `./src/index.ts` under the `bun` export
   condition and to `./dist/index.js` otherwise. Bun consumers — the adapters
   and their tests — therefore share one module instance instead of mixing
