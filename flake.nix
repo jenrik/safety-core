@@ -206,7 +206,7 @@
           default = defaultDevShell;
           webstorm = pkgs.mkShell {
             inputsFrom = [ defaultDevShell ];
-            packages = [ pkgs.jetbrains.webstorm ];
+            packages = [ pkgs.webstorm ];
           };
         }
       );
