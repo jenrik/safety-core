@@ -45,6 +45,7 @@
             safetyCoreCli
             core
             policySources
+            npmDeps
             ;
           default = sc.core;
         }

@@ -304,6 +304,9 @@ in
     mkCodePolicySource
     ;
 
+  # Fixed-output npm dependency tree whose hash tracks package-lock.json.
+  npmDeps = nodeModules.npmDeps;
+
   # Compatibility alias for Home Manager and callers using the former name.
   safetyCoreCli = core;
 

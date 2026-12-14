@@ -62,6 +62,8 @@ spec:
                 set -eu
 
                 git config --global --add safe.directory "$PWD"
+                export NIX_CONFIG="experimental-features = nix-command flakes"
+                nix develop .#default --command bun scripts/update-fixed-output-hashes.ts
                 nix --extra-experimental-features 'nix-command flakes' build .#default --out-link /tmp/safety-core-build
                 cp /tmp/safety-core-build/tree-sitter-bash.wasm packages/core/tree-sitter-bash.wasm
                 nix --extra-experimental-features 'nix-command flakes' develop .#default --command sh -c '
