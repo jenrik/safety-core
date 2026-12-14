@@ -1,6 +1,6 @@
 import type { AssistantMessage, Context, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createBashTool, getSettingsListTheme } from "@earendil-works/pi-coding-agent";
+import { createBashTool, createBashToolDefinition, getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import { Container, type SettingItem, SettingsList, Text } from "@earendil-works/pi-tui";
 import {
   type BashPolicyEvaluation,
@@ -450,7 +450,7 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       if (verdict && !verdict.safe) {
         container.addChild(new Text(theme.italic(verdict.reasoning), 0, 0));
       }
-      container.addChild(new Text(theme.fg("toolTitle", theme.bold(`$ ${args.command || "..."}`)), 0, 0));
+      container.addChild(createBashToolDefinition("", {}).renderCall!(args, theme, context));
       return container;
     },
   });
@@ -515,13 +515,9 @@ async function showPiPermissionPrompt(ctx: ExtensionContext, prompt: PiPermissio
         ...(command === undefined ? [] : message.render(width)),
         "",
       ];
-      if (state.canScrollUp) {
-        lines.push(centeredPromptIndicator("⬆️ more ⬆️", width, theme));
-      }
+      lines.push(state.canScrollUp ? centeredPromptIndicator("⬆️ more ⬆️", width, theme) : "");
       lines.push(...visible);
-      if (state.canScrollDown) {
-        lines.push(centeredPromptIndicator("⬇️ more ⬇️", width, theme));
-      }
+      lines.push(state.canScrollDown ? centeredPromptIndicator("⬇️ more ⬇️", width, theme) : "");
       lines.push(
         ...new Text(theme.fg("dim", "Up/Down or PgUp/PgDn scroll · Enter/y allow · Esc/n deny"), 0, 0).render(width),
       );

@@ -20,9 +20,18 @@ import type { PiExtensionDependencies } from "../extension.ts";
 import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
 const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: string) => unknown }> = [];
+const renderedBashCommands: string[] = [];
 
 mock.module("@earendil-works/pi-coding-agent", () => ({
-  createBashTool: () => ({ execute() {} }),
+  createBashToolDefinition: () => ({
+    renderCall: (args: { command?: string }) => {
+      renderedBashCommands.push(args.command ?? "");
+      return { render: () => [], invalidate() {} };
+    },
+  }),
+  createBashTool: () => ({
+    execute() {},
+  }),
   getSettingsListTheme: () => ({}),
 }));
 mock.module("@earendil-works/pi-tui", () => ({
@@ -232,6 +241,7 @@ test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", a
     { italic: (text: string) => text, fg: (_: string, text: string) => text, bold: (text: string) => text },
     { toolCallId: "rendered" },
   );
+  expect(renderedBashCommands).toContain("deny");
   expect(getJudgeVerdict("rendered")).toBeUndefined();
 
   await handlers.get("tool_call")!(
@@ -1094,6 +1104,7 @@ test("Pi permission prompt keeps command details distinct and shows centered scr
   const upIndicator = rendered[1]!.find((line) => line.includes("⬆️ more ⬆️"))!;
   expect(downIndicator).toContain("⬇️ more ⬇️");
   expect(upIndicator).toContain("⬆️ more ⬆️");
+  expect(rendered[0]).toHaveLength(rendered[1]!.length);
   expect(rendered[0]!.every((line) => line.startsWith("<customMessageBg>"))).toBe(true);
   expect(rendered[1]!.every((line) => line.startsWith("<customMessageBg>"))).toBe(true);
 });
