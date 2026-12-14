@@ -525,7 +525,7 @@ async function showPiPermissionPrompt(ctx: ExtensionContext, prompt: PiPermissio
       // Text applies its background across the full terminal line, preserving
       // nested command styling while making the prompt a distinct surface.
       const surfaceLines = lines.flatMap((line) =>
-        line === "" ? [background(" ".repeat(width))] : new Text(line, 1, 0, background).render(width),
+        line === "" ? [background(" ".repeat(width))] : new Text(line, 0, 0, background).render(width),
       );
       return [background(" ".repeat(width)), ...surfaceLines, background(" ".repeat(width))];
     };

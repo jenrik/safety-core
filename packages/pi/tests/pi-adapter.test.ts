@@ -1059,7 +1059,10 @@ test("Pi permission prompt keeps command details distinct and shows centered scr
     } as never,
     { runtime: Promise.resolve(runtime), evaluatePolicies: () => defer },
   );
-  const command = Array.from({ length: 14 }, (_value, index) => `printf line-${index}`).join("\n");
+  const longLine = `printf ${"x".repeat(200)}`;
+  const command = Array.from({ length: 14 }, (_value, index) => (index === 3 ? longLine : `printf line-${index}`)).join(
+    "\n",
+  );
   const result = await handlers.get("tool_call")!(
     { toolName: "bash", toolCallId: "defer", input: { command } },
     {
@@ -1104,6 +1107,7 @@ test("Pi permission prompt keeps command details distinct and shows centered scr
   const upIndicator = rendered[1]!.find((line) => line.includes("⬆️ more ⬆️"))!;
   expect(downIndicator).toContain("⬇️ more ⬇️");
   expect(upIndicator).toContain("⬆️ more ⬆️");
+  expect(rendered[0]!.join("\n")).toContain(longLine);
   expect(rendered[0]).toHaveLength(rendered[1]!.length);
   expect(rendered[0]!.every((line) => line.startsWith("<customMessageBg>"))).toBe(true);
   expect(rendered[1]!.every((line) => line.startsWith("<customMessageBg>"))).toBe(true);
