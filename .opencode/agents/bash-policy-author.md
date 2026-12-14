@@ -65,7 +65,7 @@ If this policy is part of a group targeting the same tool, open with a one-line 
 
 ## Scoping Questions
 
-Open every authoring session by resolving these with the operator, and record the answers in the scope. The answers determine the selectors, envelope checks, grammar, and default outcomes. They follow the facilities documented in `docs/policy-dsl.md`.
+Open every authoring session by resolving these with the operator, and record the answers in the scope. Ask them as multiple-choice questions: list every applicable choice named below, allow multiple selections where choices can be combined. Do not silently choose an option when the operator has not answered; clarify it before treating behavior as in scope. The answers determine the selectors, envelope checks, grammar, and default outcomes. They follow the facilities documented in `docs/policy-dsl.md`.
 
 ### Tool identity and version
 
