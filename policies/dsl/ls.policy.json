@@ -23,21 +23,763 @@
   ],
   "registers": {},
   "folds": {},
-  "options": {},
+  "options": {
+    "all": {
+      "names": [
+        "-a",
+        "--all"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "almostAll": {
+      "names": [
+        "-A",
+        "--almost-all"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "author": {
+      "names": [
+        "--author"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "escape": {
+      "names": [
+        "-b",
+        "--escape"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "blockSize": {
+      "names": [
+        "--block-size"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "ignoreBackups": {
+      "names": [
+        "-B",
+        "--ignore-backups"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "ctime": {
+      "names": [
+        "-c"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "columns": {
+      "names": [
+        "-C"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "directory": {
+      "names": [
+        "-d",
+        "--directory"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "dired": {
+      "names": [
+        "-D",
+        "--dired"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "classify": {
+      "names": [
+        "-F",
+        "--classify"
+      ],
+      "value": "optional",
+      "forms": [
+        "attachedShort",
+        "equalsLong",
+        "cluster"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "fileType": {
+      "names": [
+        "--file-type"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "format": {
+      "names": [
+        "--format"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "fullTime": {
+      "names": [
+        "--full-time"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "groupDirectoriesFirst": {
+      "names": [
+        "--group-directories-first"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "group": {
+      "names": [
+        "-g"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "noGroup": {
+      "names": [
+        "-G",
+        "--no-group"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "humanReadable": {
+      "names": [
+        "-h",
+        "--human-readable"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "si": {
+      "names": [
+        "--si"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "dereferenceCommandLine": {
+      "names": [
+        "-H",
+        "--dereference-command-line"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "dereferenceCommandLineSymlinkToDir": {
+      "names": [
+        "--dereference-command-line-symlink-to-dir"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "hide": {
+      "names": [
+        "--hide"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "hyperlink": {
+      "names": [
+        "--hyperlink"
+      ],
+      "value": "optional",
+      "forms": [
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "inode": {
+      "names": [
+        "-i",
+        "--inode"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "ignore": {
+      "names": [
+        "-I",
+        "--ignore"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "attachedShort",
+        "equalsLong",
+        "cluster"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "kibibytes": {
+      "names": [
+        "-k",
+        "--kibibytes"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "long": {
+      "names": [
+        "-l"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "dereference": {
+      "names": [
+        "-L",
+        "--dereference"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "commas": {
+      "names": [
+        "-m"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "numericUidGid": {
+      "names": [
+        "-n",
+        "--numeric-uid-gid"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "literal": {
+      "names": [
+        "-N",
+        "--literal"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "ownerless": {
+      "names": [
+        "-o"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "indicatorStyle": {
+      "names": [
+        "--indicator-style"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "slashIndicator": {
+      "names": [
+        "-p"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "hideControlChars": {
+      "names": [
+        "-q",
+        "--hide-control-chars"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "quoteName": {
+      "names": [
+        "-Q",
+        "--quote-name"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "quotingStyle": {
+      "names": [
+        "--quoting-style"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "reverse": {
+      "names": [
+        "-r",
+        "--reverse"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "recursive": {
+      "names": [
+        "-R",
+        "--recursive"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "size": {
+      "names": [
+        "-s",
+        "--size"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "sortSize": {
+      "names": [
+        "-S"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "sort": {
+      "names": [
+        "--sort"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "sortTime": {
+      "names": [
+        "-t"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "tabsize": {
+      "names": [
+        "-T",
+        "--tabsize"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "attachedShort",
+        "equalsLong",
+        "cluster"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "time": {
+      "names": [
+        "--time"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "timeStyle": {
+      "names": [
+        "--time-style"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "accessTime": {
+      "names": [
+        "-u"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "unsorted": {
+      "names": [
+        "-U"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "versionSort": {
+      "names": [
+        "-v"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "width": {
+      "names": [
+        "-w",
+        "--width"
+      ],
+      "value": "required",
+      "forms": [
+        "separate",
+        "attachedShort",
+        "equalsLong",
+        "cluster"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "across": {
+      "names": [
+        "-x"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "extensionSort": {
+      "names": [
+        "-X"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "onePerLine": {
+      "names": [
+        "-1"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "context": {
+      "names": [
+        "-Z",
+        "--context"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "zero": {
+      "names": [
+        "--zero"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "help": {
+      "names": [
+        "--help"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "version": {
+      "names": [
+        "--version"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "color": {
+      "names": [
+        "--color"
+      ],
+      "value": "optional",
+      "forms": [
+        "equalsLong"
+      ],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "showControlChars": {
+      "names": [
+        "--show-control-chars"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    },
+    "noSort": {
+      "names": [
+        "-f"
+      ],
+      "value": "absent",
+      "forms": [],
+      "availableIn": [
+        "scan"
+      ],
+      "set": {}
+    }
+  },
   "fragments": {},
-  "start": "start",
+  "start": "scan",
   "states": {
-    "start": {
+    "scan": {
       "cases": [
         {
           "when": {
-            "call": "executionTargetIs",
-            "args": ["shell-function"]
+            "all": [
+              {
+                "call": "executionTargetIs",
+                "args": [
+                  "external-path"
+                ]
+              },
+              {
+                "call": "atEndOfArguments",
+                "args": []
+              }
+            ]
           },
           "action": {
-            "decision": "deny",
+            "decision": "allow",
             "reason": [
-              "Bash function shadowing of ls, dir, or vdir is blocked. Invoke the external coreutils listing executable (for example, `command ls`) or remove the function."
+              "GNU coreutils listing command with recognized options and statically known operands is authorized"
             ],
             "audit": {
               "invocation": {
@@ -48,19 +790,142 @@
         },
         {
           "when": {
-            "call": "executionTargetIs",
-            "args": ["external-path"]
+            "call": "equals",
+            "args": [
+              {
+                "ref": "word"
+              },
+              "--"
+            ]
+          },
+          "action": {
+            "consume": "word",
+            "next": "operands"
+          }
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "call": "executionTargetIs",
+                "args": [
+                  "external-path"
+                ]
+              },
+              {
+                "not": {
+                  "call": "equals",
+                  "args": [
+                    {
+                      "ref": "word"
+                    },
+                    ""
+                  ]
+                }
+              },
+              {
+                "any": [
+                  {
+                    "call": "equals",
+                    "args": [
+                      {
+                        "ref": "word"
+                      },
+                      "-"
+                    ]
+                  },
+                  {
+                    "not": {
+                      "call": "startsWith",
+                      "args": [
+                        {
+                          "ref": "word"
+                        },
+                        "-"
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "action": {
+            "consume": "word",
+            "next": "scan"
+          }
+        }
+      ],
+      "default": {
+        "decision": "defer",
+        "audit": {
+          "invocation": {
+            "ref": "event"
+          }
+        }
+      },
+      "end": {
+        "decision": "defer",
+        "audit": {
+          "invocation": {
+            "ref": "event"
+          }
+        }
+      }
+    },
+    "operands": {
+      "cases": [
+        {
+          "when": {
+            "all": [
+              {
+                "call": "executionTargetIs",
+                "args": [
+                  "external-path"
+                ]
+              },
+              {
+                "call": "atEndOfArguments",
+                "args": []
+              }
+            ]
           },
           "action": {
             "decision": "allow",
             "reason": [
-              "external coreutils listing executable with basename ls, dir, or vdir auto-allowed"
+              "GNU coreutils listing command with recognized options and statically known operands is authorized"
             ],
             "audit": {
               "invocation": {
                 "ref": "event"
               }
             }
+          }
+        },
+        {
+          "when": {
+            "all": [
+              {
+                "call": "executionTargetIs",
+                "args": [
+                  "external-path"
+                ]
+              },
+              {
+                "not": {
+                  "call": "equals",
+                  "args": [
+                    {
+                      "ref": "word"
+                    },
+                    ""
+                  ]
+                }
+              }
+            ]
+          },
+          "action": {
+            "consume": "word",
+            "next": "operands"
           }
         }
       ],

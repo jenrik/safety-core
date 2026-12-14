@@ -34,95 +34,217 @@ function decision(
   }).kind;
 }
 
-policyTest.test("permits external coreutils listing spellings with every argument form", ({ policy }) => {
-  for (const [executable, argv] of [
-    ["ls", []],
-    ["ls", ["-la"]],
-    ["ls", ["--color=auto", "--quoting-style=shell-escape", "/tmp"]],
-    ["ls", ["-d", "--", "-literal-name"]],
-    ["ls", ["-l", "-h", "-S", "-t", "-r", "-1", "."]],
-    ["ls", ["-R", "/any/dir"]],
-    ["/nix/store/coreutils/bin/ls", ["-A", "/etc/shadow"]],
-    ["dir", ["-C", "README.md"]],
-    ["vdir", ["-l", "."]],
-  ] as const) {
-    expect(decision(policy, executable, "external-path", argv), `${executable} ${argv.join(" ")}`).toBe("allow");
+policyTest.test("permits the complete GNU coreutils 9.12 option inventory", ({ policy }) => {
+  const forms = [
+    ["-a", "--all"],
+    ["-A", "--almost-all"],
+    ["--author"],
+    ["-b", "--escape"],
+    ["--block-size=4K"],
+    ["-B", "--ignore-backups"],
+    ["-c"],
+    ["-C"],
+    ["-d", "--directory"],
+    ["-D", "--dired"],
+    ["-F"],
+    ["-Falways"],
+    ["--classify=always"],
+    ["--file-type"],
+    ["--format=across"],
+    ["--full-time"],
+    ["--group-directories-first"],
+    ["-f"],
+    ["-g"],
+    ["-G", "--no-group"],
+    ["-h", "--human-readable"],
+    ["--si"],
+    ["-H", "--dereference-command-line"],
+    ["--dereference-command-line-symlink-to-dir"],
+    ["--hide=*.tmp"],
+    ["--hyperlink"],
+    ["--hyperlink=always"],
+    ["-i", "--inode"],
+    ["-I*.tmp", "--ignore=*.tmp"],
+    ["-k", "--kibibytes"],
+    ["-l"],
+    ["-L", "--dereference"],
+    ["-m"],
+    ["-n", "--numeric-uid-gid"],
+    ["-N", "--literal"],
+    ["-o"],
+    ["--indicator-style=slash"],
+    ["-p"],
+    ["-q", "--hide-control-chars"],
+    ["-Q", "--quote-name"],
+    ["--quoting-style=shell-escape"],
+    ["-r", "--reverse"],
+    ["-R", "--recursive"],
+    ["-s", "--size"],
+    ["-S"],
+    ["-t"],
+    ["-T8", "--tabsize=8"],
+    ["--time=ctime"],
+    ["--time-style=long-iso"],
+    ["--sort=time"],
+    ["--sort", "time"],
+    ["-u"],
+    ["-U"],
+    ["-v"],
+    ["-w80", "--width=80"],
+    ["-x"],
+    ["-X"],
+    ["-Z", "--context"],
+    ["--zero"],
+    ["-1"],
+    ["--show-control-chars"],
+    ["--color"],
+    ["--color=auto"],
+    ["--help"],
+    ["--version"],
+  ];
+
+  for (const [index, argv] of forms.entries()) {
+    expect(decision(policy, "ls", "external-path", argv), `option form ${index}: ${argv.join(" ")}`).toBe("allow");
+  }
+  for (const executable of ["ls", "/nix/store/coreutils/bin/ls", "dir", "vdir"]) {
+    expect(decision(policy, executable, "external-path"), executable).toBe("allow");
   }
 });
 
-policyTest.test("permits arbitrary shell redirections attached to a listing invocation", ({ policy, evaluate }) => {
-  for (const source of ["ls < input > output", "ls -l file 2>> errors", "ls <<< payload", "ls 3<input 4>output"]) {
-    const invocation = externalInvocation(evaluate(source), "ls");
-    expect(invocation.redirects.length, source).toBeGreaterThan(0);
+policyTest.test(
+  "consumes required values, handles clusters and --, and accepts operands around options",
+  ({ policy }) => {
+    for (const argv of [
+      ["-l", "-w", "80", "."],
+      ["-lw80", "--block-size", "nonsense", "README.md"],
+      ["--time-style", "--"],
+      ["--time-style", "invalid-style", "README.md"],
+      ["README.md", "-la", "."],
+      ["-Falways", "--color=never", "some/path"],
+      ["--color", "auto", "--hyperlink", "always"],
+      ["--", "-not-an-option"],
+    ]) {
+      expect(decision(policy, "ls", "external-path", argv), argv.join(" ")).toBe("allow");
+    }
+  },
+);
+
+policyTest.test("defers unknown options, incomplete options, and unknown or empty words", ({ policy }) => {
+  for (const argv of [["--not-a-real-option"], ["-z"], ["--rec"], ["--width"], ["-w"], [""]]) {
+    expect(decision(policy, "ls", "external-path", argv), JSON.stringify(argv)).toBe("defer");
+  }
+  const unknown = policy.evaluate({
+    kind: "invocation",
+    executable: { kind: "known", value: "ls" },
+    executionTarget: "external-path",
+    executableIdentity: {
+      qualification: "incomplete",
+      spelling: "ls",
+      basename: "ls",
+      chain: [],
+      failure: { kind: "not-found" },
+    },
+    argv: [{ kind: "unknown", reason: { kind: "unknown-variable", span: { start: 0, end: 0 } } }],
+    environment: {},
+    missingBindings: "unset",
+    redirects: [],
+    assignments: {},
+    span: { start: 0, end: 0 },
+    provenance: { route: ["direct"] },
+    inPipeline: false,
+    processEffect: "none",
+  });
+  expect(unknown.kind).toBe("defer");
+});
+
+policyTest.test(
+  "defers non-external targets and shell-function shadowing; command ls remains eligible",
+  ({ policy, evaluate }) => {
+    for (const executable of ["ls", "dir", "vdir"]) {
+      for (const target of ["builtin", "unresolved", "shell-function"] as const) {
+        expect(decision(policy, executable, target, ["-la"]), `${executable} ${target}`).toBe("defer");
+      }
+    }
+    for (const executable of [
+      "l",
+      "list",
+      "lsd",
+      "ls.exe",
+      "eza",
+      "exa",
+      "gls",
+      "/usr/bin/gdir",
+      "/usr/bin/vdir.exe",
+    ]) {
+      expect(decision(policy, executable, "external-path"), executable).toBe("ignore");
+    }
+    const local = evaluate("ls() { :; }; ls -la");
+    expect(local.decision).toBe("defer");
+    expect(local.events).toContainEqual(
+      expect.objectContaining({ executable: { kind: "known", value: "ls" }, executionTarget: "shell-function" }),
+    );
+    const bypassed = evaluate("ls() { :; }; command ls -la");
+    expect(bypassed.events).toContainEqual(
+      expect.objectContaining({ executable: { kind: "known", value: "ls" }, executionTarget: "external-path" }),
+    );
+    expect(decision(policy, "ls", "external-path", ["-la"])).toBe("allow");
+  },
+);
+
+policyTest.test("unavailable initial environment prevents overall automatic authorization", ({ evaluate }) => {
+  const result = evaluate("ls -la .", { initialEnvironment: { kind: "unavailable" } });
+  const listing = result.events.find(
+    (event) => event.kind === "invocation" && event.executable?.kind === "known" && event.executable.value === "ls",
+  );
+  expect(result.decision).toBe("defer");
+  expect(listing).toMatchObject({
+    executionTarget: "unresolved",
+    executableIdentity: { qualification: "incomplete", failure: { kind: "not-external" } },
+  });
+});
+
+policyTest.test("redirects and assignments do not bypass independent file checks", ({ policy, evaluate }) => {
+  for (const source of ["COLUMNS=120 ls -la .", "ls < input > output", "ls -l file 2>> errors", "ls <<< payload"]) {
+    const result = evaluate(source);
+    const invocation = externalInvocation(result, "ls");
     expect(policy.evaluate(invocation).kind, source).toBe("allow");
-  }
-});
-
-policyTest.test("defers non-external selected targets and ignores other basenames", ({ policy }) => {
-  for (const executable of ["ls", "dir", "vdir"]) {
-    for (const target of ["builtin", "unresolved"] as const) {
-      expect(decision(policy, executable, target), `${executable} ${target}`).toBe("defer");
+    if (source.includes("output") || source.includes("< input")) {
+      expect(result.decision, source).toBe("defer");
     }
   }
-  for (const executable of ["l", "list", "lsd", "ls.exe", "eza", "exa", "gls", "/usr/bin/gdir", "/usr/bin/vdir.exe"]) {
-    expect(decision(policy, executable, "external-path"), executable).toBe("ignore");
-  }
-});
-
-policyTest.test("denies shell-function shadowing and permits command to bypass it", ({ policy, evaluate }) => {
-  for (const executable of ["ls", "dir", "vdir"]) {
-    expect(decision(policy, executable, "shell-function", ["."]), executable).toBe("deny");
-  }
-
-  const local = evaluate("ls() { :; }; ls README.md");
-  expect(local.decision).toBe("deny");
-  expect(local.events).toContainEqual(
-    expect.objectContaining({
-      kind: "invocation",
-      executable: { kind: "known", value: "ls" },
-      executionTarget: "shell-function",
-    }),
-  );
-
-  const inherited = evaluate("ls README.md", {
-    initialEnvironment: { kind: "verified", values: { "BASH_FUNC_ls%%": "() { :; }" } },
-  });
-  expect(inherited.decision).toBe("deny");
-
-  const bypassed = evaluate("ls() { :; }; command ls README.md");
-  const externalLs = externalInvocation(bypassed, "ls");
-  expect(externalLs.executionTarget).toBe("external-path");
-  expect(policy.evaluate(externalLs).kind).toBe("allow");
 });
 
 policyTest.property(
-  "arbitrary argument sequences do not change an external listing decision",
+  "natural option orderings and documented aliases remain permitted",
   { cases: 256, seed: 1 },
   ({ policy, random, index }) => {
-    const words = ["", "--", "-R", "-la", "--color=always", "README.md", ".env", "credentials.json", "$(unknown)"];
-    const argv = Array.from({ length: random.integer(0, 7) }, () => random.pick(words));
-    const executable = random.pick([
-      "ls",
-      "/nix/store/coreutils/bin/ls",
-      "/usr/bin/ls",
-      "dir",
-      "/usr/bin/dir",
-      "vdir",
-      "/usr/bin/vdir",
-    ]);
-    expect(decision(policy, executable, "external-path", argv), `case ${index}: ${executable} ${argv.join(" ")}`).toBe(
-      "allow",
-    );
+    const optionPairs = [
+      ["-a", "--all"],
+      ["-A", "--almost-all"],
+      ["-b", "--escape"],
+      ["-R", "--recursive"],
+      ["-h", "--human-readable"],
+      ["-i", "--inode"],
+      ["-n", "--numeric-uid-gid"],
+      ["-1", "-u"],
+    ] as const;
+    const flags = Array.from({ length: random.integer(0, 5) }, () => random.pick(optionPairs)[random.integer(0, 1)]!);
+    const values = random.pick([["-w80"], ["--width=80"], ["-w", "80"], ["--width", "80"]] as const);
+    const argv =
+      random.integer(0, 1) === 0
+        ? [...flags, ...values, random.pick([".", "README.md", "/tmp"])]
+        : [random.pick([".", "README.md", "/tmp"]), ...flags, ...values];
+    const executable = random.pick(["ls", "/usr/bin/ls", "dir", "/usr/bin/dir", "vdir"]);
+    expect(decision(policy, executable, "external-path", argv), `case ${index}: ${argv.join(" ")}`).toBe("allow");
   },
 );
 
 policyTest.property(
-  "unselected basenames never receive a decision from this policy",
-  { cases: 256, seed: 2 },
-  ({ policy, random, index }) => {
-    const suffixes = ["l", "list", "lsd", "ls.exe", "eza", "exa", "gls", "gdir", "vdir.exe"];
-    const executable = random.pick([random.pick(suffixes), `/usr/bin/${random.pick(suffixes)}`]);
-    expect(decision(policy, executable, "external-path"), `case ${index}: ${executable}`).toBe("ignore");
+  "unknown option spellings never match a valid option prefix",
+  { cases: 128, seed: 2 },
+  ({ policy, random }) => {
+    const unknown = random.pick(["--unknown", "--rec", "--colo", "-j", "-z", "--widthx"]);
+    expect(decision(policy, random.pick(["ls", "dir", "vdir"]), "external-path", [unknown])).toBe("defer");
   },
 );
 
