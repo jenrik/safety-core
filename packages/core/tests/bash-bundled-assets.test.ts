@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { resolveBundledBashAssets } from "../src/index.ts";
+import { resolveBundledBashAssets } from "../src/shell.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 const fixtures: string[] = [];

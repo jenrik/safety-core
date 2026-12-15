@@ -4,14 +4,10 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-  analyzeBashWithPolicies,
-  type BashPolicyEvent,
-  completePolicyInitialEnvironment,
-  type InvocationView,
-  initBashParser,
-  type ValidatedBashPolicy,
-} from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
+import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../src/policy/types.ts";
+import { initBashParser } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-events-"));
 const allow = Object.freeze({

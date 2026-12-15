@@ -90,6 +90,24 @@ test("core package declares its executable and vendors the grammar source", () =
   }
 });
 
+test("the Node core package root exports only its mockable runtime factory", () => {
+  const exports = JSON.parse(
+    run(
+      "node",
+      [
+        "--input-type=module",
+        "--eval",
+        `
+    import * as core from "@safety-core/core";
+    console.log(JSON.stringify(Object.keys(core)));
+  `,
+      ],
+      root,
+    ),
+  );
+  expect(exports).toEqual(["createHarnessCore"]);
+});
+
 test("packed core includes the reproducibly generated patched Bash grammar", () => {
   const wasm = readTarballFile(pack("core"), "package/tree-sitter-bash.wasm");
   expect([patchedGrammarSha256, previousPatchedGrammarSha256, nixPatchedGrammarSha256]).toContain(

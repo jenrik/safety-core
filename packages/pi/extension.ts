@@ -4,25 +4,12 @@ import { createBashTool, createBashToolDefinition, getSettingsListTheme } from "
 import { Container, type SettingItem, SettingsList, Text } from "@earendil-works/pi-tui";
 import {
   type BashPolicyEvaluation,
-  buildJudgeUserPrompt,
-  completePolicyInitialEnvironment,
-  createPermissionPromptRelay,
-  createPolicyRuntimeReloader,
+  createHarnessCore,
   type ExecutableFilesystem,
-  evaluateLoadedPolicies,
-  initBundledBashParser,
-  invokeJudge,
-  isSecretPath,
-  JUDGE_SYSTEM_PROMPT,
+  type HarnessCore,
   type JudgeProvider,
   type LoadedPolicyRuntime,
-  loadPolicyRuntime,
-  nodeExecutableFilesystem,
   type PermissionPromptRelay,
-  parseJudgeResponse,
-  SECRET_BLOCK_MESSAGE,
-  setJudgeProvider,
-  shouldInvokeJudge,
 } from "@safety-core/core";
 import { Type } from "typebox";
 
@@ -35,6 +22,7 @@ import {
 import { clearJudgeVerdict, clearJudgeVerdicts, getJudgeVerdict, setJudgeVerdict } from "./src/judge-verdicts.js";
 
 export interface PiExtensionDependencies {
+  readonly core?: HarnessCore;
   readonly runtime?: Promise<LoadedPolicyRuntime>;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
   readonly evaluatePolicies?: (
@@ -128,33 +116,34 @@ let rootPromptContext: ExtensionContext | undefined;
 let rootPromptAutoApprove = false;
 
 export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDependencies = {}) {
-  const parserReady = initBundledBashParser();
+  const core = dependencies.core ?? createHarnessCore();
+  const parserReady = core.initializeBashParser();
   void parserReady.catch(() => {});
   const environment = dependencies.environment ?? process.env;
-  const runtime = createPolicyRuntimeReloader(
-    dependencies.loadRuntime ?? ((cwd: string) => loadPolicyRuntime(cwd, environment)),
+  const runtime = core.createPolicyRuntimeReloader(
+    dependencies.loadRuntime ?? ((cwd: string) => core.loadPolicyRuntime(cwd, environment)),
     dependencies.runtime,
   );
   let poisoned: string | undefined;
   const ensureRuntime = (cwd: string) => runtime.ensure(cwd);
-  const executableFilesystem = dependencies.executableFilesystem ?? nodeExecutableFilesystem;
+  const executableFilesystem = dependencies.executableFilesystem ?? core.nodeExecutableFilesystem;
   const evaluate =
     dependencies.evaluatePolicies ??
     ((runtime, source, context) =>
-      evaluateLoadedPolicies(runtime, source, completePolicyInitialEnvironment(environment), context));
+      core.evaluateLoadedPolicies(runtime, source, core.completePolicyInitialEnvironment(environment), context));
   let promptRelay: PermissionPromptRelay | undefined;
   let settings: PiSessionSettings = { autoApprove: false, showFullCommand: true };
   let activeModel: Model<any> | undefined;
   let modelRegistry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined;
 
   const refreshJudge = async () => {
-    setJudgeProvider(await buildJudgeProvider(settings.judgeModel, activeModel, modelRegistry));
+    core.setJudgeProvider(await buildJudgeProvider(core, settings.judgeModel, activeModel, modelRegistry));
   };
   const restoreSettings = async (ctx: ExtensionContext) => {
     const runtime = await ensureRuntime(ctx.cwd);
     settings = resolvePiSessionSettings(
       sessionEntries(ctx),
-      loadPiAdapterConfig(piAdapterConfigPath(runtime.config.configDirectory)),
+      loadPiAdapterConfig(piAdapterConfigPath(runtime.config.configDirectory), core),
     );
     rootPromptAutoApprove = settings.autoApprove;
     activeModel = ctx.model;
@@ -199,7 +188,7 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   // the prompt endpoint or forwards to the one it inherited.
   const ensurePromptRelay = async (ctx: ExtensionContext): Promise<PermissionPromptRelay> => {
     rootPromptContext = ctx;
-    promptRelay ??= await createPermissionPromptRelay({
+    promptRelay ??= await core.createPermissionPromptRelay({
       environment,
       prompt: async ({ title, message }) => {
         // Nested harnesses only forward policy defers. Apply the same session
@@ -382,8 +371,8 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
   pi.on("tool_call", async (event, ctx) => {
     if (event.toolName === "read") {
       const path = (event.input as { path?: string })?.path;
-      if (path && isSecretPath(path)) {
-        return { block: true, reason: SECRET_BLOCK_MESSAGE };
+      if (path && core.isSecretPath(path)) {
+        return { block: true, reason: core.secretBlockMessage };
       }
     }
     if (event.toolName !== "bash") {
@@ -416,8 +405,8 @@ export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDep
       }
     }
     // As in the other adapters, deterministic policy denial is considered first.
-    if (shouldInvokeJudge(source)) {
-      const verdict = await invokeJudge(source, ctx.signal);
+    if (core.shouldInvokeJudge(source)) {
+      const verdict = await core.invokeJudge(source, ctx.signal);
       if (verdict && !verdict.safe) {
         return { block: true, reason: verdict.reasoning };
       }
@@ -741,6 +730,7 @@ function sessionEntries(ctx: ExtensionContext): readonly unknown[] {
 }
 
 async function buildJudgeProvider(
+  core: HarnessCore,
   configured: string | undefined,
   active: Model<any> | undefined,
   registry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined,
@@ -758,15 +748,15 @@ async function buildJudgeProvider(
       const response = await runtime.completeSimple(
         model,
         {
-          systemPrompt: JUDGE_SYSTEM_PROMPT,
-          messages: [{ role: "user", content: buildJudgeUserPrompt(command), timestamp: Date.now() }],
+          systemPrompt: core.judgeSystemPrompt,
+          messages: [{ role: "user", content: core.buildJudgeUserPrompt(command), timestamp: Date.now() }],
         },
         { maxTokens: 256, temperature: 0, ...(signal === undefined ? {} : { signal }), maxRetries: 0 },
       );
       if (response.stopReason === "error") {
         throw new Error(response.errorMessage ?? "Judge request failed");
       }
-      return parseJudgeResponse(
+      return core.parseJudgeResponse(
         response.content
           .filter((block): block is { type: "text"; text: string } => block.type === "text")
           .map((block) => block.text)

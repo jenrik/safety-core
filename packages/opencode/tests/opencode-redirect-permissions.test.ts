@@ -2,14 +2,12 @@ import { beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  analyzeBashWithPolicies,
-  type ExecutableFilesystem,
-  type HarnessFileAccessRequest,
-  initBundledBashParser,
-  type LoadedPolicyRuntime,
-  type ValidatedBashPolicy,
-} from "../../core/src/index.ts";
+import type { LoadedPolicyRuntime } from "@safety-core/core";
+import { analyzeBashWithPolicies } from "../../core/src/authorization.ts";
+import type { HarnessFileAccessRequest } from "../../core/src/policy/file-permissions.ts";
+import type { ExecutableFilesystem } from "../../core/src/policy/filesystem.ts";
+import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
+import { initBundledBashParser } from "../../core/src/shell.ts";
 import {
   createOpenCodeFilePermissions,
   evaluateOpenCodePermission,

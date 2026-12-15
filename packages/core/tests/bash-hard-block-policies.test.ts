@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyzeBashWithPolicies, initBundledBashParser, type ValidatedBashPolicy } from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+import type { ValidatedBashPolicy } from "../src/policy/types.ts";
+import { initBundledBashParser } from "../src/shell.ts";
 
 const policies = ["secret-read", "unsupported-shell-source", "kubernetes/kubectl"].map((name) => {
   const path = new URL(`../../../policies/dsl/${name}.policy.json`, import.meta.url);

@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-import { analyzeBashWithPolicies, completePolicyInitialEnvironment, initBundledBashParser } from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
+import { initBundledBashParser } from "../src/shell.ts";
 
 const path = new URL("../../../policies/dsl/nix/nix-prefetch-url.policy.json", import.meta.url);
 const policy = createDslPolicy(compilePolicyDocument(parsePolicyDocument(readFileSync(path, "utf8"))), path.pathname);

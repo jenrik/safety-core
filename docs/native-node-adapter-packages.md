@@ -43,6 +43,12 @@ shared engine:
   condition and to `./dist/index.js` otherwise. Bun consumers — the adapters
   and their tests — therefore share one module instance instead of mixing
   source and build artifacts, while Node consumers keep the built entrypoint.
+- The core package root is the adapter contract, not a barrel for implementation
+  modules. It exports `createHarnessCore()` and intentional data types; adapters
+  route core behavior through the returned `HarnessCore` interface so tests can
+  substitute the implementation. Core and adapter unit tests may import
+  internal parsers, policy loaders, audit and protocol helpers from their
+  owning modules, but never through the package root.
 - A Nix extension directory therefore contains `index.ts` (a one-line
   re-export of the adapter entrypoint), `adapter/` (the harness package as laid
   out in the repository), `node_modules/@safety-core/core`, and the parser

@@ -3,19 +3,18 @@ import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
+import { createHarnessCore } from "@safety-core/core";
+import { completePolicyInitialEnvironment } from "../../core/src/bash/policy-environment.ts";
+import { JUDGE_SYSTEM_PROMPT } from "../../core/src/judge.ts";
+import { evaluateLoadedPolicies, loadPolicyRuntime } from "../../core/src/policy/runtime.ts";
+import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
 import {
-  type BashPolicyEvaluation,
-  completePolicyInitialEnvironment,
   createPermissionPromptServer,
-  evaluateLoadedPolicies,
   forwardPermissionPrompt,
-  initBundledBashParser,
-  JUDGE_SYSTEM_PROMPT,
-  type LoadedPolicyRuntime,
-  loadPolicyRuntime,
   SAFETY_CORE_PROMPT_SOCKET,
-  type ValidatedBashPolicy,
-} from "../../core/src/index.ts";
+} from "../../core/src/prompt.ts";
+import { initBundledBashParser } from "../../core/src/shell.ts";
 import type { PiExtensionDependencies } from "../extension.ts";
 import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
@@ -212,6 +211,40 @@ test("Pi blocks generic denial and prompts only generic defer", async () => {
     { hasUI: true, signal: undefined, ui: { confirm: async () => false, notify() {} } },
   );
   expect(deferred).toEqual({ block: true, reason: "Command requires policy approval" });
+});
+
+test("property: Pi routes 1,024 generated secret-path checks through its injected core", async () => {
+  const { createPiExtension } = await importIsolatedPiExtension();
+  const handlers = new Map<string, Function>();
+  const checked: string[] = [];
+  const core = {
+    ...createHarnessCore(),
+    isSecretPath: (path: string) => {
+      checked.push(path);
+      return path.startsWith("injected-secret-");
+    },
+  };
+  createPiExtension(
+    {
+      on: (name: string, handler: Function) => handlers.set(name, handler),
+      registerTool() {},
+      registerCommand() {},
+      appendEntry() {},
+    } as never,
+    { runtime: Promise.resolve(runtime), core },
+  );
+
+  for (let seed = 0; seed < 1_024; seed++) {
+    const path = `injected-secret-${seed}.txt`;
+    const result = await handlers.get("tool_call")!(
+      { toolName: "read", toolCallId: `read-${seed}`, input: { path } },
+      { ui: { notify() {} } },
+    );
+    expect(result, `seed ${seed}`).toMatchObject({ block: true, reason: expect.any(String) });
+  }
+  expect(checked).toHaveLength(1_024);
+  expect(checked[0]).toBe("injected-secret-0.txt");
+  expect(checked[1_023]).toBe("injected-secret-1023.txt");
 });
 
 test("Pi consumes Bash judge verdicts when rendered, completed, or shut down", async () => {

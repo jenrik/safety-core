@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { loadGlobalPolicyConfig } from "@safety-core/core";
+import { loadGlobalPolicyConfig } from "../../core/src/policy/config.ts";
 
 import {
   loadPiAdapterConfig,

@@ -11,7 +11,7 @@ import {
   type ResolvedWord,
   symbolicWordShape,
 } from "../src/bash/expand.ts";
-import { initBashParser, parseBashProgram } from "../src/index.ts";
+import { initBashParser, parseBashProgram } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-expand-"));
 

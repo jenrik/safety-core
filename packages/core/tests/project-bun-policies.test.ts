@@ -14,9 +14,11 @@ import "../../../.safety-core/bun-run.test.ts";
 import "../../../.safety-core/bun-test.test.ts";
 
 import { discoverLocalDslPolicies, generateLocalPolicyConfig } from "../../../scripts/dev-harness.ts";
-import { analyzeBashWithPolicies, completePolicyInitialEnvironment, initBundledBashParser } from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { type LoadedPolicySet, loadPolicySources } from "../src/policy/load.ts";
 import { loadPolicyRuntime } from "../src/policy/runtime.ts";
+import { initBundledBashParser } from "../src/shell.ts";
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const manifest = JSON.parse(readFileSync(resolve(root, ".safety-core/config.json"), "utf8")) as {

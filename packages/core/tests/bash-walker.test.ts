@@ -11,7 +11,8 @@ import { BASH_FUNCTIONS_CAPTURED_FACT, inheritedBashFunctionFact } from "../src/
 import type { BashExecutionTargetKind } from "../src/bash/resolution.ts";
 import { runSteps } from "../src/bash/runner.ts";
 import { walkProgram } from "../src/bash/walker.ts";
-import { type InvocationView, initBashParser, parseBashProgram } from "../src/index.ts";
+import type { InvocationView } from "../src/policy/types.ts";
+import { initBashParser, parseBashProgram } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-walker-"));
 

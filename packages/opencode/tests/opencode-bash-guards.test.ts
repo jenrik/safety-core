@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type BashPolicyEvaluation, type LoadedPolicyRuntime, loadPolicyRuntime } from "../../core/src/index.ts";
+import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
+import { loadPolicyRuntime } from "../../core/src/policy/runtime.ts";
 import { blockReason } from "../index.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 

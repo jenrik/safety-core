@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { fileURLToPath } from "node:url";
 
-import { completePolicyInitialEnvironment } from "../packages/core/src/index.ts";
+import { completePolicyInitialEnvironment } from "../packages/core/src/bash/policy-environment.ts";
 import { createPolicyTestSuite } from "../packages/core/src/policy/testing.ts";
 import type { InvocationView, ValidatedBashPolicy } from "../packages/core/src/policy/types.ts";
 

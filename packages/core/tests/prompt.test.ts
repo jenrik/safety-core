@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { createConnection, type Socket } from "node:net";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
+import { ClientHelloSchema, ServerHello_Failure, ServerHelloSchema } from "../src/prompt/gen/prompt_handshake_pb.ts";
 import {
   createPermissionPromptRelay,
   createPermissionPromptServer,
   forwardPermissionPrompt,
   SAFETY_CORE_PROMPT_ROOT_PID,
   SAFETY_CORE_PROMPT_SOCKET,
-} from "../src/index.ts";
-import { ClientHelloSchema, ServerHello_Failure, ServerHelloSchema } from "../src/prompt/gen/prompt_handshake_pb.ts";
+} from "../src/prompt.ts";
 
 test("permission prompt server forwards an exact request and decision over its Unix socket", async () => {
   const requests: Array<{ title: string; message: string }> = [];

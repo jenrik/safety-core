@@ -2,14 +2,14 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
+import { createHarnessCore } from "@safety-core/core";
 import {
-  type BashPolicyEvaluation,
   createPermissionPromptServer,
-  initBundledBashParser,
-  type LoadedPolicyRuntime,
   SAFETY_CORE_PROMPT_ROOT_PID,
   SAFETY_CORE_PROMPT_SOCKET,
-} from "../../core/src/index.ts";
+} from "../../core/src/prompt.ts";
+import { initBundledBashParser } from "../../core/src/shell.ts";
 import OpenCodeV2Plugin, {
   createOpenCodeV2PolicyRuntime,
   normalizeOpenCodeV2ToolName,
@@ -89,6 +89,28 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
   }
   await command!.execute({ untrusted: true });
   await cleanup!();
+});
+
+test("property: OpenCode routes 1,024 generated secret-path checks through its injected core", async () => {
+  const checked: string[] = [];
+  const core = {
+    ...createHarnessCore(),
+    isSecretPath: (path: string) => {
+      checked.push(path);
+      return path.startsWith("injected-secret-");
+    },
+  };
+  const policy = await createOpenCodeTestRuntime({ runtime, core });
+
+  for (let seed = 0; seed < 1_024; seed++) {
+    const path = `injected-secret-${seed}.txt`;
+    await expect(policy.before(toolEvent("read", "session", `read-${seed}`, { path })), `seed ${seed}`).rejects.toThrow(
+      "Blocked by safety policy",
+    );
+  }
+  expect(checked).toHaveLength(1_024);
+  expect(checked[0]).toBe("injected-secret-0.txt");
+  expect(checked[1_023]).toBe("injected-secret-1023.txt");
 });
 
 test("property: OpenCode v2 maps only the shell tool to the legacy bash policy across 1,024 names", () => {

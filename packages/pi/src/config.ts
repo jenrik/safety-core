@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import { PolicyStartupError } from "@safety-core/core";
+import { createHarnessCore, type HarnessCore } from "@safety-core/core";
 
 /**
  * Pi's own configuration file, next to the shared `config.json`. Pi owns this
@@ -53,7 +53,10 @@ export function piAdapterConfigPath(configDirectory: string): string {
  * adapter configuration is optional; anything present must be valid, so a
  * typo fails the session instead of silently changing safety behavior.
  */
-export function loadPiAdapterConfig(path: string): PiAdapterConfig {
+export function loadPiAdapterConfig(
+  path: string,
+  core: Pick<HarnessCore, "createPolicyStartupError"> = createHarnessCore(),
+): PiAdapterConfig {
   let bytes: Buffer;
   try {
     bytes = readFileSync(path);
@@ -61,42 +64,46 @@ export function loadPiAdapterConfig(path: string): PiAdapterConfig {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return DEFAULTS;
     }
-    throw new PolicyStartupError(path, "cannot read Pi adapter configuration", error);
+    throw core.createPolicyStartupError(path, "cannot read Pi adapter configuration", error);
   }
   let value: unknown;
   try {
     value = JSON.parse(bytes.toString("utf8"));
   } catch (error) {
-    throw new PolicyStartupError(path, "malformed JSON configuration", error);
+    throw core.createPolicyStartupError(path, "malformed JSON configuration", error);
   }
-  return parsePiAdapterConfig(value, path);
+  return parsePiAdapterConfig(value, path, core);
 }
 
-function parsePiAdapterConfig(value: unknown, path: string): PiAdapterConfig {
+function parsePiAdapterConfig(
+  value: unknown,
+  path: string,
+  core: Pick<HarnessCore, "createPolicyStartupError">,
+): PiAdapterConfig {
   if (value === undefined) {
     return DEFAULTS;
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new PolicyStartupError(path, "Pi adapter configuration must be an object");
+    throw core.createPolicyStartupError(path, "Pi adapter configuration must be an object");
   }
   const record = value as Record<string, unknown>;
   const unknownKey = Object.keys(record).find(
     (key) => key !== "autoApprove" && key !== "showFullCommand" && key !== "judgeModel",
   );
   if (unknownKey !== undefined) {
-    throw new PolicyStartupError(path, `unknown configuration key: ${unknownKey}`);
+    throw core.createPolicyStartupError(path, `unknown configuration key: ${unknownKey}`);
   }
   const autoApprove = record.autoApprove ?? false;
   if (typeof autoApprove !== "boolean") {
-    throw new PolicyStartupError(path, "autoApprove must be a boolean");
+    throw core.createPolicyStartupError(path, "autoApprove must be a boolean");
   }
   const judgeModel = record.judgeModel;
   if (judgeModel !== undefined && (typeof judgeModel !== "string" || judgeModel.length === 0)) {
-    throw new PolicyStartupError(path, "judgeModel must be a non-empty string");
+    throw core.createPolicyStartupError(path, "judgeModel must be a non-empty string");
   }
   const showFullCommand = record.showFullCommand ?? true;
   if (typeof showFullCommand !== "boolean") {
-    throw new PolicyStartupError(path, "showFullCommand must be a boolean");
+    throw core.createPolicyStartupError(path, "showFullCommand must be a boolean");
   }
   return Object.freeze({ autoApprove, showFullCommand, ...(judgeModel === undefined ? {} : { judgeModel }) });
 }

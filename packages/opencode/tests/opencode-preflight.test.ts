@@ -1,14 +1,13 @@
 import { beforeAll, expect, test } from "bun:test";
+import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
+import { analyzeBashWithPolicies } from "../../core/src/authorization.ts";
 import {
-  analyzeBashWithPolicies,
-  type BashPolicyEvaluation,
   checkBashFilePermissions,
   combineBashPermissionVerdicts,
   type HarnessFilePermission,
-  initBundledBashParser,
-  type LoadedPolicyRuntime,
-  type ValidatedBashPolicy,
-} from "../../core/src/index.ts";
+} from "../../core/src/policy/file-permissions.ts";
+import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
+import { initBundledBashParser } from "../../core/src/shell.ts";
 import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "../src/preflight.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 

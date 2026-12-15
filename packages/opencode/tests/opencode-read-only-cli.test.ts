@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "../../core/src/index.ts";
+import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
 import { createOpenCodeTestRuntime, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };

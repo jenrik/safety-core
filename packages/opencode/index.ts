@@ -2,26 +2,12 @@ import { resolve } from "node:path";
 
 import {
   type BashPolicyEvaluation,
-  buildJudgeUserPrompt,
-  checkBashFilePermissions,
-  completePolicyInitialEnvironment,
-  createPermissionPromptRelay,
-  createPolicyRuntimeReloader,
+  createHarnessCore,
   type ExecutableFilesystem,
-  evaluateLoadedPolicies,
+  type HarnessCore,
   type HarnessFilePermissions,
-  initBundledBashParser,
-  invokeJudge,
-  isSecretPath,
-  JUDGE_SYSTEM_PROMPT,
   type JudgeProvider,
   type LoadedPolicyRuntime,
-  loadPolicyRuntime,
-  nodeExecutableFilesystem,
-  parseJudgeResponse,
-  SECRET_BLOCK_MESSAGE,
-  setJudgeProvider,
-  shouldInvokeJudge,
 } from "@safety-core/core";
 
 import {
@@ -33,6 +19,7 @@ import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "./sr
 import { OPENCODE_POLICY_RELOAD_COMMAND } from "./src/reload.js";
 
 export interface OpenCodeV2PluginDependencies {
+  readonly core?: HarnessCore;
   readonly runtime?: LoadedPolicyRuntime;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
   readonly evaluatePolicies?: (
@@ -112,28 +99,30 @@ export async function createOpenCodeV2PolicyRuntime(
   dependencies: OpenCodeV2PluginDependencies,
   context: Pick<OpenCodeV2Context, "location" | "agent" | "session">,
 ): Promise<OpenCodeV2PolicyRuntime> {
-  await initBundledBashParser(import.meta.url);
+  const core = dependencies.core ?? createHarnessCore();
+  await core.initializeBashParser(import.meta.url);
   const cwd = context.location.directory;
   const environment = dependencies.environment ?? process.env;
-  const runtime = createPolicyRuntimeReloader(
-    dependencies.loadRuntime ?? ((directory: string) => loadPolicyRuntime(directory, environment)),
+  const runtime = core.createPolicyRuntimeReloader(
+    dependencies.loadRuntime ?? ((directory: string) => core.loadPolicyRuntime(directory, environment)),
     dependencies.runtime === undefined ? undefined : Promise.resolve(dependencies.runtime),
   );
   await runtime.ensure(cwd);
-  const executableFilesystem = dependencies.executableFilesystem ?? nodeExecutableFilesystem;
+  const executableFilesystem = dependencies.executableFilesystem ?? core.nodeExecutableFilesystem;
   const evaluate =
     dependencies.evaluatePolicies ??
     ((
       loaded: LoadedPolicyRuntime,
       source: string,
       policyContext?: { readonly cwd?: string; readonly executableFilesystem?: ExecutableFilesystem },
-    ) => evaluateLoadedPolicies(loaded, source, completePolicyInitialEnvironment(environment), policyContext));
+    ) =>
+      core.evaluateLoadedPolicies(loaded, source, core.completePolicyInitialEnvironment(environment), policyContext));
   const preflights = createOpenCodeBashPreflights();
   // OpenCode has no permission dialog of its own, so it forwards deferred
   // nested prompts to a root harness and never claims the root endpoint.
-  const promptRelay = await createPermissionPromptRelay({ disableServer: true, environment });
+  const promptRelay = await core.createPermissionPromptRelay({ disableServer: true, environment });
   let poisoned: string | undefined;
-  setJudgeProvider(buildOpenCodeJudgeProvider());
+  core.setJudgeProvider(buildOpenCodeJudgeProvider(core));
 
   const evaluateCommand = async (source: string, event: OpenCodeV2ToolEvent, workdir: string) => {
     const permissionContext: OpenCodeFilePermissionContext = {
@@ -142,7 +131,7 @@ export async function createOpenCodeV2PolicyRuntime(
       sessionID: event.sessionID,
       callID: event.id,
     };
-    return checkBashFilePermissions(
+    return core.checkBashFilePermissions(
       evaluate(runtime.current()!, source, { cwd: workdir, executableFilesystem }),
       dependencies.filePermissions?.(permissionContext) ??
         createOpenCodeFilePermissions(v2PermissionClient(context), permissionContext),
@@ -159,8 +148,8 @@ export async function createOpenCodeV2PolicyRuntime(
     async before(event) {
       const args = asRecord(event.input);
       const tool = normalizeOpenCodeV2ToolName(event.tool);
-      if (tool === "read" && isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
-        throw new Error(`Blocked by safety policy: ${SECRET_BLOCK_MESSAGE}`);
+      if (tool === "read" && core.isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
+        throw new Error(`Blocked by safety policy: ${core.secretBlockMessage}`);
       }
       if (tool !== "bash") {
         return;
@@ -183,8 +172,8 @@ export async function createOpenCodeV2PolicyRuntime(
         throw new Error(blockReason(result));
       }
       try {
-        if (shouldInvokeJudge(source)) {
-          const verdict = await invokeJudge(source);
+        if (core.shouldInvokeJudge(source)) {
+          const verdict = await core.invokeJudge(source);
           if (verdict && !verdict.safe) {
             throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
           }
@@ -320,17 +309,17 @@ type JudgeOptions = {
   readonly baseUrl?: string;
 };
 
-export function buildOpenCodeJudgeProvider(): JudgeProvider | null {
+export function buildOpenCodeJudgeProvider(core: HarnessCore = createHarnessCore()): JudgeProvider | null {
   if (process.env.ANTHROPIC_API_KEY) {
-    return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY });
+    return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY }, core);
   }
   if (process.env.OPENAI_API_KEY) {
-    return createOpenAIJudge({ apiKey: process.env.OPENAI_API_KEY });
+    return createOpenAIJudge({ apiKey: process.env.OPENAI_API_KEY }, core);
   }
   return null;
 }
 
-export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
+export function createAnthropicJudge(options: JudgeOptions, core: HarnessCore = createHarnessCore()): JudgeProvider {
   const baseUrl = options.baseUrl ?? process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com/v1";
   const hasAuthToken = Boolean(process.env.ANTHROPIC_AUTH_TOKEN);
   return async (command, signal) => {
@@ -346,8 +335,8 @@ export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
         body: JSON.stringify({
           model: options.model ?? "claude-haiku-4-5",
           max_tokens: 256,
-          system: JUDGE_SYSTEM_PROMPT,
-          messages: [{ role: "user", content: buildJudgeUserPrompt(command) }],
+          system: core.judgeSystemPrompt,
+          messages: [{ role: "user", content: core.buildJudgeUserPrompt(command) }],
         }),
         ...(signal === undefined ? {} : { signal }),
       });
@@ -355,7 +344,7 @@ export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
         return unavailable(response.status);
       }
       const body = (await response.json()) as { content?: Array<{ type: string; text?: string }> };
-      return parseJudgeResponse(
+      return core.parseJudgeResponse(
         body.content
           ?.filter((content) => content.type === "text")
           .map((content) => content.text ?? "")
@@ -370,7 +359,7 @@ export function createAnthropicJudge(options: JudgeOptions): JudgeProvider {
   };
 }
 
-export function createOpenAIJudge(options: JudgeOptions): JudgeProvider {
+export function createOpenAIJudge(options: JudgeOptions, core: HarnessCore = createHarnessCore()): JudgeProvider {
   const baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
   return async (command, signal) => {
     try {
@@ -382,8 +371,8 @@ export function createOpenAIJudge(options: JudgeOptions): JudgeProvider {
           max_tokens: 256,
           temperature: 0,
           messages: [
-            { role: "system", content: JUDGE_SYSTEM_PROMPT },
-            { role: "user", content: buildJudgeUserPrompt(command) },
+            { role: "system", content: core.judgeSystemPrompt },
+            { role: "user", content: core.buildJudgeUserPrompt(command) },
           ],
         }),
         ...(signal === undefined ? {} : { signal }),
@@ -392,7 +381,7 @@ export function createOpenAIJudge(options: JudgeOptions): JudgeProvider {
         return unavailable(response.status);
       }
       const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      return parseJudgeResponse(body.choices?.[0]?.message?.content ?? "");
+      return core.parseJudgeResponse(body.choices?.[0]?.message?.content ?? "");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         throw error;

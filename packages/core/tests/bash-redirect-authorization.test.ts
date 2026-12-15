@@ -1,18 +1,12 @@
 import { beforeAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import {
-  analyzeBashWithPolicies,
-  type BashPolicyEvent,
-  checkBashFilePermissions,
-  type HarnessFileAccessRequest,
-  type InvocationView,
-  initBundledBashParser,
-  parseBashProgram,
-  type ValidatedBashPolicy,
-} from "../src/index.ts";
+import { analyzeBashWithPolicies } from "../src/authorization.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
+import { checkBashFilePermissions, type HarnessFileAccessRequest } from "../src/policy/file-permissions.ts";
+import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../src/policy/types.ts";
+import { initBundledBashParser, parseBashProgram } from "../src/shell.ts";
 
 beforeAll(initBundledBashParser);
 const allow: ValidatedBashPolicy = {
