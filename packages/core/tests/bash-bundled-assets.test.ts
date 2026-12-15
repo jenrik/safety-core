@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { resolveBundledBashAssets } from "../src/shell.ts";
+import { BashParserFailure, BundledBashParser, resolveBundledBashAssets } from "../src/shell.ts";
 
 const root = resolve(import.meta.dir, "../../..");
 const fixtures: string[] = [];
@@ -28,6 +28,25 @@ test("resolves generated source, packed core, and source Pi adapter grammars ind
       runtimePath,
     });
   }
+});
+
+test("wraps missing grammar assets in a fail-closed parser failure", async () => {
+  const runtimePath = join(root, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm");
+  let failure: unknown;
+  try {
+    await BundledBashParser.create({
+      grammarPath: join(tmpdir(), "safety-core-missing-tree-sitter-bash.wasm"),
+      runtimePath,
+    });
+  } catch (error) {
+    failure = error;
+  }
+
+  expect(failure).toBeInstanceOf(BashParserFailure);
+  expect(failure).toMatchObject({
+    code: "SAFETY_CORE_BASH_PARSER_FAILURE",
+    cause: expect.anything(),
+  });
 });
 
 test("property: standalone bundle roots resolve their grammar across 1,024 caller depths", () => {

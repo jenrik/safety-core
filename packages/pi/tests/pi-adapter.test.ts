@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
-import { createHarnessCore } from "@safety-core/core";
+import { HarnessCore } from "@safety-core/core";
 import { completePolicyInitialEnvironment } from "../../core/src/bash/policy-environment.ts";
 import { JUDGE_SYSTEM_PROMPT } from "../../core/src/judge.ts";
 import { evaluateLoadedPolicies, loadPolicyRuntime } from "../../core/src/policy/runtime.ts";
@@ -14,7 +14,7 @@ import {
   forwardPermissionPrompt,
   SAFETY_CORE_PROMPT_SOCKET,
 } from "../../core/src/prompt.ts";
-import { initBundledBashParser } from "../../core/src/shell.ts";
+import { BundledBashParser, resolveBundledBashAssets } from "../../core/src/shell.ts";
 import type { PiExtensionDependencies } from "../extension.ts";
 import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
@@ -120,7 +120,7 @@ const deny: BashPolicyEvaluation = {
 const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: false }, events: [], traces: [] };
 
 test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash functions", async () => {
-  await initBundledBashParser();
+  const parser = await BundledBashParser.create(resolveBundledBashAssets(import.meta.url));
   const { createOpenCodeV2PolicyRuntime } = await import("../../opencode/index.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("../../opencode/tests/opencode-v2-runtime.ts");
   const { createPiExtension } = await importIsolatedPiExtension();
@@ -162,7 +162,7 @@ test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash fu
       environment["BASH_FUNC_helm%%"] = body;
     }
     expect(
-      evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(environment)).decision,
+      evaluateLoadedPolicies(loaded, "helm list", completePolicyInitialEnvironment(environment), { parser }).decision,
       body ?? "absent",
     ).toBe(allowed ? "allow" : "defer");
     const event = toolEvent("shell", "session", "helm", { command: "helm list" });
@@ -218,7 +218,7 @@ test("property: Pi routes 1,024 generated secret-path checks through its injecte
   const handlers = new Map<string, Function>();
   const checked: string[] = [];
   const core = {
-    ...createHarnessCore(),
+    ...new HarnessCore(),
     isSecretPath: (path: string) => {
       checked.push(path);
       return path.startsWith("injected-secret-");
@@ -652,6 +652,8 @@ test("Pi propagates policy startup failure and no active session can evaluate af
   const { createPiExtension } = await importIsolatedPiExtension();
   const handlers = new Map<string, Function>();
   let evaluations = 0;
+  const startupFailure = Promise.reject(new Error("startup failure"));
+  void startupFailure.catch(() => {});
   createPiExtension(
     {
       on: (name: string, handler: Function) => handlers.set(name, handler),
@@ -660,7 +662,7 @@ test("Pi propagates policy startup failure and no active session can evaluate af
       appendEntry() {},
     } as never,
     {
-      runtime: Promise.reject(new Error("startup failure")),
+      runtime: startupFailure,
       evaluatePolicies: () => {
         evaluations++;
         return defer;

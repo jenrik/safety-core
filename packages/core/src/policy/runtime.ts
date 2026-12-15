@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import type { ExecutableFilesystem } from "./filesystem.js";
 import { type LoadedPolicySet, type LoadedPolicySource, loadPolicySet, loadPolicySources } from "./load.js";
+import type { BashParser } from "../shell.js";
 
 export interface LoadedPolicyRuntime {
   readonly config: GlobalPolicyConfig;
@@ -115,10 +116,15 @@ export async function loadPolicyRuntimeManifest(manifest: PolicyRuntimeManifest)
 export function evaluateLoadedPolicies(
   runtime: LoadedPolicyRuntime,
   source: string,
-  initialEnvironment?: BashInitialEnvironment,
-  context: { readonly cwd?: string; readonly executableFilesystem?: ExecutableFilesystem } = {},
+  initialEnvironment: BashInitialEnvironment | undefined,
+  context: {
+    readonly parser: BashParser;
+    readonly cwd?: string;
+    readonly executableFilesystem?: ExecutableFilesystem;
+  },
 ): BashPolicyEvaluation {
   return analyzeBashWithPolicies({
+    parser: context.parser,
     source,
     limits: runtime.limits,
     policies: runtime.policySet.policies,

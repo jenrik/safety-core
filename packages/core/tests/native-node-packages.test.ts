@@ -90,7 +90,7 @@ test("core package declares its executable and vendors the grammar source", () =
   }
 });
 
-test("the Node core package root exports only its mockable runtime factory", () => {
+test("the Node core package root exports only its mockable runtime class", () => {
   const exports = JSON.parse(
     run(
       "node",
@@ -105,7 +105,7 @@ test("the Node core package root exports only its mockable runtime factory", () 
       root,
     ),
   );
-  expect(exports).toEqual(["createHarnessCore"]);
+  expect(exports).toEqual(["HarnessCore"]);
 });
 
 test("packed core includes the reproducibly generated patched Bash grammar", () => {

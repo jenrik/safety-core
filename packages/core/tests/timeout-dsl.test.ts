@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
 import type { InvocationView } from "../src/policy/types.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const timeoutPath = new URL("../../../policies/dsl/timeout.policy.json", import.meta.url);
 const timeoutPolicy = createDslPolicy(
@@ -23,7 +25,7 @@ const known = (value: string): TestWord => ({ kind: "known", value });
 const unknown = (): TestWord => ({ kind: "unknown", reason: { kind: "expansion" } });
 
 beforeAll(async () => {
-  await initBundledBashParser();
+  await bashTest.initialize(import.meta.url);
 });
 
 function timeoutDecision(argv: readonly TestWord[], overrides: Record<string, unknown> = {}): string {

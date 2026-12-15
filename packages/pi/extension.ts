@@ -4,9 +4,9 @@ import { createBashTool, createBashToolDefinition, getSettingsListTheme } from "
 import { Container, type SettingItem, SettingsList, Text } from "@earendil-works/pi-tui";
 import {
   type BashPolicyEvaluation,
-  createHarnessCore,
+  HarnessCore,
   type ExecutableFilesystem,
-  type HarnessCore,
+  type IHarnessCore,
   type JudgeProvider,
   type LoadedPolicyRuntime,
   type PermissionPromptRelay,
@@ -22,7 +22,7 @@ import {
 import { clearJudgeVerdict, clearJudgeVerdicts, getJudgeVerdict, setJudgeVerdict } from "./src/judge-verdicts.js";
 
 export interface PiExtensionDependencies {
-  readonly core?: HarnessCore;
+  readonly core?: IHarnessCore;
   readonly runtime?: Promise<LoadedPolicyRuntime>;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
   readonly evaluatePolicies?: (
@@ -116,7 +116,7 @@ let rootPromptContext: ExtensionContext | undefined;
 let rootPromptAutoApprove = false;
 
 export function createPiExtension(pi: ExtensionAPI, dependencies: PiExtensionDependencies = {}) {
-  const core = dependencies.core ?? createHarnessCore();
+  const core = dependencies.core ?? new HarnessCore();
   const parserReady = core.initializeBashParser();
   void parserReady.catch(() => {});
   const environment = dependencies.environment ?? process.env;
@@ -730,7 +730,7 @@ function sessionEntries(ctx: ExtensionContext): readonly unknown[] {
 }
 
 async function buildJudgeProvider(
-  core: HarnessCore,
+  core: IHarnessCore,
   configured: string | undefined,
   active: Model<any> | undefined,
   registry: { getAvailable(): Model<any>[]; getAll(): Model<any>[] } | undefined,

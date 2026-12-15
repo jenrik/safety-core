@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
 import type { InvocationView } from "../src/policy/types.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const teePath = new URL("../../../policies/dsl/tee.policy.json", import.meta.url);
 const teePolicy = createDslPolicy(
@@ -16,7 +18,7 @@ const teePolicy = createDslPolicy(
 );
 
 beforeAll(async () => {
-  await initBundledBashParser();
+  await bashTest.initialize(import.meta.url);
 });
 
 function decision(

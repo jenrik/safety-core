@@ -1,17 +1,19 @@
 import { beforeAll, expect, test } from "bun:test";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
-import { analyzeBashWithPolicies } from "../../core/src/authorization.ts";
+import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import {
   checkBashFilePermissions,
   combineBashPermissionVerdicts,
   type HarnessFilePermission,
 } from "../../core/src/policy/file-permissions.ts";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
-import { initBundledBashParser } from "../../core/src/shell.ts";
 import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "../src/preflight.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
-beforeAll(initBundledBashParser);
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
+
+beforeAll(() => bashTest.initialize(import.meta.url));
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 const commandPolicy: ValidatedBashPolicy = {
   source: { canonicalPath: "/fixture.policy.json" },

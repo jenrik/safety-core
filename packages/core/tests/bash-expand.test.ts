@@ -11,16 +11,21 @@ import {
   type ResolvedWord,
   symbolicWordShape,
 } from "../src/bash/expand.ts";
-import { initBashParser, parseBashProgram } from "../src/shell.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-expand-"));
+const bashTest = createBashTestHarness();
+const { parseBashProgram } = bashTest;
 
 beforeAll(async () => {
   mkdirSync(join(wasmDir, "node_modules"), { recursive: true });
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));

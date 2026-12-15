@@ -2,17 +2,24 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Parser } from "web-tree-sitter";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 
-import { initBashParser, parseBashProgram } from "../src/shell.ts";
+import { BashParserFailure, BundledBashParser, resolveBundledBashAssets } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-cst-"));
+const bashTest = createBashTestHarness();
+const { parseBashProgram } = bashTest;
 
 beforeAll(async () => {
   mkdirSync(join(wasmDir, "node_modules"), { recursive: true });
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
@@ -25,6 +32,29 @@ function programFor(source: string) {
   }
   return result;
 }
+
+describe("BundledBashParser", () => {
+  test("independent parser instances preserve projections for valid and malformed input", async () => {
+    const assets = resolveBundledBashAssets(import.meta.url);
+    const first = await BundledBashParser.create({
+      grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+      runtimePath: assets.runtimePath,
+    });
+    const second = await BundledBashParser.create(assets);
+    expect(first).not.toBe(second);
+
+    for (let index = 0; index < 64; index++) {
+      for (const source of [`echo value-${index}`, `first-${index}; if true; then broken`]) {
+        expect(first.parse(source), source).toEqual(second.parse(source));
+      }
+    }
+  });
+
+  test("throws a parser failure if Tree-sitter returns no syntax tree", () => {
+    const parser = new BundledBashParser({ parse: () => null } as unknown as Parser);
+    expect(() => parser.parse("echo value")).toThrow(BashParserFailure);
+  });
+});
 
 describe("parseBashProgram", () => {
   test("projects bracket predicates as commands with Bash words, redirects and spans", () => {

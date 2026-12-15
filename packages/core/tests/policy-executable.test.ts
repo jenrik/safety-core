@@ -2,14 +2,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import type { BindingValue } from "../src/bash/environment.ts";
 import { matchesExecutableSelector, resolveExecutableIdentity } from "../src/policy/executable.ts";
 import type { ExecutableFilesystem, ExecutableFilesystemLookup } from "../src/policy/filesystem.ts";
 import type { PermissionBashPolicy, PolicyDecision } from "../src/policy/types.ts";
-import { initBashParser } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-executable-"));
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 const known = (value: string): BindingValue => Object.freeze({ kind: "known", value });
 const executable = Object.freeze({
   kind: "entry" as const,
@@ -23,7 +24,10 @@ beforeAll(async () => {
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));

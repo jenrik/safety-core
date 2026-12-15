@@ -4,12 +4,13 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../src/policy/types.ts";
-import { initBashParser } from "../src/shell.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-events-"));
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 const allow = Object.freeze({
   kind: "allow" as const,
   reason: Object.freeze([{ kind: "literal" as const, value: "covered" }]),
@@ -24,7 +25,10 @@ beforeAll(async () => {
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));

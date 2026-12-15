@@ -1,18 +1,20 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
 import type { ValidatedBashPolicy } from "../src/policy/types.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const policies = ["secret-read", "unsupported-shell-source", "kubernetes/kubectl"].map((name) => {
   const path = new URL(`../../../policies/dsl/${name}.policy.json`, import.meta.url);
   return createDslPolicy(compilePolicyDocument(parsePolicyDocument(readFileSync(path, "utf8"))), path.pathname);
 });
 
-beforeAll(initBundledBashParser);
+beforeAll(() => bashTest.initialize(import.meta.url));
 
 function decision(source: string, activePolicies: readonly ValidatedBashPolicy[] = policies): string {
   return analyzeBashWithPolicies({

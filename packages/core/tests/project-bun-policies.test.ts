@@ -14,11 +14,13 @@ import "../../../.safety-core/bun-run.test.ts";
 import "../../../.safety-core/bun-test.test.ts";
 
 import { discoverLocalDslPolicies, generateLocalPolicyConfig } from "../../../scripts/dev-harness.ts";
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { type LoadedPolicySet, loadPolicySources } from "../src/policy/load.ts";
 import { loadPolicyRuntime } from "../src/policy/runtime.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const manifest = JSON.parse(readFileSync(resolve(root, ".safety-core/config.json"), "utf8")) as {
@@ -47,8 +49,7 @@ function analyze(source: string) {
 }
 
 beforeAll(async () => {
-  await initBundledBashParser();
-  await policySet();
+  await bashTest.initialize(import.meta.url);
 });
 
 test("project manifest selects exactly the two co-located bun policies", async () => {

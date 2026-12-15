@@ -44,9 +44,9 @@ shared engine:
   and their tests — therefore share one module instance instead of mixing
   source and build artifacts, while Node consumers keep the built entrypoint.
 - The core package root is the adapter contract, not a barrel for implementation
-  modules. It exports `createHarnessCore()` and intentional data types; adapters
-  route core behavior through the returned `HarnessCore` interface so tests can
-  substitute the implementation. Core and adapter unit tests may import
+  modules. It exports `DefaultHarnessCore` and intentional data types; adapters
+  construct it and route core behavior through the `HarnessCore` interface so
+  tests can substitute the implementation. Core and adapter unit tests may import
   internal parsers, policy loaders, audit and protocol helpers from their
   owning modules, but never through the package root.
 - A Nix extension directory therefore contains `index.ts` (a one-line

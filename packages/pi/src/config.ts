@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import { createHarnessCore, type HarnessCore } from "@safety-core/core";
+import { HarnessCore, type IHarnessCore } from "@safety-core/core";
 
 /**
  * Pi's own configuration file, next to the shared `config.json`. Pi owns this
@@ -55,7 +55,7 @@ export function piAdapterConfigPath(configDirectory: string): string {
  */
 export function loadPiAdapterConfig(
   path: string,
-  core: Pick<HarnessCore, "createPolicyStartupError"> = createHarnessCore(),
+  core: Pick<IHarnessCore, "createPolicyStartupError"> = new HarnessCore(),
 ): PiAdapterConfig {
   let bytes: Buffer;
   try {
@@ -78,7 +78,7 @@ export function loadPiAdapterConfig(
 function parsePiAdapterConfig(
   value: unknown,
   path: string,
-  core: Pick<HarnessCore, "createPolicyStartupError">,
+  core: Pick<IHarnessCore, "createPolicyStartupError">,
 ): PiAdapterConfig {
   if (value === undefined) {
     return DEFAULTS;

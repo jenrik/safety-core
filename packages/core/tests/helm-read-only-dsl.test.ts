@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const path = new URL("../../../policies/dsl/kubernetes/helm-read-only.policy.json", import.meta.url);
 const policy = createDslPolicy(compilePolicyDocument(parsePolicyDocument(readFileSync(path, "utf8"))), path.pathname);
@@ -45,7 +47,7 @@ function permutations<T>(values: readonly T[]): T[][] {
 
 describe("helm read-only DSL policy", () => {
   test("a PATH-launched child of strace is eligible even when Bash has an imported helm function", async () => {
-    await initBundledBashParser();
+    await bashTest.initialize(import.meta.url);
     const result = analyzeBashWithPolicies({
       source: "strace -f helm list",
       initialEnvironment: completePolicyInitialEnvironment({ "BASH_FUNC_helm%%": "() { gh unsafe; }" }),

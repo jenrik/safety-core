@@ -18,7 +18,7 @@ import { nodeExecutableFilesystem } from "./policy/filesystem.js";
 import { evaluateLoadedPolicies, loadPolicyRuntime } from "./policy/runtime.js";
 import { resolvePolicyTestInvocation } from "./policy/test-invocation.js";
 import { createExplainTrace, renderExplainTrace } from "./policy/trace.js";
-import { initBundledBashParser } from "./shell.js";
+import { BundledBashParser, resolveBundledBashAssets } from "./shell.js";
 
 export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<void> {
   try {
@@ -145,7 +145,7 @@ export function createProgram(): Command {
         // Config discovery may consult the ambient environment; policy
         // evaluation itself is hermetic and driven only by the flags.
         const runtime = await loadPolicyRuntime(cwd, process.env, paths.config, paths.projectConfig);
-        await initBundledBashParser();
+        const parser = await BundledBashParser.create(resolveBundledBashAssets(import.meta.url));
         const evaluation = evaluateLoadedPolicies(
           runtime,
           source,
@@ -155,7 +155,7 @@ export function createProgram(): Command {
             inheritEnv: options.inheritEnv === true,
             ambient: process.env,
           }),
-          { cwd, executableFilesystem: nodeExecutableFilesystem },
+          { cwd, executableFilesystem: nodeExecutableFilesystem, parser },
         );
         process.stdout.write(renderExplainTrace(createExplainTrace(runtime, evaluation), options.json === true));
       },

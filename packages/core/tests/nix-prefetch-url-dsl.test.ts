@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { completePolicyInitialEnvironment } from "../src/bash/policy-environment.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { parsePolicyDocument } from "../src/policy/dsl/validate.ts";
-import { initBundledBashParser } from "../src/shell.ts";
+
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 const path = new URL("../../../policies/dsl/nix/nix-prefetch-url.policy.json", import.meta.url);
 const policy = createDslPolicy(compilePolicyDocument(parsePolicyDocument(readFileSync(path, "utf8"))), path.pathname);
@@ -125,7 +127,7 @@ describe("nix-prefetch-url read-only DSL policy", () => {
   });
 
   test("permits statically resolved URL bindings and defers unresolved bindings", async () => {
-    await initBundledBashParser();
+    await bashTest.initialize(import.meta.url);
     const resolved = analyzeBashWithPolicies({
       source: 'url=https://example.test/source.tar.gz; nix-prefetch-url "$url"',
       initialEnvironment: completePolicyInitialEnvironment({}),

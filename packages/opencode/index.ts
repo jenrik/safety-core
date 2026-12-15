@@ -2,9 +2,9 @@ import { resolve } from "node:path";
 
 import {
   type BashPolicyEvaluation,
-  createHarnessCore,
+  HarnessCore,
   type ExecutableFilesystem,
-  type HarnessCore,
+  type IHarnessCore,
   type HarnessFilePermissions,
   type JudgeProvider,
   type LoadedPolicyRuntime,
@@ -19,7 +19,7 @@ import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "./sr
 import { OPENCODE_POLICY_RELOAD_COMMAND } from "./src/reload.js";
 
 export interface OpenCodeV2PluginDependencies {
-  readonly core?: HarnessCore;
+  readonly core?: IHarnessCore;
   readonly runtime?: LoadedPolicyRuntime;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
   readonly evaluatePolicies?: (
@@ -99,7 +99,7 @@ export async function createOpenCodeV2PolicyRuntime(
   dependencies: OpenCodeV2PluginDependencies,
   context: Pick<OpenCodeV2Context, "location" | "agent" | "session">,
 ): Promise<OpenCodeV2PolicyRuntime> {
-  const core = dependencies.core ?? createHarnessCore();
+  const core: IHarnessCore = dependencies.core ?? new HarnessCore();
   await core.initializeBashParser(import.meta.url);
   const cwd = context.location.directory;
   const environment = dependencies.environment ?? process.env;
@@ -160,6 +160,7 @@ export async function createOpenCodeV2PolicyRuntime(
       const source = String(args.command ?? "");
       const workdir = typeof args.workdir === "string" ? resolve(cwd, args.workdir) : cwd;
       const token = preflights.begin({ sessionID: event.sessionID, callID: event.id }, source, workdir, event.input);
+
       let result: BashPolicyEvaluation;
       try {
         result = await evaluateCommand(source, event, workdir);
@@ -167,10 +168,12 @@ export async function createOpenCodeV2PolicyRuntime(
         preflights.discard(token);
         throw new Error(poison(error));
       }
+
       if (result.decision === "deny") {
         preflights.discard(token);
         throw new Error(blockReason(result));
       }
+
       try {
         if (core.shouldInvokeJudge(source)) {
           const verdict = await core.invokeJudge(source);
@@ -182,6 +185,7 @@ export async function createOpenCodeV2PolicyRuntime(
         preflights.discard(token);
         throw error;
       }
+
       preflights.complete(token, result);
     },
     after(event) {
@@ -309,7 +313,7 @@ type JudgeOptions = {
   readonly baseUrl?: string;
 };
 
-export function buildOpenCodeJudgeProvider(core: HarnessCore = createHarnessCore()): JudgeProvider | null {
+export function buildOpenCodeJudgeProvider(core: IHarnessCore = new HarnessCore()): JudgeProvider | null {
   if (process.env.ANTHROPIC_API_KEY) {
     return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY }, core);
   }
@@ -319,7 +323,7 @@ export function buildOpenCodeJudgeProvider(core: HarnessCore = createHarnessCore
   return null;
 }
 
-export function createAnthropicJudge(options: JudgeOptions, core: HarnessCore = createHarnessCore()): JudgeProvider {
+export function createAnthropicJudge(options: JudgeOptions, core: IHarnessCore = new HarnessCore()): JudgeProvider {
   const baseUrl = options.baseUrl ?? process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com/v1";
   const hasAuthToken = Boolean(process.env.ANTHROPIC_AUTH_TOKEN);
   return async (command, signal) => {
@@ -359,7 +363,7 @@ export function createAnthropicJudge(options: JudgeOptions, core: HarnessCore = 
   };
 }
 
-export function createOpenAIJudge(options: JudgeOptions, core: HarnessCore = createHarnessCore()): JudgeProvider {
+export function createOpenAIJudge(options: JudgeOptions, core: IHarnessCore = new HarnessCore()): JudgeProvider {
   const baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
   return async (command, signal) => {
     try {

@@ -12,16 +12,21 @@ import type { BashExecutionTargetKind } from "../src/bash/resolution.ts";
 import { runSteps } from "../src/bash/runner.ts";
 import { walkProgram } from "../src/bash/walker.ts";
 import type { InvocationView } from "../src/policy/types.ts";
-import { initBashParser, parseBashProgram } from "../src/shell.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-walker-"));
+const bashTest = createBashTestHarness();
+const { parseBashProgram } = bashTest;
 
 beforeAll(async () => {
   mkdirSync(join(wasmDir, "node_modules"), { recursive: true });
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
@@ -270,6 +275,41 @@ describe("stateful Bash statement walker", () => {
         value: nestedSource.startsWith("denied") ? "denied-command" : "allowed-command",
       });
     }
+  });
+
+  test("uses the injected parser for top-level, nested-source, and inherited-function input", () => {
+    const sources: string[] = [];
+    const delegate = bashTest.parser;
+    const parser = {
+      parse(source: string) {
+        sources.push(source);
+        return delegate.parse(source);
+      },
+    };
+    const environment = fromInitialEnvironment({
+      [BASH_FUNCTIONS_CAPTURED_FACT]: "__SAFETY_CORE_PRESENT",
+      "BASH_FUNC_inherited%%": "() { git --version; }",
+      [inheritedBashFunctionFact("inherited")]: "__SAFETY_CORE_PRESENT",
+    });
+    const result = analyzeWith(
+      "route",
+      (request) =>
+        request.command.executable?.kind === "known" && request.command.executable.value === "route"
+          ? request.continueWithSource("inherited", undefined, { newShell: "bash" })
+          : safe(),
+      environment,
+      {},
+      parser,
+    );
+
+    expect(sources).toContain("route");
+    expect(sources).toContain("inherited");
+    expect(sources).toContain("inherited() { git --version; }");
+    expect(
+      result.invocations.some(
+        (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "git",
+      ),
+    ).toBeTrue();
   });
 
   test("property: invocation targets consume work budgets but not source depth", () => {
@@ -946,7 +986,7 @@ interface DispatchRequestLike {
   readonly continueWithSource: (
     source: string,
     environment?: ReturnType<typeof fromInitialEnvironment>,
-    options?: { readonly isolate?: boolean },
+    options?: { readonly isolate?: boolean; readonly newShell?: "bash" | "other" },
   ) => unknown;
   readonly continueWithInvocation: (
     words: readonly ResolvedWord[],
@@ -986,14 +1026,15 @@ function analyzeWith(
   dispatch: (request: DispatchRequestLike) => unknown,
   environment = fromInitialEnvironment({ [BASH_FUNCTIONS_CAPTURED_FACT]: "__SAFETY_CORE_PRESENT" }),
   limits: Partial<Parameters<typeof runSteps>[1]> = {},
+  parser = bashTest.parser,
 ) {
-  const program = parseBashProgram(source);
+  const program = parser.parse(source);
   expect(program.kind).toBe("program");
   if (program.kind !== "program") {
     throw new Error(program.reason);
   }
 
-  return analyzeProgram(program, dispatch, environment, limits);
+  return analyzeProgram(program, dispatch, environment, limits, undefined, parser);
 }
 
 function analyzeInDirectory(
@@ -1016,6 +1057,7 @@ function analyzeProgram(
   environment = fromInitialEnvironment(),
   limits: Partial<Parameters<typeof runSteps>[1]> = {},
   cwd?: string,
+  parser = bashTest.parser,
 ) {
   const invocations: NormalizedCommand[] = [];
   const depths: number[] = [];
@@ -1023,6 +1065,7 @@ function analyzeProgram(
   const policyInvocations: InvocationView[] = [];
   const initial = walkProgram(program, {
     environment,
+    parser,
     preflightCommand,
     ...(cwd !== undefined ? { cwd } : {}),
     recordPolicyEvent: (event) => {

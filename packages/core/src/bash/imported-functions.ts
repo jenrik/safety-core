@@ -1,4 +1,4 @@
-import { parseBashProgram } from "../shell.js";
+import type { BashParser } from "../shell.js";
 import type { BashFunction } from "./cst.js";
 import { type Environment, modeledBindings } from "./environment.js";
 import { exportedBashFunctionName } from "./policy-environment.js";
@@ -21,7 +21,11 @@ export function markImportedBashFunction(definition: BashFunction): void {
 }
 
 /** Interpret the same exported entries Bash imports at startup, without executing them. */
-export function importBashFunctions(environment: Environment, parent?: BashShellState): ImportedBashFunctions {
+export function importBashFunctions(
+  parser: BashParser,
+  environment: Environment,
+  parent?: BashShellState,
+): ImportedBashFunctions {
   const definitions: BashFunction[] = [];
   let invalid = false;
   for (const [key, binding] of Object.entries(modeledBindings(environment).values)) {
@@ -43,7 +47,7 @@ export function importBashFunctions(environment: Environment, parent?: BashShell
       continue;
     }
     const source = `${name}${binding.value}`;
-    const parsed = parseBashProgram(source);
+    const parsed = parser.parse(source);
     const definition = parsed.kind === "program" && parsed.statements.length === 1 ? parsed.statements[0] : undefined;
     if (
       definition?.kind !== "function" ||

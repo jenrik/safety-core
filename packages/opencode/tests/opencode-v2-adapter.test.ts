@@ -3,13 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
-import { createHarnessCore } from "@safety-core/core";
+import { HarnessCore } from "@safety-core/core";
 import {
   createPermissionPromptServer,
   SAFETY_CORE_PROMPT_ROOT_PID,
   SAFETY_CORE_PROMPT_SOCKET,
 } from "../../core/src/prompt.ts";
-import { initBundledBashParser } from "../../core/src/shell.ts";
 import OpenCodeV2Plugin, {
   createOpenCodeV2PolicyRuntime,
   normalizeOpenCodeV2ToolName,
@@ -32,7 +31,6 @@ beforeAll(async () => {
       bashAnalysis: { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 },
     }),
   );
-  await initBundledBashParser();
 });
 
 afterAll(() => {
@@ -94,7 +92,7 @@ test("OpenCode v2 setup registers native V2 hooks without a V1 hook map", async 
 test("property: OpenCode routes 1,024 generated secret-path checks through its injected core", async () => {
   const checked: string[] = [];
   const core = {
-    ...createHarnessCore(),
+    ...new HarnessCore(),
     isSecretPath: (path: string) => {
       checked.push(path);
       return path.startsWith("injected-secret-");

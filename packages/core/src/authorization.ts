@@ -17,7 +17,7 @@ import {
 } from "./policy/file-permissions.js";
 import { type ExecutableFilesystem, unavailableExecutableFilesystem } from "./policy/filesystem.js";
 import type { BashPolicyAnalysis, BashPolicyEvent, PolicyEvaluation, ValidatedBashPolicy } from "./policy/types.js";
-import { parseBashProgram } from "./shell.js";
+import type { BashParser } from "./shell.js";
 
 export type BashInitialEnvironment =
   | { readonly kind: "unavailable" }
@@ -25,6 +25,7 @@ export type BashInitialEnvironment =
   | { readonly kind: "filtered"; readonly values: Readonly<Record<string, string>>; readonly unset: readonly string[] };
 
 export interface BashPolicyAnalysisOptions {
+  readonly parser: BashParser;
   readonly source: string;
   readonly limits?: BashAnalysisLimits;
   readonly initialEnvironment?: BashInitialEnvironment;
@@ -46,7 +47,7 @@ export interface BashPolicyEvaluation extends PolicyEvaluation {
 export function analyzeBashWithPolicies(options: BashPolicyAnalysisOptions): BashPolicyEvaluation {
   const limits = options.limits ?? DEFAULT_BASH_ANALYSIS_LIMITS;
   const environment = initialEnvironment(options.initialEnvironment, limits);
-  const parsed = parseBashProgram(options.source);
+  const parsed = options.parser.parse(options.source);
   const program = parsed.kind === "parse-failure" ? parsed.program : parsed;
   const events: BashPolicyEvent[] = [];
   if (parsed.kind === "parse-failure") {
@@ -64,6 +65,7 @@ export function analyzeBashWithPolicies(options: BashPolicyAnalysisOptions): Bas
     program,
     {
       environment,
+      parser: options.parser,
       dispatchCommand,
       preflightCommand,
       recordPolicyEvent: (event) => {

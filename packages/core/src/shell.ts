@@ -3,7 +3,7 @@
 // Uses tree-sitter-bash for accurate shell parsing. Parser initialization is a
 // deployment boundary; policy evaluation must never silently run without it.
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,9 +26,59 @@ import type {
 
 // ─── Parser initialisation ──────────────────────────────────────────────────
 
-let bashParser: Parser | null = null;
-let initPromise: Promise<void> | null = null;
-let initializationFailure: BashParserFailure | null = null;
+export interface BashParser {
+  parse(source: string): BashProgram | BashParseFailure;
+}
+
+export class BundledBashParser implements BashParser {
+  constructor(private readonly parser: Parser) {}
+
+  static async create(assets: BundledBashAssets): Promise<BundledBashParser> {
+    try {
+      await Parser.init({
+        locateFile(): string {
+          return assets.runtimePath;
+        },
+      });
+
+      const language = await Language.load(assets.grammarPath);
+      const parser = new Parser();
+      parser.setLanguage(language);
+      return new BundledBashParser(parser);
+    } catch (cause) {
+      throw new BashParserFailure(
+        "Bash parser initialization failed; safety-core cannot start without its packaged parser",
+        { cause },
+      );
+    }
+  }
+
+  parse(source: string): BashProgram | BashParseFailure {
+    const tree = this.parser.parse(source);
+    if (!tree) {
+      throw new BashParserFailure("Bash parser did not produce a syntax tree");
+    }
+    const error = findSyntaxError(tree.rootNode);
+    if (error) {
+      return freeze({
+        kind: "parse-failure",
+        reason: `Bash parse error at ${error.startIndex}`,
+        span: span(error),
+        program: {
+          kind: "program",
+          source,
+          statements: completeRootPrefix(tree.rootNode, source).map(projectStatement),
+        },
+      });
+    }
+
+    return freeze({
+      kind: "program",
+      source,
+      statements: tree.rootNode.namedChildren.map(projectStatement),
+    });
+  }
+}
 
 export class BashParserFailure extends Error {
   readonly code = "SAFETY_CORE_BASH_PARSER_FAILURE";
@@ -37,50 +87,6 @@ export class BashParserFailure extends Error {
     super(message, options);
     this.name = "BashParserFailure";
   }
-}
-
-/**
- * Initialise the tree-sitter bash parser. Must be called once before
- * parsing. `wasmDir` should point to a directory containing:
- *   - tree-sitter-bash.wasm        (the bash grammar)
- *   - node_modules/web-tree-sitter/web-tree-sitter.wasm   (the runtime)
- *
- * Idempotent — subsequent calls return the existing parser.
- */
-export async function initBashParser(
-  wasmDir: string,
-  grammarPath = `${wasmDir}/tree-sitter-bash.wasm`,
-  runtimePath = `${wasmDir}/node_modules/web-tree-sitter/web-tree-sitter.wasm`,
-): Promise<void> {
-  if (bashParser) {
-    return;
-  }
-  if (initPromise) {
-    return initPromise;
-  }
-
-  initPromise = (async () => {
-    try {
-      // Initialise the tree-sitter runtime, pointing at our bundled WASM.
-      await Parser.init({
-        locateFile(): string {
-          return runtimePath;
-        },
-      });
-
-      const BashLang = await Language.load(grammarPath);
-      bashParser = new Parser();
-      bashParser.setLanguage(BashLang);
-    } catch (cause) {
-      initializationFailure = new BashParserFailure(
-        "Bash parser initialization failed; safety-core cannot start without its packaged parser",
-        { cause },
-      );
-      throw initializationFailure;
-    }
-  })();
-
-  return initPromise;
 }
 
 export interface BundledBashAssets {
@@ -136,124 +142,11 @@ export function resolveBundledBashAssets(moduleUrl = import.meta.url, runtimePat
   throw new BashParserFailure(`Bash parser grammar could not be resolved from ${pathname}`);
 }
 
-/** Initialise using parser assets resolved from this core or adapter module. */
-export function initBundledBashParser(moduleUrl = import.meta.url): Promise<void> {
-  const { grammarPath, runtimePath } = resolveBundledBashAssets(moduleUrl);
-  return initBashParser(dirname(grammarPath), grammarPath, runtimePath);
-}
-
-/** True once the Bash AST parser is available for policy checks. */
-export function isBashParserInitialized(): boolean {
-  return bashParser !== null;
-}
-
-/** Crash rather than evaluating restrictive policy with no parser. */
-export function assertBashParserInitialized(): void {
-  getInitializedBashParser();
-}
-
-function getInitializedBashParser(): Parser {
-  if (bashParser) {
-    return bashParser;
-  }
-  throw (
-    initializationFailure ??
-    new BashParserFailure("Bash parser was not initialized before safety-core policy evaluation")
-  );
-}
-
 export function isBashParserFailure(error: unknown): error is BashParserFailure {
   return (
     error instanceof BashParserFailure ||
     (typeof error === "object" && error !== null && "code" in error && error.code === "SAFETY_CORE_BASH_PARSER_FAILURE")
   );
-}
-
-/**
- * Discover the WASM directory from the path of the calling module
- * (usually `import.meta.url`). Walks up from `moduleUrl` looking for
- * the characteristic files, stopping at the directory root or filesystem
- * boundary.
- *
- * Layout assumptions (both in Nix store and esbuild bundle):
- *   <root>/
- *     tree-sitter-bash.wasm
- *     node_modules/web-tree-sitter/web-tree-sitter.wasm
- */
-export function discoverWasmDir(moduleUrl: string): string {
-  const { pathname, protocol } = new URL(moduleUrl);
-  if (protocol !== "file:") {
-    // Fallback for non-file URLs (shouldn't happen in practice).
-    return pathname.slice(0, pathname.lastIndexOf("/"));
-  }
-
-  // Walk up from the module file looking for the directory that contains
-  // tree-sitter-bash.wasm.  The layout always places this WASM at the root.
-  let dir = pathname;
-  // Strip filename, getting the directory.
-  const slash = dir.lastIndexOf("/");
-  if (slash > 0) {
-    dir = dir.slice(0, slash);
-  }
-
-  for (let i = 0; i < 10; i++) {
-    if (!dir || dir === "/") {
-      break;
-    }
-    // This directory is the root if it contains tree-sitter-bash.wasm.
-    // node_modules/ is always a sibling at the same root, but we use
-    // tree-sitter-bash.wasm as the sentinel file since it's at the root
-    // level and never inside node_modules/.
-    try {
-      statSync(`${dir}/tree-sitter-bash.wasm`);
-      return dir;
-    } catch {
-      // Not in this directory; walk up.
-    }
-    dir = dir.slice(0, dir.lastIndexOf("/"));
-  }
-
-  // Fallback: return the module's own directory.
-  const fallback = pathname.slice(0, pathname.lastIndexOf("/"));
-  return fallback || "/";
-}
-
-// ─── Public types ───────────────────────────────────────────────────────────
-
-// ─── Public API ─────────────────────────────────────────────────────────────
-
-/**
- * Parse Bash into an immutable, backend-neutral projection of the CST.
- *
- * The returned data never retains a web-tree-sitter node, allowing future
- * parser backends to produce the same model for the authorization walker.
- */
-export function parseBashProgram(source: string): BashProgram | BashParseFailure {
-  const parser = getInitializedBashParser();
-
-  const tree = parser.parse(source);
-  if (!tree) {
-    throw new BashParserFailure("Bash parser did not produce a syntax tree");
-  }
-  const error = findSyntaxError(tree.rootNode);
-  if (error) {
-    return freeze({
-      kind: "parse-failure",
-      reason: `Bash parse error at ${error.startIndex}`,
-      span: span(error),
-      program: {
-        kind: "program",
-        source,
-        statements: completeRootPrefix(tree.rootNode, source).map(projectStatement),
-      },
-    });
-  }
-
-  return freeze({
-    kind: "program",
-    source,
-    statements: tree.rootNode.namedChildren.map(projectStatement),
-  });
 }
 
 /**

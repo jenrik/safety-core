@@ -2,12 +2,13 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { analyzeBashWithPolicies } from "../src/authorization.ts";
+import { analyzeBashWithPolicies as analyzeWithParser } from "../src/authorization.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
 import { type BashPolicyEvent, type InvocationView } from "../src/policy/types.ts";
-import { initBashParser } from "../src/shell.ts";
+import { BundledBashParser, resolveBundledBashAssets } from "../src/shell.ts";
 import {
   assertEquivalentOracleFinalBindings,
   assertEquivalentOracleTrace,
@@ -17,13 +18,18 @@ import {
 } from "./helpers/bash-oracle.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-equivalence-"));
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
 
 beforeAll(async () => {
   mkdirSync(join(wasmDir, "node_modules"), { recursive: true });
   const packagedWasm = join(process.cwd(), "packages", "core", "tree-sitter-bash.wasm");
   copyFileSync(packagedWasm, join(wasmDir, "tree-sitter-bash.wasm"));
   symlinkSync(join(process.cwd(), "node_modules", "web-tree-sitter"), join(wasmDir, "node_modules", "web-tree-sitter"));
-  await initBashParser(wasmDir);
+  await bashTest.initialize({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: join(wasmDir, "node_modules", "web-tree-sitter", "web-tree-sitter.wasm"),
+  });
 });
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
@@ -62,6 +68,32 @@ test("Bash bracket and test predicates expose equivalent policy-visible builtin 
         span: { start: 0, end: predicate.length },
       },
     ]);
+  }
+});
+
+test("property: independent parsers preserve policy outcomes for valid and malformed commands", async () => {
+  const assets = resolveBundledBashAssets(import.meta.url);
+  const first = await BundledBashParser.create({
+    grammarPath: join(wasmDir, "tree-sitter-bash.wasm"),
+    runtimePath: assets.runtimePath,
+  });
+  const second = await BundledBashParser.create(assets);
+
+  for (let index = 0; index < 64; index++) {
+    for (const source of [
+      `[ -e ./missing-${index} ]`,
+      `test -r ./missing-${index}`,
+      `echo prefix-${index}; if true; then broken`,
+    ]) {
+      const options = {
+        source,
+        initialEnvironment: { kind: "verified" as const, values: {} },
+        policies: [bracketPolicy],
+      };
+      const firstResult = analyzeWithParser({ ...options, parser: first });
+      const secondResult = analyzeWithParser({ ...options, parser: second });
+      expect(firstResult, source).toEqual(secondResult);
+    }
   }
 });
 

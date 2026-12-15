@@ -4,7 +4,7 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BashInitialEnvironment, BashPolicyEvaluation } from "../authorization.js";
 import { analyzeBashWithPolicies } from "../authorization.js";
-import { initBundledBashParser } from "../shell.js";
+import { BundledBashParser, resolveBundledBashAssets } from "../shell.js";
 import { type BashAnalysisConfig, loadGlobalPolicyConfig, resolveSessionPolicyConfig } from "./config.js";
 import { type ExecutableFilesystem, nodeExecutableFilesystem } from "./filesystem.js";
 import { type LoadedPolicySet, loadPolicySet, loadPolicySources } from "./load.js";
@@ -173,7 +173,7 @@ async function createContext(
   if (policy === undefined) {
     throw new Error(`${policyPath}: policy under test was not loaded`);
   }
-  await initBundledBashParser();
+  const parser = await BundledBashParser.create(resolveBundledBashAssets(import.meta.url));
 
   return Object.freeze({
     policyPath,
@@ -182,6 +182,7 @@ async function createContext(
     limits,
     evaluate(source: string, evaluationOptions: PolicyTestEvaluationOptions = {}) {
       return analyzeBashWithPolicies({
+        parser,
         source,
         limits,
         policies: policySet.policies,

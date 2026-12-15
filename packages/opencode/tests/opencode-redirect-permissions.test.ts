@@ -3,11 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoadedPolicyRuntime } from "@safety-core/core";
-import { analyzeBashWithPolicies } from "../../core/src/authorization.ts";
+import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import type { HarnessFileAccessRequest } from "../../core/src/policy/file-permissions.ts";
 import type { ExecutableFilesystem } from "../../core/src/policy/filesystem.ts";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
-import { initBundledBashParser } from "../../core/src/shell.ts";
 import {
   createOpenCodeFilePermissions,
   evaluateOpenCodePermission,
@@ -16,7 +15,10 @@ import {
 } from "../src/file-permissions.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
-beforeAll(initBundledBashParser);
+const bashTest = createBashTestHarness();
+const { analyzeBashWithPolicies } = bashTest;
+
+beforeAll(() => bashTest.initialize(import.meta.url));
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 const commandPolicy: ValidatedBashPolicy = {
   source: { canonicalPath: "/command.policy.json" },

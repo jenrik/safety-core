@@ -1,7 +1,7 @@
 import { projectExecutionGapEvent, projectInvocationEvent } from "../policy/events.js";
 import type { ExecutableFilesystem } from "../policy/filesystem.js";
 import type { BashPolicyEvent } from "../policy/types.js";
-import { parseBashProgram } from "../shell.js";
+import type { BashParser } from "../shell.js";
 import type { BashCommand, BashFunction, BashProgram, BashStatement, BashWord, SourceSpan } from "./cst.js";
 import {
   assignBinding,
@@ -65,6 +65,7 @@ import {
 
 export interface BashWalkContext {
   readonly environment: Environment;
+  readonly parser: BashParser;
   /** Structural shell dispatch; command permissions are evaluated from events. */
   readonly dispatchCommand: (request: BashDispatchRequest) => BashDispatchResult;
   /** Deny-only structural check that runs before retained substitutions. */
@@ -263,7 +264,7 @@ type Work = StatementWork | InvocationWork;
  * injected, so this layer only models Bash statement and binding semantics.
  */
 export function walkProgram(program: BashProgram, context: BashWalkContext, trailingOutcome?: Outcome): Step {
-  const imported = importBashFunctions(context.environment);
+  const imported = importBashFunctions(context.parser, context.environment);
   if (imported.invalid) {
     context.recordPolicyEvent?.(
       projectExecutionGapEvent("invalid-imported-bash-function", {
@@ -1177,7 +1178,8 @@ function scheduleChildExecutions(
       ? pushSubshellFrame(childExecution.environment)
       : childExecution.environment;
     const newShell = childExecution.target.kind === "source" ? childExecution.target.newShell : undefined;
-    const imported = newShell === "bash" ? importBashFunctions(childEnvironment, next.state) : undefined;
+    const imported =
+      newShell === "bash" ? importBashFunctions(context.parser, childEnvironment, next.state) : undefined;
     if (imported?.invalid) {
       context.recordPolicyEvent?.(
         projectExecutionGapEvent("invalid-imported-bash-function", {
@@ -1237,7 +1239,7 @@ function scheduleChildExecutions(
         });
         break;
       case "source": {
-        const parsed = parseBashProgram(childExecution.target.source);
+        const parsed = context.parser.parse(childExecution.target.source);
         if (parsed.kind === "parse-failure") {
           context.recordPolicyEvent?.(
             projectExecutionGapEvent("source-parse-failure", {
