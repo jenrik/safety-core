@@ -13,12 +13,12 @@ import {
 import {
   createOpenCodeFilePermissions,
   type OpenCodeFilePermissionContext,
-  type OpenCodePermissionClient,
+  type PermissionClient,
 } from "./src/file-permissions.js";
 import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "./src/preflight.js";
 import { OPENCODE_POLICY_RELOAD_COMMAND } from "./src/reload.js";
 
-export interface OpenCodeV2PluginDependencies {
+export interface PluginDependencies {
   readonly core?: IHarnessCore;
   readonly runtime?: LoadedPolicyRuntime;
   readonly loadRuntime?: (cwd: string) => Promise<LoadedPolicyRuntime>;
@@ -36,23 +36,23 @@ export interface OpenCodeV2PluginDependencies {
   readonly environment?: Record<string, string | undefined>;
 }
 
-export type OpenCodeV2ToolEvent = {
+export type ToolEvent = {
   readonly tool: string;
   readonly sessionID: string;
   readonly id: string;
   readonly input: unknown;
 };
 
-export type OpenCodeV2PermissionEvent = {
+export type PermissionEvent = {
   readonly action: string;
   readonly sessionID: string;
   readonly source?: { readonly type?: string; readonly id?: string };
   effect: "allow" | "ask" | "deny";
 };
 
-type OpenCodeV2Registration = { dispose(): Promise<void> };
+type Registration = { dispose(): Promise<void> };
 
-export type OpenCodeV2Context = {
+export type Context = {
   readonly location: { readonly directory: string; readonly worktree?: string };
   readonly agent: { list(): Promise<unknown> };
   readonly session: {
@@ -62,16 +62,16 @@ export type OpenCodeV2Context = {
   readonly command: {
     transform(
       callback: (editor: { add(definition: OpenCodeV2Command): void }) => void,
-    ): Promise<OpenCodeV2Registration>;
+    ): Promise<Registration>;
   };
   readonly tool: {
     hook(
       name: "execute.before" | "execute.after",
-      callback: (event: OpenCodeV2ToolEvent) => Promise<void> | void,
-    ): Promise<OpenCodeV2Registration>;
+      callback: (event: ToolEvent) => Promise<void> | void,
+    ): Promise<Registration>;
   };
   readonly permission: {
-    hook(name: "evaluate", callback: (event: OpenCodeV2PermissionEvent) => Promise<void>): Promise<unknown>;
+    hook(name: "evaluate", callback: (event: PermissionEvent) => Promise<void>): Promise<unknown>;
   };
   readonly event: { subscribe(options: { readonly signal: AbortSignal }): AsyncIterable<unknown> };
 };
@@ -82,25 +82,21 @@ type OpenCodeV2Command = {
   readonly execute: (input: unknown) => Promise<void>;
 };
 
-export type OpenCodeV2PolicyRuntime = {
-  before(event: OpenCodeV2ToolEvent): Promise<void>;
-  after(event: OpenCodeV2ToolEvent): void;
-  evaluatePermission(event: OpenCodeV2PermissionEvent): Promise<void>;
+export type PolicyRuntime = {
+  before(event: ToolEvent): Promise<void>;
+  after(event: ToolEvent): void;
+  evaluatePermission(event: PermissionEvent): Promise<void>;
   reload(): Promise<void>;
   sessionDeleted(sessionID: string): void;
 };
 
-export function normalizeOpenCodeV2ToolName(tool: string): string {
-  return tool === "shell" ? "bash" : tool;
-}
-
 /** Build the policy lifecycle from native V2 tool and permission events. */
-export async function createOpenCodeV2PolicyRuntime(
-  dependencies: OpenCodeV2PluginDependencies,
-  context: Pick<OpenCodeV2Context, "location" | "agent" | "session">,
-): Promise<OpenCodeV2PolicyRuntime> {
+export async function createPolicyRuntime(
+  dependencies: PluginDependencies,
+  context: Pick<Context, "location" | "agent" | "session">,
+): Promise<PolicyRuntime> {
   const core: IHarnessCore = dependencies.core ?? new HarnessCore();
-  await core.initializeBashParser(import.meta.url);
+  await core.initializeBashParser();
   const cwd = context.location.directory;
   const environment = dependencies.environment ?? process.env;
   const runtime = core.createPolicyRuntimeReloader(
@@ -122,9 +118,9 @@ export async function createOpenCodeV2PolicyRuntime(
   // nested prompts to a root harness and never claims the root endpoint.
   const promptRelay = await core.createPermissionPromptRelay({ disableServer: true, environment });
   let poisoned: string | undefined;
-  core.setJudgeProvider(buildOpenCodeJudgeProvider(core));
+  core.setJudgeProvider(buildJudgeProvider(core));
 
-  const evaluateCommand = async (source: string, event: OpenCodeV2ToolEvent, workdir: string) => {
+  const evaluateCommand = async (source: string, event: ToolEvent, workdir: string) => {
     const permissionContext: OpenCodeFilePermissionContext = {
       directory: cwd,
       ...(context.location.worktree === undefined ? {} : { worktree: context.location.worktree }),
@@ -134,7 +130,7 @@ export async function createOpenCodeV2PolicyRuntime(
     return core.checkBashFilePermissions(
       evaluate(runtime.current()!, source, { cwd: workdir, executableFilesystem }),
       dependencies.filePermissions?.(permissionContext) ??
-        createOpenCodeFilePermissions(v2PermissionClient(context), permissionContext),
+        createOpenCodeFilePermissions(permissionClient(context), permissionContext),
     );
   };
   const poison = (error: unknown) => {
@@ -147,11 +143,10 @@ export async function createOpenCodeV2PolicyRuntime(
   return {
     async before(event) {
       const args = asRecord(event.input);
-      const tool = normalizeOpenCodeV2ToolName(event.tool);
-      if (tool === "read" && core.isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
+      if (event.tool === "read" && core.isSecretPath(String(args.filePath ?? args.file_path ?? args.path ?? ""))) {
         throw new Error(`Blocked by safety policy: ${core.secretBlockMessage}`);
       }
-      if (tool !== "bash") {
+      if (event.tool !== "shell") {
         return;
       }
       if (poisoned) {
@@ -189,7 +184,7 @@ export async function createOpenCodeV2PolicyRuntime(
       preflights.complete(token, result);
     },
     after(event) {
-      if (normalizeOpenCodeV2ToolName(event.tool) === "bash") {
+      if (event.tool === "shell") {
         preflights.finish({ sessionID: event.sessionID, callID: event.id }, event.input);
       }
     },
@@ -231,9 +226,9 @@ export async function createOpenCodeV2PolicyRuntime(
 }
 
 export async function registerOpenCodeV2ReloadCommand(
-  command: OpenCodeV2Context["command"],
+  command: Context["command"],
   reloadPolicies: () => Promise<void>,
-): Promise<OpenCodeV2Registration> {
+): Promise<Registration> {
   return command.transform((editor) => {
     editor.add({
       name: OPENCODE_POLICY_RELOAD_COMMAND,
@@ -245,8 +240,8 @@ export async function registerOpenCodeV2ReloadCommand(
 
 export default {
   id: "safety-core",
-  async setup(context: OpenCodeV2Context, dependencies: OpenCodeV2PluginDependencies = {}) {
-    const policy = await createOpenCodeV2PolicyRuntime(dependencies, context);
+  async setup(context: Context, dependencies: PluginDependencies = {}) {
+    const policy = await createPolicyRuntime(dependencies, context);
     const reloadCommand = await registerOpenCodeV2ReloadCommand(context.command, () => policy.reload());
     const toolBefore = await context.tool.hook("execute.before", (event) => policy.before(event));
     const toolAfter = await context.tool.hook("execute.after", (event) => policy.after(event));
@@ -261,7 +256,7 @@ export default {
   },
 };
 
-async function consumeEvents(events: AsyncIterable<unknown>, policy: OpenCodeV2PolicyRuntime): Promise<void> {
+async function consumeEvents(events: AsyncIterable<unknown>, policy: PolicyRuntime): Promise<void> {
   for await (const event of events) {
     const record = asRecord(event);
     if (record.type !== "session.deleted") {
@@ -275,9 +270,9 @@ async function consumeEvents(events: AsyncIterable<unknown>, policy: OpenCodeV2P
   }
 }
 
-function v2PermissionClient(
-  context: Pick<OpenCodeV2Context, "location" | "agent" | "session">,
-): OpenCodePermissionClient {
+function permissionClient(
+  context: Pick<Context, "location" | "agent" | "session">,
+): PermissionClient {
   return {
     app: { agents: async () => ({ data: await context.agent.list() }) },
     session: {
@@ -307,98 +302,7 @@ export function blockReason(result: BashPolicyEvaluation): string {
   return `Blocked by safety policy: ${reason}`;
 }
 
-type JudgeOptions = {
-  readonly apiKey: string;
-  readonly model?: string;
-  readonly baseUrl?: string;
-};
-
-export function buildOpenCodeJudgeProvider(core: IHarnessCore = new HarnessCore()): JudgeProvider | null {
-  if (process.env.ANTHROPIC_API_KEY) {
-    return createAnthropicJudge({ apiKey: process.env.ANTHROPIC_API_KEY }, core);
-  }
-  if (process.env.OPENAI_API_KEY) {
-    return createOpenAIJudge({ apiKey: process.env.OPENAI_API_KEY }, core);
-  }
-  return null;
-}
-
-export function createAnthropicJudge(options: JudgeOptions, core: IHarnessCore = new HarnessCore()): JudgeProvider {
-  const baseUrl = options.baseUrl ?? process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com/v1";
-  const hasAuthToken = Boolean(process.env.ANTHROPIC_AUTH_TOKEN);
-  return async (command, signal) => {
-    try {
-      const response = await fetch(`${baseUrl}/messages`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": options.apiKey,
-          "anthropic-version": "2023-06-01",
-          ...(hasAuthToken ? { authorization: `Bearer ${options.apiKey}` } : {}),
-        },
-        body: JSON.stringify({
-          model: options.model ?? "claude-haiku-4-5",
-          max_tokens: 256,
-          system: core.judgeSystemPrompt,
-          messages: [{ role: "user", content: core.buildJudgeUserPrompt(command) }],
-        }),
-        ...(signal === undefined ? {} : { signal }),
-      });
-      if (!response.ok) {
-        return unavailable(response.status);
-      }
-      const body = (await response.json()) as { content?: Array<{ type: string; text?: string }> };
-      return core.parseJudgeResponse(
-        body.content
-          ?.filter((content) => content.type === "text")
-          .map((content) => content.text ?? "")
-          .join("") ?? "",
-      );
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        throw error;
-      }
-      return judgeError();
-    }
-  };
-}
-
-export function createOpenAIJudge(options: JudgeOptions, core: IHarnessCore = new HarnessCore()): JudgeProvider {
-  const baseUrl = (options.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
-  return async (command, signal) => {
-    try {
-      const response = await fetch(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${options.apiKey}` },
-        body: JSON.stringify({
-          model: options.model ?? "gpt-4o-mini",
-          max_tokens: 256,
-          temperature: 0,
-          messages: [
-            { role: "system", content: core.judgeSystemPrompt },
-            { role: "user", content: core.buildJudgeUserPrompt(command) },
-          ],
-        }),
-        ...(signal === undefined ? {} : { signal }),
-      });
-      if (!response.ok) {
-        return unavailable(response.status);
-      }
-      const body = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      return core.parseJudgeResponse(body.choices?.[0]?.message?.content ?? "");
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        throw error;
-      }
-      return judgeError();
-    }
-  };
-}
-
-function unavailable(status: number) {
-  return { safe: true, reasoning: `Judge unavailable (HTTP ${status}); allowing by default`, fromLLM: true };
-}
-
-function judgeError() {
-  return { safe: true, reasoning: "Judge error; allowing by default", fromLLM: true };
+export function buildJudgeProvider(core: IHarnessCore = new HarnessCore()): JudgeProvider {
+  // TODO use the OpenCode providers to get inference for the judge
+  throw new Error("Not yet implemented");
 }
