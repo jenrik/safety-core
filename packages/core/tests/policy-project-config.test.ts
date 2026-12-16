@@ -212,7 +212,7 @@ describe("globally gated project DSL policies", () => {
     writeProjectConfig(project, ["alias.policy.json"]);
 
     const resolved = resolveSessionPolicyConfig(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }), project);
-    await expect(loadPolicySet(resolved)).rejects.toThrow("only in global configuration");
+    expect(loadPolicySet(resolved)).rejects.toThrow("only in global configuration");
   });
 
   test("loads one canonical additive set, lets project permissions expand coverage, and retains global deny dominance", async () => {

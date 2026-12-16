@@ -4,6 +4,6 @@
   "type": "module",
   "dependencies": {
     "effect": "4.0.1",
-    "opencode-drive": "2.3.0"
+    "opencode-drive": "2.5.0"
   }
 }

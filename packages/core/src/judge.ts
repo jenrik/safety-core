@@ -124,7 +124,7 @@ export function buildJudgeUserPrompt(command: string): string {
 // ── Response parsing ────────────────────────────────────────────────────────
 
 export function parseJudgeResponse(text: string): JudgeVerdict {
-  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  const json = text.match(/\{[\s\S]*}/)?.[0];
   if (!json) {
     return { safe: true, reasoning: "Judge response unparseable; allowing by default", fromLLM: true };
   }

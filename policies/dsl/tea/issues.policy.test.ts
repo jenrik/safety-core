@@ -2,8 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPolicySources } from "../../../packages/core/src/policy/load.ts";
-import { policyTestForFile } from "../../../packages/core/src/policy/testing.ts";
+import { loadPolicySources } from "@safety-core/core/src/policy/load";
+import { policyTestForFile } from "@safety-core/core/testing";
 import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
 import { expect } from "../../../packages/core/tests/helpers/test-expect.ts";
 

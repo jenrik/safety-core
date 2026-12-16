@@ -82,13 +82,12 @@ async function runHarness(adapter: "opencode" | "pi"): Promise<void> {
     process.on("SIGINT", forwardSignal);
     process.on("SIGTERM", forwardSignal);
     try {
-      const exitCode = await new Promise<number>((resolveExit, reject) => {
+      process.exitCode = await new Promise<number>((resolveExit, reject) => {
         child.once("error", reject);
         child.once("exit", (code, signal) =>
           resolveExit(code ?? (signal === null ? 1 : 128 + (osConstants.signals[signal] ?? 1))),
         );
       });
-      process.exitCode = exitCode;
     } finally {
       process.off("SIGINT", forwardSignal);
       process.off("SIGTERM", forwardSignal);

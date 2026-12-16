@@ -242,8 +242,8 @@ function evaluateProgram(program: CompiledPolicyProgram, event: BashPolicyEvent)
       registers = Object.freeze({ ...registers, ...updated });
       const progress =
         action.kind === "option"
-          ? consumeOption(action, option!, activeWord, argvIndex, clusterByteIndex, argv)
-          : action.consume === "byte"
+          ? consumeOption(action, option!, activeWord, argvIndex, clusterByteIndex)
+            : action.consume === "byte"
             ? {
                 argvIndex,
                 clusterByteIndex: NORMAL_WORD,
@@ -702,12 +702,11 @@ function matchOption(
 }
 
 function consumeOption(
-  action: CompiledOptionAction,
-  option: OptionMatch,
-  word: ResolvedWord,
-  argvIndex: number,
-  clusterByteIndex: number,
-  argv: readonly ResolvedWord[],
+    action: CompiledOptionAction,
+    option: OptionMatch,
+    word: ResolvedWord,
+    argvIndex: number,
+    clusterByteIndex: number,
 ): { readonly argvIndex: number; readonly clusterByteIndex: number } {
   if (option.consumes === "cluster") {
     return { argvIndex, clusterByteIndex: option.nextClusterByteIndex ?? clusterByteIndex + 1 };
@@ -1267,7 +1266,7 @@ function isUrl(value: unknown): value is { readonly host: string; readonly path:
 }
 function parseRepository(value: string): RuntimeValue {
   const normalized = asciiCase(value.trim(), false).replace(/\/$/, "");
-  const url = /^(?:https:\/\/|git@)([^/:]+)(?:\/|:)([a-z0-9][a-z0-9._-]*)\/([a-z0-9][a-z0-9._-]*?)(?:\.git)?$/.exec(
+  const url = /^(?:https:\/\/|git@)([^\/:]+)[\/:]([a-z0-9][a-z0-9._-]*)\/([a-z0-9][a-z0-9._-]*?)(?:\.git)?$/.exec(
     normalized,
   );
   if (url) {

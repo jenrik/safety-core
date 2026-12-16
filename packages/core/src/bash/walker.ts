@@ -1,5 +1,5 @@
 import { projectExecutionGapEvent, projectInvocationEvent } from "../policy/events.js";
-import type { ExecutableFilesystem } from "../policy/filesystem.js";
+import type { ExecutableFilesystem } from "@safety-core/core";
 import type { BashPolicyEvent } from "../policy/types.js";
 import type { BashParser } from "../shell.js";
 import type { BashCommand, BashFunction, BashProgram, BashStatement, BashWord, SourceSpan } from "./cst.js";

@@ -178,7 +178,7 @@ function existingDirectory(path: string): string {
     throw new InvalidArgumentError("--cwd requires a non-empty path");
   }
   const resolved = resolve(path);
-  let isDirectory = false;
+  let isDirectory: boolean;
   try {
     isDirectory = statSync(resolved).isDirectory();
   } catch {

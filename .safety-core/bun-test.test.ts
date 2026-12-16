@@ -2,7 +2,7 @@ import { expect } from "../packages/core/tests/helpers/test-expect.ts";
 import { fileURLToPath } from "node:url";
 
 import { completePolicyInitialEnvironment } from "../packages/core/src/bash/policy-environment.ts";
-import { createPolicyTestSuite } from "../packages/core/src/policy/testing.ts";
+import { createPolicyTestSuite } from "@safety-core/core/testing";
 import type { InvocationView, ValidatedBashPolicy } from "../packages/core/src/policy/types.ts";
 
 const policyPath = fileURLToPath(new URL("./bun-test.policy.json", import.meta.url));

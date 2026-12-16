@@ -446,7 +446,7 @@ function projectCommand(node: SyntaxNode, redirects: readonly BashRedirect[]): B
 
 function projectTestCommand(node: SyntaxNode): BashStatement {
   // The grammar accepts `[x]`, but Bash requires `[` and `]` to be separate words.
-  if (!/^\[\s/.test(node.text) || !/\s\]$/.test(node.text)) {
+  if (!/^\[\s/.test(node.text) || !/\s]$/.test(node.text)) {
     return projectUnsupported(node);
   }
   const words: BashWord[] = [{ kind: "word", text: "[", span: { start: node.startIndex, end: node.startIndex + 1 } }];

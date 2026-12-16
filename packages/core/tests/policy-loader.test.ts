@@ -79,8 +79,8 @@ describe("trusted code policy source loading", () => {
         states: { start: { cases: [], default: { decision: "ignore" }, end: { decision: "ignore" } } },
       }),
     );
-    await expect(loadPolicySet(resolvedConfig(home, [policy]))).rejects.toThrow(
-      `${realpathSync(policy)}: invalid DSL policy: $.language`,
+    expect(loadPolicySet(resolvedConfig(home, [policy]))).rejects.toThrow(
+        `${realpathSync(policy)}: invalid DSL policy: $.language`,
     );
   });
 
@@ -134,13 +134,13 @@ describe("trusted code policy source loading", () => {
     writeFileSync(policy, "import './other.mjs'; export default {};\n");
     let imported = false;
 
-    await expect(
-      loadPolicySet(resolvedConfig(home, [policy]), {
-        importCodePolicy: () => {
-          imported = true;
-          return { default: frozenDefinition() };
-        },
-      }),
+    expect(
+        loadPolicySet(resolvedConfig(home, [policy]), {
+          importCodePolicy: () => {
+            imported = true;
+            return {default: frozenDefinition()};
+          },
+        }),
     ).rejects.toBeInstanceOf(PolicyStartupError);
     expect(imported).toBe(false);
   });
@@ -200,14 +200,14 @@ describe("trusted code policy source loading", () => {
             : `await import(// note ${seed}\n "./helper.mjs"); export default {};\n`;
       writeFileSync(policy, source);
       let imported = false;
-      await expect(
-        loadPolicySet(resolved, {
-          importCodePolicy: () => {
-            imported = true;
-            return { default: frozenDefinition() };
-          },
-        }),
-        `seed ${seed}`,
+      expect(
+          loadPolicySet(resolved, {
+            importCodePolicy: () => {
+              imported = true;
+              return {default: frozenDefinition()};
+            },
+          }),
+          `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
       expect(imported, `seed ${seed}`).toBe(false);
     }
@@ -241,20 +241,20 @@ describe("trusted code policy source loading", () => {
     writeFileSync(policy, "export default {};\n");
     const resolved = resolvedConfig(home, [policy]);
 
-    await expect(loadPolicySet(resolved, { importCodePolicy: () => ({ default: { apiVersion: 1 } }) })).rejects.toThrow(
-      realpathSync(policy),
+    expect(loadPolicySet(resolved, {importCodePolicy: () => ({default: {apiVersion: 1}})})).rejects.toThrow(
+        realpathSync(policy),
     );
-    await expect(
-      loadPolicySet(resolved, {
-        importCodePolicy: () => {
-          throw new Error("initialization failed");
-        },
-      }),
+    expect(
+        loadPolicySet(resolved, {
+          importCodePolicy: () => {
+            throw new Error("initialization failed");
+          },
+        }),
     ).rejects.toThrow("initialization failed");
-    await expect(
-      loadPolicySet(resolved, {
-        importCodePolicy: () => ({ default: Object.freeze({ ...frozenDefinition(), apiVersion: 2 }) }),
-      }),
+    expect(
+        loadPolicySet(resolved, {
+          importCodePolicy: () => ({default: Object.freeze({...frozenDefinition(), apiVersion: 2})}),
+        }),
     ).rejects.toThrow("apiVersion");
   });
 
@@ -324,9 +324,9 @@ describe("trusted code policy source loading", () => {
         select: [{ kind: "invocation", nested: collection }],
         evaluate: () => ({ kind: "ignore" as const }),
       });
-      await expect(
-        loadPolicySet(resolved, { importCodePolicy: () => ({ default: definition }) }),
-        `seed ${seed}`,
+      expect(
+          loadPolicySet(resolved, {importCodePolicy: () => ({default: definition})}),
+          `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
     }
   });
@@ -343,14 +343,14 @@ describe("trusted code policy source loading", () => {
           : `const value = \`\${await import(/* ${seed} */ "./helper.mjs")}\`; export default {};\n`;
       writeFileSync(policy, source);
       let imported = false;
-      await expect(
-        loadPolicySet(resolved, {
-          importCodePolicy: () => {
-            imported = true;
-            return { default: frozenDefinition() };
-          },
-        }),
-        `seed ${seed}`,
+      expect(
+          loadPolicySet(resolved, {
+            importCodePolicy: () => {
+              imported = true;
+              return {default: frozenDefinition()};
+            },
+          }),
+          `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
       expect(imported, `seed ${seed}`).toBe(false);
     }
@@ -368,14 +368,14 @@ describe("trusted code policy source loading", () => {
         `const value = \`\${${expression} ? await import("./helper.mjs") : ""}\`; export default {};\n`,
       );
       let imported = false;
-      await expect(
-        loadPolicySet(resolved, {
-          importCodePolicy: () => {
-            imported = true;
-            return { default: frozenDefinition() };
-          },
-        }),
-        `seed ${seed}`,
+      expect(
+          loadPolicySet(resolved, {
+            importCodePolicy: () => {
+              imported = true;
+              return {default: frozenDefinition()};
+            },
+          }),
+          `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
       expect(imported, `seed ${seed}`).toBe(false);
     }
@@ -413,9 +413,9 @@ describe("trusted code policy source loading", () => {
 
     for (let seed = 0; seed < 1_024; seed++) {
       const definition = malformedDefinition(seed);
-      await expect(
-        loadPolicySet(resolved, { importCodePolicy: () => ({ default: definition }) }),
-        `seed ${seed}`,
+      expect(
+          loadPolicySet(resolved, {importCodePolicy: () => ({default: definition})}),
+          `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
     }
   });
@@ -423,14 +423,14 @@ describe("trusted code policy source loading", () => {
   test("fails unavailable sources and non-global code references without fallback", async () => {
     const home = fixtureDirectory();
     const missing = join(home, "missing.policy.mjs");
-    await expect(
-      loadPolicySet(resolvedConfig(home, [missing]), { importCodePolicy: () => ({ default: frozenDefinition() }) }),
+    expect(
+        loadPolicySet(resolvedConfig(home, [missing]), {importCodePolicy: () => ({default: frozenDefinition()})}),
     ).rejects.toThrow(missing);
 
-    await expect(
-      loadPolicySet(projectSourceConfig(loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home }), home, missing), {
-        importCodePolicy: () => ({ default: frozenDefinition() }),
-      }),
+    expect(
+        loadPolicySet(projectSourceConfig(loadGlobalPolicyConfig({SAFETY_CORE_CONFIG_HOME: home}), home, missing), {
+          importCodePolicy: () => ({default: frozenDefinition()}),
+        }),
     ).rejects.toThrow("only in global configuration");
   });
 

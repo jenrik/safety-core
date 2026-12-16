@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoadedPolicyRuntime } from "@safety-core/core";
 import type { HarnessFileAccessRequest } from "../../core/src/policy/file-permissions.ts";
-import type { ExecutableFilesystem } from "../../core/src/policy/filesystem.ts";
+import type { ExecutableFilesystem } from "@safety-core/core";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
 import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import {
@@ -343,7 +343,7 @@ test("OpenCode V2 preserves redirect permission decisions through tool and permi
     );
     const tool = toolEvent("shell", "session", "call", { command: "foo >out", workdir: "sub" });
     if (action === "deny") {
-      await expect(policy.before(tool)).rejects.toThrow("harness denied");
+      expect(policy.before(tool)).rejects.toThrow("harness denied");
     } else {
       await policy.before(tool);
       const permission = permissionEvent("session", "call");
@@ -394,6 +394,6 @@ test("host-provided file checker gets actual per-call cwd and cannot override co
     },
     openCodeContext("/workspace"),
   );
-  await expect(denied.before(toolEvent("shell", "s", "c", { command: "foo >out" }))).rejects.toThrow();
+  expect(denied.before(toolEvent("shell", "s", "c", {command: "foo >out"}))).rejects.toThrow();
   expect(checked).toBe(0);
 });

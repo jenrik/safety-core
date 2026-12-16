@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { expect } from "./helpers/test-expect.ts";
 
 import { createPolicyRuntimeReloader } from "../src/policy/reload.ts";
-import type { LoadedPolicyRuntime } from "../src/policy/runtime.ts";
+import type { LoadedPolicyRuntime } from "@safety-core/core";
 
 function runtime(revision: number): LoadedPolicyRuntime {
   return { revision } as unknown as LoadedPolicyRuntime;
@@ -17,10 +17,10 @@ test("policy runtime reload keeps the active runtime when a replacement fails", 
     return runtime(Number(cwd));
   }, Promise.resolve(initial));
 
-  await expect(reloader.ensure("0")).resolves.toBe(initial);
-  await expect(reloader.reload("broken")).rejects.toThrow("invalid policy");
+  expect(reloader.ensure("0")).resolves.toBe(initial);
+  expect(reloader.reload("broken")).rejects.toThrow("invalid policy");
   expect(reloader.current()).toBe(initial);
-  await expect(reloader.reload("1")).resolves.toMatchObject({ revision: 1 });
+  expect(reloader.reload("1")).resolves.toMatchObject({revision: 1});
   expect(reloader.current()).toMatchObject({ revision: 1 });
 });
 

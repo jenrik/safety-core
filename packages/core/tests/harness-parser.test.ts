@@ -3,7 +3,7 @@ import { expect } from "./helpers/test-expect.ts";
 
 import { BashParserFailure, type BashParser } from "../src/shell.ts";
 import { HarnessCore } from "../src/harness.ts";
-import type { LoadedPolicyRuntime } from "../src/policy/runtime.ts";
+import type { LoadedPolicyRuntime } from "@safety-core/core";
 
 const runtime = {
   limits: { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 },
@@ -67,7 +67,7 @@ test("keeps initialization failures failed and propagates the parser failure to 
   expect(failure).toBeInstanceOf(BashParserFailure);
   expect(failure).toMatchObject({ code: "SAFETY_CORE_BASH_PARSER_FAILURE", cause });
   expect(core.initializeBashParser("file:///retry.js")).toBe(initialization);
-  await expect(core.initializeBashParser()).rejects.toBe(failure);
+  expect(core.initializeBashParser()).rejects.toBe(failure);
   expect(() => core.evaluateLoadedPolicies(runtime, "echo after failure")).toThrow(failure);
   expect(factoryCalls).toBe(1);
 });

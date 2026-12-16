@@ -1,7 +1,7 @@
 import { before as beforeAll, test } from "node:test";
 import { expect } from "../../core/tests/helpers/test-expect.ts";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
-import type { HarnessFilePermission } from "../../core/src/policy/file-permissions.ts";
+import type { HarnessFilePermission } from "@safety-core/core";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
 import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "../src/preflight.ts";
@@ -173,7 +173,7 @@ test("OpenCode V2 retires preflight records on tool completion and invalidates o
     expect(await checkPermission(`reload-${attempt}`, "allow")).toBe("ask");
   }
 
-  await expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
+  expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
   expect(await checkPermission("denied", "allow")).toBe("ask");
 });
 

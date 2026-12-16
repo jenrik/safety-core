@@ -344,17 +344,6 @@ function isGithubGraphqlEndpoint(endpoint: string): boolean {
   return /^\/?(?:api\/)?graphql(?:\/|\?|#|$)/i.test(path);
 }
 
-/** Retained for a future adapter that exposes WebFetch as a policy event. */
-function isBlockedGithubUrl(url: string): boolean {
-  return detectBlockedDomain(url) !== null;
-}
-
-/** Retained for a future adapter that exposes WebFetch as a policy event. */
-// biome-ignore lint/correctness/noUnusedVariables: retained for a future WebFetch policy event.
-function checkWebfetchUrl(url: string): string | null {
-  return isBlockedGithubUrl(url) ? buildGithubSuggestion(url) : null;
-}
-
 function sanitizedBlockedGithubUrl(raw: string): string {
   const domain = detectBlockedDomain(raw);
   if (!domain) {

@@ -1,8 +1,8 @@
 import { expect } from "../../../packages/core/tests/helpers/test-expect.ts";
 import { fileURLToPath } from "node:url";
 
-import { createPolicyTestSuite } from "../../../packages/core/src/policy/testing.ts";
-import type { ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
+import { createPolicyTestSuite } from "@safety-core/core/testing";
+import type { ValidatedBashPolicy } from "@safety-core/core/src/policy/types";
 
 const testPath = fileURLToPath(import.meta.url);
 const profile = { config: "tea-read-only.config.json" };
