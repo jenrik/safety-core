@@ -10,7 +10,7 @@ import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
 import {
   createOpenCodeFilePermissions,
   evaluateOpenCodePermission,
-  type OpenCodePermissionClient,
+  type PermissionClient,
   type OpenCodePermissionRule,
 } from "../src/file-permissions.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
@@ -93,7 +93,7 @@ function sdk(rules: readonly OpenCodePermissionRule[], agent = "build", permissi
   };
 }
 
-function contextFromSdk(client: OpenCodePermissionClient, directory = "/workspace", worktree?: string) {
+function contextFromSdk(client: PermissionClient, directory = "/workspace", worktree?: string) {
   return {
     location: { directory, ...(worktree === undefined ? {} : { worktree }) },
     agent: {
@@ -180,7 +180,7 @@ test("native context uses the exact originating assistant agent and session rule
 
 test("missing native context, unknown SDK shapes, and failures defer without prompting", async () => {
   const client = sdk([rule("*", "*", "allow")]);
-  const variants: Array<OpenCodePermissionClient | undefined> = [
+  const variants: Array<PermissionClient | undefined> = [
     undefined,
     {},
     sdk([rule("*", "*", "allow")], "build", {}),

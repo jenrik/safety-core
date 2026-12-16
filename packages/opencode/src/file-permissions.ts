@@ -8,7 +8,7 @@ export interface OpenCodePermissionRule {
 }
 
 /** Only read-only SDK endpoints are used. Unsupported response shapes defer. */
-export interface OpenCodePermissionClient {
+export interface PermissionClient {
   readonly app?: { agents(options: unknown): Promise<unknown> };
   readonly session?: {
     get(options: unknown): Promise<unknown>;
@@ -54,7 +54,7 @@ function nativeWildcard(input: string, pattern: string): boolean {
 }
 
 export function createOpenCodeFilePermissions(
-  client: OpenCodePermissionClient | undefined,
+  client: PermissionClient | undefined,
   context: OpenCodeFilePermissionContext,
 ): HarnessFilePermissions {
   let rules: Promise<readonly OpenCodePermissionRule[] | undefined> | undefined;
@@ -99,7 +99,7 @@ export function createOpenCodeFilePermissions(
 }
 
 async function nativeRules(
-  client: OpenCodePermissionClient | undefined,
+  client: PermissionClient | undefined,
   context: OpenCodeFilePermissionContext,
 ): Promise<readonly OpenCodePermissionRule[] | undefined> {
   if (!client?.app || !client.session || !context.sessionID || !context.callID) {

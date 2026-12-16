@@ -121,7 +121,7 @@ const defer: BashPolicyEvaluation = { decision: "defer", analysis: { complete: f
 
 test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash functions", async () => {
   const parser = await BundledBashParser.create(resolveBundledBashAssets(import.meta.url));
-  const { createOpenCodeV2PolicyRuntime } = await import("../../opencode/index.ts");
+  const { createPolicyRuntime } = await import("../../opencode/index.ts");
   const { openCodeContext, permissionEvent, toolEvent } = await import("../../opencode/tests/opencode-v2-runtime.ts");
   const { createPiExtension } = await importIsolatedPiExtension();
   const permission: ValidatedBashPolicy = {
@@ -140,7 +140,7 @@ test("OpenCode and Pi distinguish absent, valid, and malformed inherited Bash fu
   };
   const loaded = { ...runtime, policySet: { policies: [permission], sources: [] } } as LoadedPolicyRuntime;
   const environment: Record<string, string | undefined> = {};
-  const opencode = await createOpenCodeV2PolicyRuntime({ runtime: loaded, environment }, openCodeContext());
+  const opencode = await createPolicyRuntime({ runtime: loaded, environment }, openCodeContext());
   const handlers = new Map<string, Function>();
   createPiExtension(
     {
