@@ -71,6 +71,9 @@ exclude:
   - name: VueUnrecognizedSlot
   - name: JadeTabsAndSpaces
   - name: JSXDomNesting
+  - name: All
+    paths:
+      - packages/core/vendor/tree-sitter-bash/grammar.js
 #Execute shell command before Qodana execution (Applied in CI/CD pipeline)
 #bootstrap: sh ./prepare-qodana.sh
 #Install IDE plugins before Qodana execution (Applied in CI/CD pipeline)
