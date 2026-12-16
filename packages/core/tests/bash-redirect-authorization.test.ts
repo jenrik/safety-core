@@ -1,4 +1,5 @@
-import { beforeAll, expect, test } from "bun:test";
+import { before as beforeAll, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { spawnSync } from "node:child_process";
 import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
@@ -145,7 +146,7 @@ test("here-strings are visible redirects with effective input, not input-path re
     expect(
       named(result.events, "foo").redirects.some((redirect) => redirect.kind === "here-string"),
       source,
-    ).toBeTrue();
+    ).toBe(true);
     expect(result.decision, source).toBe("allow");
   }
   const guard: ValidatedBashPolicy = {
@@ -228,7 +229,7 @@ test("here-documents expose inline input, require all nested commands, and never
     expect(
       named(result.events, "cat").redirects.some((redirect) => redirect.kind === "here-document"),
       source,
-    ).toBeTrue();
+    ).toBe(true);
     if (source.includes("|")) {
       expect(invocations(result.events), source).toHaveLength(2);
     }

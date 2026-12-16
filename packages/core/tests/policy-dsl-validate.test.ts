@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,7 +91,7 @@ describe("DCRM JSON policy validation", () => {
       Object.values(compiled.states).every(
         (state) => state.default.kind === "terminal" && state.end.kind === "terminal",
       ),
-    ).toBeTrue();
+    ).toBe(true);
     expect(compiled.metrics.transitions).toBeGreaterThan(0);
   });
 
@@ -346,7 +347,7 @@ describe("DCRM JSON policy validation", () => {
   test("freezes a closed v1 catalogue with total documented operations", () => {
     expect(BUILTINS_V1.equals).toMatchObject({ args: ["stringish", "stringish"], result: "bool", complexity: "O(n)" });
     expect(BUILTINS_V1.linearRegex).toMatchObject({ total: true, complexity: "O(n + m)" });
-    expect(Object.isFrozen(BUILTINS_V1)).toBeTrue();
+    expect(Object.isFrozen(BUILTINS_V1)).toBe(true);
   });
 
   test("documents both closed catalogues and the cursor progress proof", () => {
@@ -562,7 +563,7 @@ describe("DCRM JSON policy validation", () => {
           (state) => state.default.kind === "terminal" && state.end.kind === "terminal",
         ),
         `mask ${mask}`,
-      ).toBeTrue();
+      ).toBe(true);
     }
   });
 

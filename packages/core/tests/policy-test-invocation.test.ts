@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 import { type PolicyTestFilesystem, resolvePolicyTestInvocation } from "../src/policy/test-invocation.ts";
 

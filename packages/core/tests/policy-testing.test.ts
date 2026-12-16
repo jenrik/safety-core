@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { afterEach, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 const fixtures: string[] = [];
 
@@ -24,16 +25,16 @@ function fixture(): { readonly root: string; readonly testPath: string } {
   );
   writeFileSync(
     testPath,
-    `import { expect } from "bun:test";
+    `import { strict as assert } from "node:assert";
 
 policyTest.test("unit setup selects configured and explicitly enabled policies", {
   config: "config.json",
   enabledPolicies: ["enabled.policy.mjs"],
   bashAnalysis: { maxSteps: 100 },
 }, ({ evaluate, limits, policySet }) => {
-  expect(limits.maxSteps).toBe(100);
-  expect(policySet.sources).toHaveLength(3);
-  expect(evaluate("example; configured; enabled").decision).toBe("allow");
+  assert.equal(limits.maxSteps, 100);
+  assert.equal(policySet.sources.length, 3);
+  assert.equal(evaluate("example; configured; enabled").decision, "allow");
 });
 
 policyTest.property("seeded properties preserve complete coverage", {
@@ -42,7 +43,7 @@ policyTest.property("seeded properties preserve complete coverage", {
   cases: 32,
   seed: 19,
 }, ({ random, evaluate }) => {
-  expect(evaluate(random.shuffle(["example", "configured", "enabled"]).join("; ")).decision).toBe("allow");
+  assert.equal(evaluate(random.shuffle(["example", "configured", "enabled"]).join("; ")).decision, "allow");
 });
 `,
   );
@@ -73,7 +74,7 @@ afterEach(() => {
 });
 
 describe("policy test runner", () => {
-  test("runs unit and seeded property cases with test-local policy setup", () => {
+  test("runs unit and seeded property cases with test-local policy setup", { timeout: 30_000 }, () => {
     const { root, testPath } = fixture();
     const result = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", testPath], {
       cwd: root,
@@ -82,9 +83,9 @@ describe("policy test runner", () => {
     });
 
     expect(result.status).toBe(0);
-  }, 30_000);
+  });
 
-  test("requires a colocated policy source with exactly one supported extension", () => {
+  test("requires a colocated policy source with exactly one supported extension", { timeout: 30_000 }, () => {
     const { root, testPath } = fixture();
     rmSync(join(root, "example.policy.mjs"));
     const missing = spawnSync("bun", [join(process.cwd(), "packages/core/src/cli.ts"), "test", testPath], {
@@ -104,9 +105,9 @@ describe("policy test runner", () => {
     });
     expect(ambiguous.status).not.toBe(0);
     expect(ambiguous.stderr).toContain("policy test is ambiguous");
-  }, 30_000);
+  });
 
-  test("accepts the policy and scope documents as aliases and warns which suite it ran", () => {
+  test("accepts the policy and scope documents as aliases and warns which suite it ran", { timeout: 30_000 }, () => {
     const { root } = fixture();
     writeFileSync(join(root, "example.scope.md"), "# example policy scope\n");
     for (const alias of ["example.policy.mjs", "example.scope.md"]) {
@@ -119,5 +120,5 @@ describe("policy test runner", () => {
       expect(result.stderr).toContain("warning");
       expect(result.stderr).toContain("example.policy.test.ts");
     }
-  }, 30_000);
+  });
 });

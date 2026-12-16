@@ -1,13 +1,14 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { after as afterAll, before as beforeAll, test } from "node:test";
 import { dispatchCommand, preflightCommand } from "../src/bash/dispatch.ts";
 import { type Environment, fromInitialEnvironment, fromVerifiedInitialEnvironment } from "../src/bash/environment.ts";
 import { safe } from "../src/bash/outcome.ts";
 import { DEFAULT_BASH_ANALYSIS_LIMITS, type DispatchTarget, runSteps } from "../src/bash/runner.ts";
 import { walkProgram } from "../src/bash/walker.ts";
 import { createBashTestHarness } from "./bash-analysis-helpers.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-performance-"));
 const bashTest = createBashTestHarness();
@@ -26,7 +27,7 @@ beforeAll(async () => {
 
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
 
-test.each([
+for (const [name, budget, action] of [
   [
     "function-depth",
     "max-function-depth",
@@ -35,13 +36,15 @@ test.each([
   ["nested-script-depth", "max-nested-script-depth", () => analyze(nestedSh()).outcome],
   ["steps", "max-steps", () => analyze(assignmentSequence(DEFAULT_BASH_ANALYSIS_LIMITS.maxSteps + 1)).outcome],
   ["work-items", "max-work-items", () => exhaustWorkItems(DEFAULT_BASH_ANALYSIS_LIMITS.maxWorkItems + 1)],
-] as const)("calibrates %s cap exhaustion within the supported one-second guideline", (name, budget, action) => {
-  const measurement = measure(name, action);
+] as const) {
+  test(`calibrates ${name} cap exhaustion within the supported one-second guideline`, () => {
+    const measurement = measure(name, action);
 
-  console.info(`Task 10 cap-exhaustion ${measurement.name}: ${measurement.milliseconds.toFixed(1)} ms`);
-  expect(measurement.outcome).toMatchObject({ kind: "failure", reason: "analysis-failure", budget });
-  expect(measurement.milliseconds).toBeLessThanOrEqual(1_000);
-});
+    console.info(`Task 10 cap-exhaustion ${measurement.name}: ${measurement.milliseconds.toFixed(1)} ms`);
+    expect(measurement.outcome).toMatchObject({ kind: "failure", reason: "analysis-failure", budget });
+    expect(measurement.milliseconds).toBeLessThanOrEqual(1_000);
+  });
+}
 
 test("reports the linear assignment-workload relationship used to calibrate maxSteps", () => {
   for (const maxSteps of [10_000, 15_000, 20_000, 25_000]) {
@@ -59,17 +62,19 @@ test("reports the linear assignment-workload relationship used to calibrate maxS
   }
 });
 
-test.each([
+for (const [name, source] of [
   ["sequential-conditionals", conditionalSequence(64)],
   ["conditional-loop", `while condition; do ${conditionalSequence(16)}; done`],
   ["short-circuit-chain", Array.from({ length: 64 }, (_, index) => `command-${index}`).join(" && ")],
-] as const)("keeps the %s walker workload within the one-second guideline", (name, source) => {
-  const measurement = measure(name, () => analyze(source).outcome);
+] as const) {
+  test(`keeps the ${name} walker workload within the one-second guideline`, () => {
+    const measurement = measure(name, () => analyze(source).outcome);
 
-  console.info(`Branch-heavy ${measurement.name}: ${measurement.milliseconds.toFixed(1)} ms`);
-  expect(measurement.outcome).toMatchObject({ kind: "indeterminate" });
-  expect(measurement.milliseconds).toBeLessThanOrEqual(1_000);
-});
+    console.info(`Branch-heavy ${measurement.name}: ${measurement.milliseconds.toFixed(1)} ms`);
+    expect(measurement.outcome).toMatchObject({ kind: "indeterminate" });
+    expect(measurement.milliseconds).toBeLessThanOrEqual(1_000);
+  });
+}
 
 test("projects a long mixed short-circuit chain within the one-second guideline", () => {
   const source = Array.from({ length: 4_096 }, (_, index) => `command-${index}`)

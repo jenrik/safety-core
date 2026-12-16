@@ -1,6 +1,7 @@
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { accessSync, chmodSync, constants, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 
 export interface BashOracleTrace {
   readonly argv: readonly string[];
@@ -19,6 +20,19 @@ export interface BashOracleWithFinalBindings {
 
 const recordType = "record";
 const finalType = "final";
+
+export function findExecutable(name: string): string | undefined {
+  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+    const candidate = resolve(entry || ".", name);
+    try {
+      if (statSync(candidate).isFile()) {
+        accessSync(candidate, constants.X_OK);
+        return candidate;
+      }
+    } catch {}
+  }
+  return undefined;
+}
 
 /**
  * Runs a script in an empty environment with only known test values and an
@@ -95,7 +109,7 @@ async function runOracle(
   const directory = mkdtempSync(join(tmpdir(), "safety-core-bash-oracle-"));
   const tracePath = join(directory, "trace");
   const shimPath = join(directory, "record-command");
-  const bashPath = Bun.which("bash");
+  const bashPath = findExecutable("bash");
   if (!bashPath) {
     throw new Error("Bash is required for the oracle test fixture");
   }
@@ -129,7 +143,7 @@ done < <(export -p)
     );
     chmodSync(shimPath, 0o755);
 
-    const process = Bun.spawn([bashPath, "--noprofile", "--norc", "-c", source], {
+    const child = spawn(bashPath, ["--noprofile", "--norc", "-c", source], {
       env: {
         ...knownEnvironment,
         PATH: directory,
@@ -138,10 +152,12 @@ done < <(export -p)
         BASH_ORACLE_TRACE: tracePath,
         BASH_ORACLE_FINAL_BINDINGS: finalBindingNames.join(","),
       },
-      stdout: "ignore",
-      stderr: "ignore",
+      stdio: "ignore",
     });
-    const exitCode = await process.exited;
+    const exitCode = await new Promise<number | null>((resolve, reject) => {
+      child.once("error", reject);
+      child.once("close", (code) => resolve(code));
+    });
     if (exitCode !== 0) {
       throw new Error(`Bash oracle script failed with status ${exitCode}`);
     }

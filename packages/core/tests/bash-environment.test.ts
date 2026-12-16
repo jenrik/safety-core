@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 import {
   assignBinding,
@@ -52,8 +53,8 @@ describe("persistent Bash environment", () => {
       origins: { KNOWN: "inherited" },
       missingBindings: "unset",
     });
-    expect(Object.isFrozen(unavailable)).toBeTrue();
-    expect(Object.isFrozen(unavailable.values)).toBeTrue();
+    expect(Object.isFrozen(unavailable)).toBe(true);
+    expect(Object.isFrozen(unavailable.values)).toBe(true);
   });
 
   test("preserves export and readonly attributes independently of values", () => {
@@ -348,8 +349,8 @@ describe("persistent Bash environment", () => {
         unsetBinding(setReadonly(setExported(functionScope, exported, true), locked, true), removed),
       );
 
-      expect(lookupBinding(result, exported).exported).toBeTrue();
-      expect(lookupBinding(result, locked).readonly).toBeTrue();
+      expect(lookupBinding(result, exported).exported).toBe(true);
+      expect(lookupBinding(result, locked).readonly).toBe(true);
       expect(lookupBinding(result, removed).value).toEqual(unset());
     }
   });

@@ -1,12 +1,12 @@
-import { afterAll, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-
+import { dirname, join, resolve } from "node:path";
+import { after as afterAll, test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { BashParserFailure, BundledBashParser, resolveBundledBashAssets } from "../src/shell.ts";
+import { expect } from "./helpers/test-expect.ts";
 
-const root = resolve(import.meta.dir, "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const fixtures: string[] = [];
 
 afterAll(() => {
@@ -21,7 +21,7 @@ test("resolves generated source, packed core, and source Pi adapter grammars ind
   for (const modulePath of [
     join(root, "packages", "core", "src", "shell.ts"),
     join(root, "packages", "core", "dist", "index.js"),
-    join(root, "packages", "pi", "extension.ts")
+    join(root, "packages", "pi", "extension.ts"),
   ]) {
     expect(resolveBundledBashAssets(pathToFileURL(modulePath).href, runtimePath), modulePath).toEqual({
       grammarPath,

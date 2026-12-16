@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { after as afterAll, before as beforeAll, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -356,15 +357,15 @@ describe("static Bash word expansion", () => {
     const unknownArgument = normalized.argv[0]!;
     const redirect = normalized.redirects[0]!;
 
-    expect(Object.isFrozen(normalized)).toBeTrue();
-    expect(Object.isFrozen(normalized.argv)).toBeTrue();
-    expect(Object.isFrozen(normalized.redirects)).toBeTrue();
-    expect(Object.isFrozen(normalized.assignmentPatch)).toBeTrue();
-    expect(Object.isFrozen(normalized.assignmentPatch.writes)).toBeTrue();
-    expect(Object.isFrozen(unknownArgument)).toBeTrue();
-    expect(Object.isFrozen((unknownArgument as { reason: object }).reason)).toBeTrue();
-    expect(Object.isFrozen((unknownArgument as { reason: { span: object } }).reason.span)).toBeTrue();
-    expect(Object.isFrozen(redirect)).toBeTrue();
+    expect(Object.isFrozen(normalized)).toBe(true);
+    expect(Object.isFrozen(normalized.argv)).toBe(true);
+    expect(Object.isFrozen(normalized.redirects)).toBe(true);
+    expect(Object.isFrozen(normalized.assignmentPatch)).toBe(true);
+    expect(Object.isFrozen(normalized.assignmentPatch.writes)).toBe(true);
+    expect(Object.isFrozen(unknownArgument)).toBe(true);
+    expect(Object.isFrozen((unknownArgument as { reason: object }).reason)).toBe(true);
+    expect(Object.isFrozen((unknownArgument as { reason: { span: object } }).reason.span)).toBe(true);
+    expect(Object.isFrozen(redirect)).toBe(true);
     expect(() => {
       (normalized as { executable: unknown }).executable = null;
     }).toThrow();
@@ -414,7 +415,7 @@ describe("static Bash word expansion", () => {
         fromInitialEnvironment(),
       );
       expect(normalized.argv).toHaveLength(observed.length);
-      expect(normalized.argv.every((word) => word.kind === "unknown")).toBeTrue();
+      expect(normalized.argv.every((word) => word.kind === "unknown")).toBe(true);
       expect(observed.map((name) => lookupBinding(normalized.environment, name).value)).toEqual(
         observed.map((name) => known(expected.get(name)!)),
       );

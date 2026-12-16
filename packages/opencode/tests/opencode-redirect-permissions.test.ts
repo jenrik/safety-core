@@ -1,4 +1,5 @@
-import { beforeAll, expect, test } from "bun:test";
+import { before as beforeAll, test } from "node:test";
+import { expect } from "../../core/tests/helpers/test-expect.ts";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

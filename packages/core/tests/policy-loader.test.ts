@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -102,9 +103,9 @@ describe("trusted code policy source loading", () => {
     expect(loaded.sources.map((source) => source.canonicalPath)).toEqual([realFirst, realSecond]);
     expect(loaded.sources[0]!.sha256).toBe(loaded.sources[1]!.sha256);
     expect(loaded.policies).toHaveLength(2);
-    expect(Object.isFrozen(loaded)).toBeTrue();
-    expect(Object.isFrozen(loaded.sources)).toBeTrue();
-    expect(Object.isFrozen(loaded.policies)).toBeTrue();
+    expect(Object.isFrozen(loaded)).toBe(true);
+    expect(Object.isFrozen(loaded.sources)).toBe(true);
+    expect(Object.isFrozen(loaded.policies)).toBe(true);
   });
 
   test("loads a complete frozen api-versioned definition and attaches provenance", async () => {
@@ -123,8 +124,8 @@ describe("trusted code policy source loading", () => {
       layer: "guard",
       select: [{ kind: "invocation" }],
     });
-    expect(Object.isFrozen(loaded.policies[0]!)).toBeTrue();
-    expect(Object.isFrozen(loaded.policies[0]!.source)).toBeTrue();
+    expect(Object.isFrozen(loaded.policies[0]!)).toBe(true);
+    expect(Object.isFrozen(loaded.policies[0]!.source)).toBe(true);
   });
 
   test("rejects relative runtime imports before executing the module", async () => {
@@ -141,7 +142,7 @@ describe("trusted code policy source loading", () => {
         },
       }),
     ).rejects.toBeInstanceOf(PolicyStartupError);
-    expect(imported).toBeFalse();
+    expect(imported).toBe(false);
   });
 
   test("property: 1,024 commented and template-literal relative imports are rejected before initialization", async () => {
@@ -167,7 +168,7 @@ describe("trusted code policy source loading", () => {
         }),
         `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
-      expect(imported, `seed ${seed}`).toBeFalse();
+      expect(imported, `seed ${seed}`).toBe(false);
     }
   });
 
@@ -237,7 +238,7 @@ describe("trusted code policy source loading", () => {
         expect(error, `seed ${seed}`).toBeInstanceOf(PolicyStartupError);
         expect((error as PolicyStartupError).sourcePath, `seed ${seed}`).toBe(realpathSync(policy));
       }
-      expect(imported, `seed ${seed}`).toBeFalse();
+      expect(imported, `seed ${seed}`).toBe(false);
     }
   });
 
@@ -260,8 +261,8 @@ describe("trusted code policy source loading", () => {
         throw new Error("Expected a seeded nested selector");
       }
 
-      expect(Object.isFrozen(selector), `seed ${seed}`).toBeTrue();
-      expect(Object.isFrozen(selector.nested), `seed ${seed}`).toBeTrue();
+      expect(Object.isFrozen(selector), `seed ${seed}`).toBe(true);
+      expect(Object.isFrozen(selector.nested), `seed ${seed}`).toBe(true);
       expect(() => {
         (selector.nested as { seed: number }).seed = -1;
       }, `seed ${seed}`).toThrow();
@@ -310,7 +311,7 @@ describe("trusted code policy source loading", () => {
         }),
         `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
-      expect(imported, `seed ${seed}`).toBeFalse();
+      expect(imported, `seed ${seed}`).toBe(false);
     }
   });
 
@@ -335,7 +336,7 @@ describe("trusted code policy source loading", () => {
         }),
         `seed ${seed}`,
       ).rejects.toBeInstanceOf(PolicyStartupError);
-      expect(imported, `seed ${seed}`).toBeFalse();
+      expect(imported, `seed ${seed}`).toBe(false);
     }
   });
 
@@ -359,7 +360,7 @@ describe("trusted code policy source loading", () => {
         },
       });
       expect(loaded.policies, `seed ${seed}`).toHaveLength(1);
-      expect(imported, `seed ${seed}`).toBeTrue();
+      expect(imported, `seed ${seed}`).toBe(true);
     }
   });
 

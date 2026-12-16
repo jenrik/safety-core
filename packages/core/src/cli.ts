@@ -229,15 +229,15 @@ function canonicalPolicyPath(path: string): string {
 }
 
 function policyTestPreloadPath(): string {
-  const besideCli = fileURLToPath(new URL("./test-preload.js", import.meta.url));
+  const besideCli = fileURLToPath(new URL("./policy-test-preload.js", import.meta.url));
   if (existsSync(besideCli)) {
     return besideCli;
   }
-  const sourceTree = fileURLToPath(new URL("./test-preload.ts", import.meta.url));
+  const sourceTree = fileURLToPath(new URL("./policy-test-preload.ts", import.meta.url));
   if (existsSync(sourceTree)) {
     return sourceTree;
   }
-  const nixSourceTree = fileURLToPath(new URL("../src/test-preload.ts", import.meta.url));
+  const nixSourceTree = fileURLToPath(new URL("../src/policy-test-preload.ts", import.meta.url));
   if (existsSync(nixSourceTree)) {
     return nixSourceTree;
   }

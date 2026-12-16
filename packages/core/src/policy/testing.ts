@@ -1,6 +1,6 @@
-import { test as bunTest } from "bun:test";
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { test as nodeTest } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { BashInitialEnvironment, BashPolicyEvaluation } from "../authorization.js";
 import { analyzeBashWithPolicies } from "../authorization.js";
@@ -81,7 +81,7 @@ export interface PolicyTestRandom {
 }
 
 /**
- * Create a Bun test suite that always enables the policy selected by
+ * Create a test suite that always enables the policy selected by
  * `safety-core test`, while allowing each case to select its own configuration
  * and supporting policies.
  */
@@ -95,7 +95,9 @@ export function createPolicyTestSuite(policyPath: string, testPath: string): Pol
     maybeBody?: (context: PolicyTestContext) => unknown | Promise<unknown>,
   ) => {
     const { options, body } = testArguments(optionsOrBody, maybeBody);
-    bunTest(name, async () => body(await createContext(canonicalPolicyPath, baseDirectory, options)));
+    nodeTest(name, async () => {
+      await body(await createContext(canonicalPolicyPath, baseDirectory, options));
+    });
   };
   const property: PolicyTestSuite["property"] = (
     name: string,
@@ -111,7 +113,7 @@ export function createPolicyTestSuite(policyPath: string, testPath: string): Pol
     if (!Number.isSafeInteger(initialSeed)) {
       throw new TypeError("property seed must be a safe integer");
     }
-    bunTest(name, async () => {
+    nodeTest(name, async () => {
       const context = await createContext(canonicalPolicyPath, baseDirectory, options);
       for (let index = 0; index < cases; index++) {
         const seed = (initialSeed + index) >>> 0;
@@ -136,8 +138,8 @@ export function policyTestFromEnvironment(
 }
 
 /**
- * Create a colocated suite from a test module URL. This works under plain Bun
- * discovery and uses the CLI-selected paths when started through safety-core.
+ * Create a colocated suite from a test module URL. This works under native
+ * test discovery and uses the CLI-selected paths when started through safety-core.
  */
 export function policyTestForFile(testUrl: string): PolicyTestSuite {
   const testPath = canonicalPath(fileURLToPath(testUrl), "policy test");

@@ -1,14 +1,15 @@
-import { afterAll, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { after as afterAll, test } from "node:test";
 import {
   nixPatchedGrammarSha256,
   patchedGrammarSha256,
   previousPatchedGrammarSha256,
 } from "../../../scripts/build-bash-grammar.ts";
 import { cleanupPackedPackages, packPackage as pack, repositoryRoot as root, run } from "./helpers/native-packages.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const packageDirectories = ["core", "pi", "opencode"] as const;
 
@@ -27,7 +28,7 @@ afterAll(cleanupPackedPackages);
 // policy artifact must never appear in a tarball.
 const PACKED_POLICY_SOURCE = /(^|\/)policies\/(?:dsl|code)\/|\.policy\.(?:json|mjs|ts)$/u;
 
-test("packed native packages exclude policy sources", () => {
+test("packed native packages exclude policy sources", { timeout: 30_000 }, () => {
   for (const packageName of packageDirectories) {
     const entries = run("tar", ["-tf", pack(packageName)], root)
       .trim()
@@ -35,7 +36,7 @@ test("packed native packages exclude policy sources", () => {
     expect(entries).not.toContain("package/policies/");
     expect(entries.filter((entry) => PACKED_POLICY_SOURCE.test(entry))).toEqual([]);
   }
-}, 30_000);
+});
 
 test("Pi packages declare one native extension and keep host modules development-only", () => {
   const manifest = JSON.parse(

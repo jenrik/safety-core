@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { parseJudgeResponse } from "../src/judge.ts";
 
 test("property: judge parsing preserves explicit denials across generated JSON reasons", () => {

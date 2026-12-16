@@ -40,7 +40,7 @@ export function poll<A, E, R>(effect: Effect.Effect<A | undefined, E, R>, descri
 function requiredEnvironment(name: string): string {
   const value = process.env[name];
   if (value === undefined) {
-    throw new Error(`Run this scenario through scripts/test-opencode-v2-e2e.ts (${name} is missing)`);
+    throw new Error(`Run this scenario through scripts/opencode-v2-e2e-runner.ts (${name} is missing)`);
   }
   return value;
 }

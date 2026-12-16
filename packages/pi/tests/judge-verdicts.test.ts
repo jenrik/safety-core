@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "../../core/tests/helpers/test-expect.ts";
 
 import { clearJudgeVerdict, clearJudgeVerdicts, getJudgeVerdict, setJudgeVerdict } from "../src/judge-verdicts.ts";
 

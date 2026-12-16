@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -248,7 +249,7 @@ describe("globally gated project DSL policies", () => {
       realpathSync(join(home, "safety-core", "config.json")),
       realpathSync(join(project, ".safety-core", "config.json")),
     ]);
-    expect(manifest.configurations.every((source) => /^[a-f0-9]{64}$/.test(source.sha256))).toBeTrue();
-    expect(manifest.sources.every((source) => /^[a-f0-9]{64}$/.test(source.sha256))).toBeTrue();
+    expect(manifest.configurations.every((source) => /^[a-f0-9]{64}$/.test(source.sha256))).toBe(true);
+    expect(manifest.sources.every((source) => /^[a-f0-9]{64}$/.test(source.sha256))).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 import { createPolicyRuntimeReloader } from "../src/policy/reload.ts";
 import type { LoadedPolicyRuntime } from "../src/policy/runtime.ts";

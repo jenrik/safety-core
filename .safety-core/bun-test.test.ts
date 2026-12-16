@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { expect } from "../packages/core/tests/helpers/test-expect.ts";
 import { fileURLToPath } from "node:url";
 
 import { completePolicyInitialEnvironment } from "../packages/core/src/bash/policy-environment.ts";

@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import {
   BASH_FUNCTIONS_CAPTURED_FACT,
   completePolicyInitialEnvironment,

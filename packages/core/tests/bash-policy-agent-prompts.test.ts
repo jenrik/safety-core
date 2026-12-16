@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { expect } from "./helpers/test-expect.ts";
 
-const root = resolve(import.meta.dir, "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const normalize = (text: string) => text.replace(/\s+/g, " ");
 const author = normalize(readFileSync(resolve(root, ".opencode/agents/bash-policy-author.md"), "utf8"));
 const reviewer = normalize(readFileSync(resolve(root, ".opencode/agents/bash-policy-adversarial-reviewer.md"), "utf8"));

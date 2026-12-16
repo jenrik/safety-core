@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -104,8 +105,8 @@ describe("authoritative global policy configuration", () => {
     writeGlobalConfig(home, globalConfig(["policies/read.policy.mjs"]));
     const loaded = loadGlobalPolicyConfig({ SAFETY_CORE_CONFIG_HOME: home });
     expect(loaded.bashAnalysis).toEqual({ maxFunctionDepth: 7, maxNestedScriptDepth: 6, maxSteps: 5, maxWorkItems: 4 });
-    expect(Object.isFrozen(loaded)).toBeTrue();
-    expect(Object.isFrozen(loaded.bashAnalysis)).toBeTrue();
+    expect(Object.isFrozen(loaded)).toBe(true);
+    expect(Object.isFrozen(loaded.bashAnalysis)).toBe(true);
   });
 
   test("reports the logical configuration directory even when the file is a store symlink", () => {
@@ -154,8 +155,8 @@ describe("authoritative global policy configuration", () => {
       join(configPath, "..", "policies", "read.policy.mjs"),
       "/installed/absolute.policy.mjs",
     ]);
-    expect(Object.isFrozen(loaded)).toBeTrue();
-    expect(Object.isFrozen(loaded.sources)).toBeTrue();
+    expect(Object.isFrozen(loaded)).toBe(true);
+    expect(Object.isFrozen(loaded.sources)).toBe(true);
 
     writeGlobalConfig(home, globalConfig(["policies/read.policy.json"]));
     expect(

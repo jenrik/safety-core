@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
 import { fromInitialEnvironment } from "../src/bash/environment.ts";
 import { expandWord, type ResolvedWord } from "../src/bash/expand.ts";
 import { type OptionGrammar, scanOptions } from "../src/bash/options.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const GRAMMAR: OptionGrammar = Object.freeze({
   longResolution: "unique-prefix",
@@ -46,21 +47,23 @@ const DEFERRED_TERMINAL_GRAMMAR: OptionGrammar = Object.freeze({
 });
 
 describe("declarative option scanner", () => {
-  test.each([
+  for (const [argv, ids, operand] of [
     [["-f", "-a", "alias", "child"], ["flag", "name"], "child"],
     [["-faname", "child"], ["flag", "name"], "child"],
     [["--flag", "--name=alias", "child"], ["flag", "name"], "child"],
     [["--f", "--nam", "alias", "child"], ["flag", "name"], "child"],
     [["--", "-f"], [], "-f"],
-  ] as const)("scans attached, separate, clustered, prefix, and -- forms: %o", (argv, ids, operand) => {
-    const result = scanOptions(words(argv), GRAMMAR);
-    expect(result.kind).toBe("parsed");
-    if (result.kind !== "parsed") {
-      return;
-    }
-    expect(result.options.map((option) => option.id)).toEqual([...ids]);
-    expect(argv[result.operandIndex]).toBe(operand);
-  });
+  ] as const) {
+    test(`scans attached, separate, clustered, prefix, and -- forms: ${argv.join(" ")}`, () => {
+      const result = scanOptions(words(argv), GRAMMAR);
+      expect(result.kind).toBe("parsed");
+      if (result.kind !== "parsed") {
+        return;
+      }
+      expect(result.options.map((option) => option.id)).toEqual([...ids]);
+      expect(argv[result.operandIndex]).toBe(operand);
+    });
+  }
 
   test("a value-taking short option consumes the cluster remainder", () => {
     const result = scanOptions(words(["-faname", "child"]), GRAMMAR);
@@ -88,16 +91,15 @@ describe("declarative option scanner", () => {
     }
   });
 
-  test.each([
+  for (const [argv, ids, operandIndex] of [
     [["-ce", "script", "arg"], ["command", "flag"], 2],
     [["-ec", "script", "arg"], ["flag", "command"], 2],
     [["-co", "pipefail", "script", "arg"], ["command", "named-option"], 3],
     [["-cO", "extglob", "script", "arg"], ["command", "named-option"], 3],
     [["-e", "-c", "script", "arg"], ["flag", "command"], 3],
     [["-o", "pipefail", "-cx", "script", "arg"], ["named-option", "command", "flag"], 4],
-  ] as const)(
-    "defers a terminal source until the short cluster and its values are consumed: %o",
-    (argv, ids, operandIndex) => {
+  ] as const) {
+    test(`defers a terminal source until the short cluster and its values are consumed: ${argv.join(" ")}`, () => {
       const result = scanOptions(words(argv), DEFERRED_TERMINAL_GRAMMAR);
       expect(result.kind).toBe("parsed");
       if (result.kind !== "parsed") {
@@ -110,8 +112,8 @@ describe("declarative option scanner", () => {
         value: { kind: "known", value: "script" },
       });
       expect(result.operandIndex).toBe(operandIndex);
-    },
-  );
+    });
+  }
 
   test("rejects attached source for a deferred terminal option", () => {
     for (const argv of [["-cscript"], ["-cscript", "operand"]]) {
@@ -213,7 +215,7 @@ describe("declarative option scanner", () => {
         expect(
           result.options.some((option) => ["command", "init-command"].includes(option.id)),
           prefix,
-        ).toBeTrue();
+        ).toBe(true);
         expect(result.options.at(-1)?.value?.kind, prefix).toBe("unknown");
       }
     }

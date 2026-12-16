@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { after as afterAll, before as beforeAll, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -405,7 +406,7 @@ describe("parseBashProgram", () => {
     while (values.length > 0) {
       const value = values.pop();
       if (value && typeof value === "object") {
-        expect(Object.isFrozen(value)).toBeTrue();
+        expect(Object.isFrozen(value)).toBe(true);
         values.push(...Object.values(value));
       }
     }
@@ -590,7 +591,7 @@ function assertProjectionData(value: unknown, source: string): void {
   if (!value || typeof value !== "object") {
     return;
   }
-  expect(Object.isFrozen(value)).toBeTrue();
+  expect(Object.isFrozen(value)).toBe(true);
   const record = value as Record<string, unknown>;
   if ("span" in record) {
     const span = record.span as { start: number; end: number };

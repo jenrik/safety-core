@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import type { SourceSpan } from "../src/bash/cst.ts";
 import { fromInitialEnvironment, lookupBinding } from "../src/bash/environment.ts";
 import type { Outcome } from "../src/bash/outcome.ts";
@@ -61,8 +62,8 @@ describe("Bash authorization outcomes", () => {
       budget: "max-steps",
       span,
     });
-    expect(Object.isFrozen(outcome)).toBeTrue();
-    expect(Object.isFrozen(outcome.span)).toBeTrue();
+    expect(Object.isFrozen(outcome)).toBe(true);
+    expect(Object.isFrozen(outcome.span)).toBe(true);
     expect(outcome).not.toHaveProperty("value");
     expect(() => {
       (outcome.span as { start: number }).start = 0;
@@ -209,7 +210,7 @@ describe("iterative Bash authorization runner", () => {
 
     expect(completed.outcome).toEqual(deny(span));
     expect(completed.verdict).toEqual({ kind: "deny", span });
-    expect(laterTargetRan).toBeFalse();
+    expect(laterTargetRan).toBe(false);
   });
 
   test("keeps indeterminate and failure evidence sticky while evaluating later targets", () => {
@@ -227,7 +228,7 @@ describe("iterative Bash authorization runner", () => {
 
     expect(completed.outcome).toEqual(failure(span));
     expect(completed.verdict).toEqual({ kind: "neutral" });
-    expect(safeTargetRan).toBeTrue();
+    expect(safeTargetRan).toBe(true);
   });
 
   test("records a thrown target as redacted failure and continues later work", () => {
@@ -246,7 +247,7 @@ describe("iterative Bash authorization runner", () => {
 
     expect(completed.outcome).toEqual(failure(span));
     expect(completed.verdict).toEqual({ kind: "neutral" });
-    expect(safeTargetRan).toBeTrue();
+    expect(safeTargetRan).toBe(true);
   });
 
   test("rethrows a parser deployment assertion instead of deferring it", () => {
@@ -371,7 +372,7 @@ describe("iterative Bash authorization runner", () => {
 
     expect(completed.outcome).toEqual(analysisFailure("max-function-depth", span));
     expect(completed.verdict).toEqual({ kind: "neutral" });
-    expect(safeTargetRan).toBeTrue();
+    expect(safeTargetRan).toBe(true);
   });
 
   test("continues unrelated work after a nested-script-depth failure", () => {
@@ -388,7 +389,7 @@ describe("iterative Bash authorization runner", () => {
 
     expect(completed.outcome).toEqual(analysisFailure("max-nested-script-depth", span));
     expect(completed.verdict).toEqual({ kind: "neutral" });
-    expect(safeTargetRan).toBeTrue();
+    expect(safeTargetRan).toBe(true);
   });
 
   test("property: bounded nested forks fail before queueing unbounded work", () => {

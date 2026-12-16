@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import githubPolicy from "../../../policies/code/github-http.policy.ts";
 import type { BindingValue } from "../src/bash/environment.ts";
 import { fromInitialEnvironment } from "../src/bash/environment.ts";

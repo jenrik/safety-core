@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-
+import { afterEach, describe, test } from "node:test";
 import { main } from "../src/cli.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const fixtures: string[] = [];
 
@@ -50,7 +50,7 @@ function cli(
 }
 
 describe("safety-core CLI", () => {
-  test("packaged CLI validates and explains the scoped redirect-input fixture", () => {
+  test("packaged CLI validates and explains the scoped redirect-input fixture", { timeout: 30_000 }, () => {
     const home = fixture();
     const policy = join(process.cwd(), "packages/core/tests/fixtures/redirect-input.policy.json");
     const config = join(home, "safety-core/config.json");
@@ -91,7 +91,7 @@ describe("safety-core CLI", () => {
               event.kind === "invocation" && event.redirects.some((redirect: any) => redirect.kind === "here-string"),
           ),
           source,
-        ).toBeTrue();
+        ).toBe(true);
       }
       if (source.startsWith("> output")) {
         expect(trace.events[0].executable).toBeNull();
@@ -99,7 +99,7 @@ describe("safety-core CLI", () => {
         expect(trace.fileAccesses[0].operation).toBe("write");
       }
     }
-  }, 30_000);
+  });
 
   test("an explicit config path overrides the environment-selected configuration", () => {
     const home = fixture();
@@ -462,7 +462,7 @@ describe("safety-core CLI", () => {
     const result = cli(home, ["explain", "--json", "--cwd", project, "> relative.txt"]);
     expect(result.status).toBe(0);
     const trace = JSON.parse(result.stdout);
-    expect(trace.sources.some((source: any) => source.canonicalPath === policy)).toBeTrue();
+    expect(trace.sources.some((source: any) => source.canonicalPath === policy)).toBe(true);
     expect(trace.events[0].cwd).toBe(project);
     expect(trace.fileAccesses[0].path).toBe(join(project, "relative.txt"));
   });
@@ -506,7 +506,7 @@ describe("safety-core CLI", () => {
     expect(environment.EMPTY).toEqual({ kind: "known", value: "" });
   });
 
-  test("property: --env-var equals and space forms accept natural ordering", () => {
+  test("property: --env-var equals and space forms accept natural ordering", { timeout: 30_000 }, () => {
     const home = fixture();
     installEnvironmentPolicy(home);
     for (let seed = 0; seed < 8; seed++) {
@@ -522,7 +522,7 @@ describe("safety-core CLI", () => {
       expect(result.status, `seed ${seed}`).toBe(0);
       expect(JSON.parse(result.stdout).decision, `seed ${seed}`).toBe("allow");
     }
-  }, 30_000);
+  });
 });
 
 function installEnvironmentPolicy(home: string): string {

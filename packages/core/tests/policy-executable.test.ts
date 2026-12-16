@@ -1,12 +1,13 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createBashTestHarness } from "./bash-analysis-helpers.ts";
+import { after as afterAll, before as beforeAll, describe, test } from "node:test";
 import type { BindingValue } from "../src/bash/environment.ts";
 import { matchesExecutableSelector, resolveExecutableIdentity } from "../src/policy/executable.ts";
 import type { ExecutableFilesystem, ExecutableFilesystemLookup } from "../src/policy/filesystem.ts";
 import type { PermissionBashPolicy, PolicyDecision } from "../src/policy/types.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-policy-executable-"));
 const bashTest = createBashTestHarness();
@@ -33,7 +34,7 @@ beforeAll(async () => {
 afterAll(() => rmSync(wasmDir, { force: true, recursive: true }));
 
 describe("executable identity resolution", () => {
-  test.each([
+  for (const policyCase of [
     {
       name: "uses PATH in order after a known non-executable candidate",
       spelling: "tool",
@@ -203,14 +204,17 @@ describe("executable identity resolution", () => {
       entries: { "/tool": Object.freeze({ kind: "incomplete" as const, failure: "mutation" as const }) },
       expected: { qualification: "incomplete", failure: { kind: "filesystem", path: "/tool", failure: "mutation" } },
     },
-  ])("$name", ({ spelling, cwd, path, entries, expected }) => {
-    const first = fakeFilesystem(entries);
-    const second = fakeFilesystem(entries);
-    const identity = resolveExecutableIdentity(spelling, { PATH: known(path) }, cwd, first);
-    expect(identity).toMatchObject(expected);
-    expect(resolveExecutableIdentity(spelling, { PATH: known(path) }, cwd, second)).toEqual(identity);
-    expect(second.transcript).toEqual(first.transcript);
-  });
+  ]) {
+    const { name, spelling, cwd, path, entries, expected } = policyCase;
+    test(name, () => {
+      const first = fakeFilesystem(entries);
+      const second = fakeFilesystem(entries);
+      const identity = resolveExecutableIdentity(spelling, { PATH: known(path) }, cwd, first);
+      expect(identity).toMatchObject(expected);
+      expect(resolveExecutableIdentity(spelling, { PATH: known(path) }, cwd, second)).toEqual(identity);
+      expect(second.transcript).toEqual(first.transcript);
+    });
+  }
 
   test("preserves exact loop and depth failures from the first PATH candidate", () => {
     const loop = resolveExecutableIdentity(
@@ -258,21 +262,21 @@ describe("executable identity resolution", () => {
         "/nix/store/system/sw/bin/gh": executable,
       }),
     );
-    expect(matchesExecutableSelector(identity, { kind: "executable-basename", value: "gh" })).toBeTrue();
+    expect(matchesExecutableSelector(identity, { kind: "executable-basename", value: "gh" })).toBe(true);
     expect(
       matchesExecutableSelector(identity, { kind: "executable-selected-path", value: "/run/current-system/sw/bin/gh" }),
-    ).toBeTrue();
+    ).toBe(true);
     expect(
       matchesExecutableSelector(identity, {
         kind: "executable-canonical-target",
         value: "/nix/store/system/sw/bin/gh",
       }),
-    ).toBeTrue();
+    ).toBe(true);
     expect(
       matchesExecutableSelector(identity, { kind: "executable-chain-contains", value: "/run/current-system" }),
-    ).toBeTrue();
-    expect(matchesExecutableSelector(identity, { kind: "executable-basename", value: "GH" })).toBeFalse();
-    expect(matchesExecutableSelector(identity, { kind: "executable-chain-contains", value: "/nix/store" })).toBeFalse();
+    ).toBe(true);
+    expect(matchesExecutableSelector(identity, { kind: "executable-basename", value: "GH" })).toBe(false);
+    expect(matchesExecutableSelector(identity, { kind: "executable-chain-contains", value: "/nix/store" })).toBe(false);
 
     const incomplete = resolveExecutableIdentity(
       "gh",
@@ -283,13 +287,13 @@ describe("executable identity resolution", () => {
         "/first/gh": unavailable,
       }),
     );
-    expect(matchesExecutableSelector(incomplete, { kind: "executable-basename", value: "gh" })).toBeTrue();
+    expect(matchesExecutableSelector(incomplete, { kind: "executable-basename", value: "gh" })).toBe(true);
     expect(
       matchesExecutableSelector(incomplete, {
         kind: "executable-canonical-target",
         value: "/nix/store/system/sw/bin/gh",
       }),
-    ).toBeFalse();
+    ).toBe(false);
   });
 
   test("projection permits an exact known target but does not let added ambiguity create that allow", () => {
@@ -367,11 +371,11 @@ describe("executable identity resolution", () => {
       expect(
         matchesExecutableSelector(base, { kind: "executable-canonical-target", value: target }),
         String(index),
-      ).toBeTrue();
+      ).toBe(true);
       expect(
         matchesExecutableSelector(ambiguous, { kind: "executable-canonical-target", value: target }),
         String(index),
-      ).toBeFalse();
+      ).toBe(false);
     }
   });
 

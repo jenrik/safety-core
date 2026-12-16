@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { before as beforeAll, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { readFileSync } from "node:fs";
 
 import { createBashTestHarness } from "./bash-analysis-helpers.ts";

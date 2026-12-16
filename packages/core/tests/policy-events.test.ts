@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { after as afterAll, before as beforeAll, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,13 +50,13 @@ describe("Bash generic policy events", () => {
     ]);
     expect(event.assignments.CANARY).toEqual({ kind: "known", value: "exact-value" });
     expect(event.provenance).toEqual({ route: ["direct"] });
-    expect(event.inPipeline).toBeFalse();
+    expect(event.inPipeline).toBe(false);
     expect(event.processEffect).toBe("none");
     expect(event.span).toEqual({ start: 0, end: 'CANARY=exact-value gh "$UNKNOWN" > response.json'.length });
-    expect(Object.isFrozen(event)).toBeTrue();
-    expect(Object.isFrozen(event.environment)).toBeTrue();
-    expect(Object.isFrozen(event.assignments)).toBeTrue();
-    expect(Object.isFrozen(event.assignments.CANARY)).toBeTrue();
+    expect(Object.isFrozen(event)).toBe(true);
+    expect(Object.isFrozen(event.environment)).toBe(true);
+    expect(Object.isFrozen(event.assignments)).toBe(true);
+    expect(Object.isFrozen(event.assignments.CANARY)).toBe(true);
     expect(() => {
       (event.assignments as Record<string, unknown>).CANARY = "mutated";
     }).toThrow();
@@ -410,7 +411,7 @@ describe("Bash generic policy events", () => {
               event.kind === "invocation" && event.executable?.kind === "known" && event.executable.value === "gh",
           ),
           source,
-        ).toBeFalse();
+        ).toBe(false);
       }
     }
   });
@@ -513,7 +514,7 @@ describe("Bash generic policy events", () => {
       expect(
         result.events.some((event) => event.kind === "execution-gap" && event.reason === "modeled-builtin-transition"),
         name,
-      ).toBeTrue();
+      ).toBe(true);
       expect(result.decision, name).toBe("defer");
     }
   });

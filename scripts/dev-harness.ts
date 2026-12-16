@@ -25,7 +25,7 @@ export async function generateLocalPolicyConfig(repositoryRoot: string, configHo
 
   const githubPolicy = join(safetyCoreDirectory, "github-http.policy.mjs");
   const build = spawnSync(
-    process.execPath,
+    "bun",
     [
       "build",
       "--target=node",

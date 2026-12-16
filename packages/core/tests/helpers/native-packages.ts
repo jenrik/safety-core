@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Repository root, shared by the native package tests. */
-export const repositoryRoot = resolve(import.meta.dir, "../../../..");
+export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
 const packedTarballs = new Map<string, string>();
 

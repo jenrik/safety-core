@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { fromVerifiedInitialEnvironment, modeledBindings } from "../src/bash/environment.ts";
 import { evaluatePolicyEvents, validateLoadedBashPolicy } from "../src/policy/evaluate.ts";
 import type {
@@ -214,9 +215,9 @@ describe("open Bash policy decision algebra", () => {
     }
     expect(trace.event.kind === "invocation" && trace.event.argv).toBe(event.argv);
     expect(trace.event.environment).toBe(event.environment);
-    expect(Object.isFrozen(result)).toBeTrue();
-    expect(Object.isFrozen(result.traces)).toBeTrue();
-    expect(Object.isFrozen(trace)).toBeTrue();
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(Object.isFrozen(result.traces)).toBe(true);
+    expect(Object.isFrozen(trace)).toBe(true);
   });
 
   test("property: 1,024 deterministic policy and event order permutations preserve every aggregate", () => {

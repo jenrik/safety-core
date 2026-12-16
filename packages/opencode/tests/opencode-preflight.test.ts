@@ -1,4 +1,5 @@
-import { beforeAll, expect, test } from "bun:test";
+import { before as beforeAll, test } from "node:test";
+import { expect } from "../../core/tests/helpers/test-expect.ts";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
 import type { HarnessFilePermission } from "../../core/src/policy/file-permissions.ts";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";

@@ -1,7 +1,7 @@
-import { expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
 import { HarnessCore } from "@safety-core/core";
@@ -15,63 +15,85 @@ import {
   SAFETY_CORE_PROMPT_SOCKET,
 } from "../../core/src/prompt.ts";
 import { BundledBashParser, resolveBundledBashAssets } from "../../core/src/shell.ts";
+import { expect } from "../../core/tests/helpers/test-expect.ts";
 import type { PiExtensionDependencies } from "../extension.ts";
 import { getJudgeVerdict } from "../src/judge-verdicts.ts";
 
 const renderedSettings: Array<{ items: any[]; onChange: (id: string, value: string) => unknown }> = [];
 const renderedBashCommands: string[] = [];
 
-mock.module("@earendil-works/pi-coding-agent", () => ({
-  createBashToolDefinition: () => ({
-    renderCall: (args: { command?: string }) => {
-      renderedBashCommands.push(args.command ?? "");
-      return { render: () => [], invalidate() {} };
+const piMocks = {
+  "@earendil-works/pi-coding-agent": {
+    createBashToolDefinition: () => ({
+      renderCall: (args: { command?: string }) => {
+        renderedBashCommands.push(args.command ?? "");
+        return { render: () => [], invalidate() {} };
+      },
+    }),
+    createBashTool: () => ({
+      execute() {},
+    }),
+    getSettingsListTheme: () => ({}),
+  },
+  "@earendil-works/pi-tui": {
+    Container: class {
+      addChild() {}
+      render() {
+        return [];
+      }
+      invalidate() {}
     },
-  }),
-  createBashTool: () => ({
-    execute() {},
-  }),
-  getSettingsListTheme: () => ({}),
-}));
-mock.module("@earendil-works/pi-tui", () => ({
-  Container: class {
-    addChild() {}
-    render() {
-      return [];
+    Text: class {
+      constructor(
+        private readonly text = "",
+        _paddingX = 0,
+        _paddingY = 0,
+        private readonly background?: (text: string) => string,
+      ) {}
+      render(width: number) {
+        return this.text.split("\n").map((line) => this.background?.(line.padEnd(width)) ?? line.padEnd(width));
+      }
+      invalidate() {}
+    },
+    SettingsList: class {
+      items: any[];
+      onChange: (id: string, value: string) => unknown;
+      constructor(
+        items: any[],
+        _maxVisible: number,
+        _theme: unknown,
+        onChange: (id: string, value: string) => unknown,
+      ) {
+        this.items = items;
+        this.onChange = onChange;
+        renderedSettings.push(this);
+      }
+      handleInput() {}
+    },
+  },
+  typebox: {
+    Type: {
+      Object: (value: unknown) => value,
+      String: () => ({}),
+      Optional: (value: unknown) => value,
+      Number: () => ({}),
+    },
+  },
+};
+
+const piExtensionModule = loadPiExtension();
+
+async function loadPiExtension(): Promise<typeof import("../extension.ts")> {
+  if (process.versions.bun !== undefined) {
+    const { mock } = await import("bun:test");
+    for (const [specifier, exports] of Object.entries(piMocks)) {
+      mock.module(specifier, () => exports);
     }
-    invalidate() {}
-  },
-  Text: class {
-    constructor(
-      private readonly text = "",
-      _paddingX = 0,
-      _paddingY = 0,
-      private readonly background?: (text: string) => string,
-    ) {}
-    render(width: number) {
-      return this.text.split("\n").map((line) => this.background?.(line.padEnd(width)) ?? line.padEnd(width));
-    }
-    invalidate() {}
-  },
-  SettingsList: class {
-    items: any[];
-    onChange: (id: string, value: string) => unknown;
-    constructor(items: any[], _maxVisible: number, _theme: unknown, onChange: (id: string, value: string) => unknown) {
-      this.items = items;
-      this.onChange = onChange;
-      renderedSettings.push(this);
-    }
-    handleInput() {}
-  },
-}));
-mock.module("typebox", () => ({
-  Type: {
-    Object: (value: unknown) => value,
-    String: () => ({}),
-    Optional: (value: unknown) => value,
-    Number: () => ({}),
-  },
-}));
+    return import("../extension.ts");
+  }
+  const { default: esmock } = await import("esmock");
+  return (await esmock("../extension.ts", piMocks)) as typeof import("../extension.ts");
+}
 
 const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, maxWorkItems: 100 };
 
@@ -83,7 +105,7 @@ const limits = { maxFunctionDepth: 8, maxNestedScriptDepth: 8, maxSteps: 100, ma
 async function importIsolatedPiExtension(): Promise<{
   createPiExtension: (pi: ExtensionAPI, dependencies?: PiExtensionDependencies) => void;
 }> {
-  const { createPiExtension } = await import("../extension.ts");
+  const { createPiExtension } = await piExtensionModule;
   return {
     createPiExtension: (pi, dependencies = {}) => createPiExtension(pi, { environment: {}, ...dependencies }),
   };
@@ -818,7 +840,7 @@ test("Pi settings put judge selection in a submenu and auto-approve only policy 
   await commands.get("safety-core")!.handler("", context);
   const root = renderedSettings[0]!;
   expect(root.items.map((item) => item.id)).toEqual(["auto-approve", "show-full-command", "judge", "reload-policies"]);
-  expect(root.items[2]!.submenu).toBeFunction();
+  expect(root.items[2]!.submenu).toBeInstanceOf(Function);
   const judge = root.items[2]!.submenu("active model", () => {});
   expect((judge as { items: Array<{ id: string }> }).items.map((item) => item.id)).toEqual(["judge-model"]);
 

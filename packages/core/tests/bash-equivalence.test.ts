@@ -1,21 +1,23 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { after as afterAll, before as beforeAll, test } from "node:test";
 import { analyzeBashWithPolicies as analyzeWithParser } from "../src/authorization.ts";
-import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import { compilePolicyDocument } from "../src/policy/dsl/compile.ts";
 import { createDslPolicy } from "../src/policy/dsl/evaluate.ts";
 import { validatePolicyDocument } from "../src/policy/dsl/validate.ts";
 import { type BashPolicyEvent, type InvocationView } from "../src/policy/types.ts";
 import { BundledBashParser, resolveBundledBashAssets } from "../src/shell.ts";
+import { createBashTestHarness } from "./bash-analysis-helpers.ts";
 import {
   assertEquivalentOracleFinalBindings,
   assertEquivalentOracleTrace,
   type BashOracleFinalBinding,
+  findExecutable,
   runBashOracle,
   runBashOracleWithFinalBindings,
 } from "./helpers/bash-oracle.ts";
+import { expect } from "./helpers/test-expect.ts";
 
 const wasmDir = mkdtempSync(join(tmpdir(), "safety-core-bash-equivalence-"));
 const bashTest = createBashTestHarness();
@@ -305,7 +307,7 @@ test("records exported variables with additional Bash attributes", async () => {
   const trace = await runBashOracle("export SHELLOPTS; record-command stable");
 
   expect(trace).toHaveLength(1);
-  expect(Object.hasOwn(trace[0]?.environment ?? {}, "SHELLOPTS")).toBeTrue();
+  expect(Object.hasOwn(trace[0]?.environment ?? {}, "SHELLOPTS")).toBe(true);
 });
 
 test("reserves oracle PATH and trace controls after caller test environment", async () => {
@@ -394,7 +396,7 @@ test("matches real Bash by expanding same-command words before prefix assignment
   await expectEquivalent(source, { BASE: "root" }, ["BASE", "D", "F"]);
 });
 
-test.each([
+for (const [name, source] of [
   ["persists standalone assignments", 'X=one; record-command "$X"; X=two; record-command "$X"'],
   ["uses dynamically scoped function bindings", 'X=outer; f(){ record-command "$X"; }; X=inner f; record-command "$X"'],
   [
@@ -409,9 +411,11 @@ test.each([
     'X=before; if :; then X=joined; else X=joined; fi; record-command "$X"',
   ],
   ["walks a transparent command wrapper", 'X=wrapped; command record-command "$X"'],
-])("matches real Bash when it %s", async (_name, source) => {
-  await expectEquivalent(source, { BASE: "root" }, ["BASE", "X"]);
-});
+] as const) {
+  test(`matches real Bash when it ${name}`, async () => {
+    await expectEquivalent(source, { BASE: "root" }, ["BASE", "X"]);
+  });
+}
 
 test("matches generated supported programs from a deterministic grammar", async () => {
   const random = lcg(0x5afe_c0de);
@@ -427,7 +431,7 @@ test("matches generated supported programs from a deterministic grammar", async 
   );
 });
 
-test.each([
+for (const [position, source] of [
   ["prefix", "0<<<accepted record-command prefix"],
   ["prefix without arguments", "0<<<accepted record-command"],
   ["suffix", "record-command suffix 0<<<accepted"],
@@ -438,23 +442,25 @@ test.each([
   ["consecutive duplication", "3<<<accepted record-command consecutive 0<&3"],
   ["mixed operators", "3<<<accepted record-command mixed 0<&3 1>/dev/null"],
   ["spaced argument", "record-command 0 <<<accepted"],
-])("matches Bash when descriptor-zero redirects appear at the %s", async (_position, source) => {
-  await expectEquivalent(source, {}, []);
-  const result = analyzeBashWithPolicies({
-    source,
-    initialEnvironment: { kind: "verified", values: {} },
-    policies: [],
+] as const) {
+  test(`matches Bash when descriptor-zero redirects appear at the ${position}`, async () => {
+    await expectEquivalent(source, {}, []);
+    const result = analyzeBashWithPolicies({
+      source,
+      initialEnvironment: { kind: "verified", values: {} },
+      policies: [],
+    });
+    expect(result.analysis.complete, source).toBe(true);
+    expect(
+      result.events.some((event) => event.kind === "execution-gap"),
+      source,
+    ).toBe(false);
+    expect(
+      invocationEvents(result.events).map((event) => event.executable),
+      source,
+    ).toEqual([{ kind: "known", value: "record-command" }]);
   });
-  expect(result.analysis.complete, source).toBe(true);
-  expect(
-    result.events.some((event) => event.kind === "execution-gap"),
-    source,
-  ).toBe(false);
-  expect(
-    invocationEvents(result.events).map((event) => event.executable),
-    source,
-  ).toEqual([{ kind: "known", value: "record-command" }]);
-});
+}
 
 test("property: generated descriptor-zero placements match Bash argv", async () => {
   for (let index = 0; index < 32; index++) {
@@ -525,7 +531,7 @@ function recordedCommandEvents(events: readonly BashPolicyEvent[]): InvocationVi
 }
 
 function requiredExecutable(name: string): string {
-  const executable = Bun.which(name);
+  const executable = findExecutable(name);
   if (!executable) {
     throw new Error(`GNU coreutils ${name} is required for Bash-oracle tests`);
   }

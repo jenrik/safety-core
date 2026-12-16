@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { after as afterAll, before as beforeAll, describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,13 +44,13 @@ describe("stateful Bash statement walker", () => {
       result.invocations.some(
         (event) => event.executable?.kind === "known" && event.executable.value === "record-command",
       ),
-    ).toBeTrue();
+    ).toBe(true);
     expect(
       result.policyInvocations.some(
         (event) =>
           event.executable?.kind === "known" && event.executable.value === "[" && event.executionTarget === "builtin",
       ),
-    ).toBeFalse();
+    ).toBe(false);
   });
 
   test("restores bracket builtin lookup after unsetting the local function", () => {
@@ -309,7 +310,7 @@ describe("stateful Bash statement walker", () => {
       result.invocations.some(
         (invocation) => invocation.executable?.kind === "known" && invocation.executable.value === "git",
       ),
-    ).toBeTrue();
+    ).toBe(true);
   });
 
   test("property: invocation targets consume work budgets but not source depth", () => {
@@ -345,7 +346,7 @@ describe("stateful Bash statement walker", () => {
       expect(
         completed.depths.every((value) => value === 0),
         `depth:${depth}`,
-      ).toBeTrue();
+      ).toBe(true);
       expect(exhausted.completed.outcome, `exhausted:${depth}`).toMatchObject({
         kind: "failure",
         budget: "max-steps",
@@ -449,7 +450,7 @@ describe("stateful Bash statement walker", () => {
       expect(
         [...calls.values()].every((count) => count === 1),
         `${iteration}:${source}`,
-      ).toBeTrue();
+      ).toBe(true);
     }
   });
 
@@ -618,7 +619,7 @@ describe("stateful Bash statement walker", () => {
       });
 
       expect(result.completed.verdict, source).toMatchObject({ kind: "deny" });
-      expect(result.depths.some((depth) => depth > 0)).toBeTrue();
+      expect(result.depths.some((depth) => depth > 0)).toBe(true);
     }
   });
 

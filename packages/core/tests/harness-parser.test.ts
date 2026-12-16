@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 import { BashParserFailure, type BashParser } from "../src/shell.ts";
 import { HarnessCore } from "../src/harness.ts";

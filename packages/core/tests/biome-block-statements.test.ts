@@ -1,23 +1,18 @@
-import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { expect } from "./helpers/test-expect.ts";
 
-const root = resolve(import.meta.dir, "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const biomeConfig = JSON.parse(readFileSync(resolve(root, "biome.json"), "utf8"));
-const biomeVersion = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).devDependencies["@biomejs/biome"];
+const biomeExecutable = resolve(root, "node_modules/.bin/biome");
 
 function fix(source: string) {
   const result = spawnSync(
-    process.execPath,
-    [
-      "x",
-      `@biomejs/biome@${biomeVersion}`,
-      "lint",
-      "--write",
-      "--unsafe",
-      "--stdin-file-path=packages/core/tests/biome-block-statements-fixture.ts",
-    ],
+    biomeExecutable,
+    ["lint", "--write", "--unsafe", "--stdin-file-path=packages/core/tests/biome-block-statements-fixture.ts"],
     { cwd: root, encoding: "utf8", input: source },
   );
   expect(result.error).toBeUndefined();

@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { readFileSync } from "node:fs";
 import type { ResolvedWord } from "../src/bash/expand.ts";
 import { type CompiledPolicyProgram, compilePolicyDocument } from "../src/policy/dsl/compile.ts";
@@ -597,9 +598,9 @@ describe("DCRM evaluation", () => {
     const candidate = policy(document);
     const result = candidate.evaluateWithTrace(event([{ kind: "known", value: "run" }]));
     expect(result.steps[0]).toMatchObject({ state: "command", source: "$.states.command.cases[0]" });
-    expect(
-      result.steps.some((step: { readonly folds: readonly string[] }) => step.folds.includes("hasRun")),
-    ).toBeTrue();
+    expect(result.steps.some((step: { readonly folds: readonly string[] }) => step.folds.includes("hasRun"))).toBe(
+      true,
+    );
   });
 
   test("evaluates terminal folds over input redirects with ordinary path expressions", () => {

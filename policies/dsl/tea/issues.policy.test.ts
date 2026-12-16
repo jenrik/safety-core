@@ -1,11 +1,11 @@
-import { expect } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
-
 import { loadPolicySources } from "../../../packages/core/src/policy/load.ts";
 import { policyTestForFile } from "../../../packages/core/src/policy/testing.ts";
 import type { BashPolicyEvent, InvocationView, ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
+import { expect } from "../../../packages/core/tests/helpers/test-expect.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 const profile = { config: "tea-read-only.config.json" };
@@ -447,11 +447,7 @@ policyTest.test("Tea policy declarations use only pinned parser forms and post-r
 });
 
 policyTest.test("installed Tea help is a non-network parser source smoke test", async () => {
-  const process = Bun.spawn(["tea", "--help"], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  expect(await process.exited).toBe(0);
+  execFileSync("tea", ["--help"], { stdio: "ignore" });
 });
 
 policyTest.test(

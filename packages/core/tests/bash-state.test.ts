@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 
 import type { BashFunction } from "../src/bash/cst.ts";
 import { assignBinding, fromInitialEnvironment, known, lookupBinding } from "../src/bash/environment.ts";
@@ -29,7 +30,7 @@ describe("complete abstract Bash shell state", () => {
 
     expect(lookupBinding(completed.environment, "X").value).toEqual({ kind: "known", value: "inner" });
     expect(completed.functionCandidates.get("f")).toEqual([definition]);
-    expect(completed.missingFunctions.has("f")).toBeFalse();
+    expect(completed.missingFunctions.has("f")).toBe(false);
   });
 
   test("discards every modeled domain from subshell children", () => {
@@ -68,7 +69,7 @@ describe("complete abstract Bash shell state", () => {
       const joined = joinShellStates(forkShellState(parent), ordered);
       expect(lookupBinding(joined.environment, "X").value.kind).toBe("unknown");
       expect(new Set(joined.functionCandidates.get("f"))).toEqual(new Set([leftDefinition, rightDefinition]));
-      expect(joined.missingFunctions.has("f")).toBeTrue();
+      expect(joined.missingFunctions.has("f")).toBe(true);
     }
   });
 
@@ -79,9 +80,9 @@ describe("complete abstract Bash shell state", () => {
     const removed = removeShellFunction(initial, "f");
 
     expect(invalidated.functionCandidates.get("f")).toEqual([definition]);
-    expect(invalidated.missingFunctions.has("f")).toBeTrue();
-    expect(removed.functionCandidates.has("f")).toBeFalse();
-    expect(removed.missingFunctions.has("f")).toBeTrue();
+    expect(invalidated.missingFunctions.has("f")).toBe(true);
+    expect(removed.functionCandidates.has("f")).toBe(false);
+    expect(removed.missingFunctions.has("f")).toBe(true);
   });
 
   test("property: a dynamic function unset preserves every candidate as optional", () => {
@@ -93,8 +94,8 @@ describe("complete abstract Bash shell state", () => {
 
     const invalidated = invalidateShellFunctions(state);
     for (const name of names) {
-      expect(invalidated.functionCandidates.has(name), name).toBeTrue();
-      expect(invalidated.missingFunctions.has(name), name).toBeTrue();
+      expect(invalidated.functionCandidates.has(name), name).toBe(true);
+      expect(invalidated.missingFunctions.has(name), name).toBe(true);
     }
   });
 
@@ -110,7 +111,7 @@ describe("complete abstract Bash shell state", () => {
     const moved = withDirectoryChange(base, true);
 
     expect(moved.cwd).toBeNull();
-    expect(moved.cwdUncertain).toBeFalse();
+    expect(moved.cwdUncertain).toBe(false);
     expect(moved.functionCandidates.get("f")).toEqual([definition]);
     expect(lookupBinding(moved.environment, "X").value).toEqual({ kind: "known", value: "kept" });
     expect(lookupBinding(moved.environment, BASH_FUNCTIONS_CAPTURED_FACT).value.kind).toBe("known");
@@ -123,7 +124,7 @@ describe("complete abstract Bash shell state", () => {
     const moved = withDirectoryChange(base, false);
 
     expect(moved.cwd).toBeNull();
-    expect(moved.cwdUncertain).toBeTrue();
+    expect(moved.cwdUncertain).toBe(true);
   });
 
   test("branch joins propagate directory uncertainty and never revive a determinate cwd", () => {
@@ -136,20 +137,20 @@ describe("complete abstract Bash shell state", () => {
       { state: determinate, writes: new Set() },
     ]);
     expect(aligned.cwd).toBeNull();
-    expect(aligned.cwdUncertain).toBeFalse();
+    expect(aligned.cwdUncertain).toBe(false);
 
     const mixed = joinShellStates(forkShellState(base), [
       { state: base, writes: new Set() },
       { state: determinate, writes: new Set() },
     ]);
     expect(mixed.cwd).toBeNull();
-    expect(mixed.cwdUncertain).toBeTrue();
+    expect(mixed.cwdUncertain).toBe(true);
 
     const uncertain = joinShellStates(forkShellState(base), [
       { state: base, writes: new Set() },
       { state: indeterminate, writes: new Set() },
     ]);
-    expect(uncertain.cwdUncertain).toBeTrue();
+    expect(uncertain.cwdUncertain).toBe(true);
   });
 });
 

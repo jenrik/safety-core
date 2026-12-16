@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { expect } from "../../../packages/core/tests/helpers/test-expect.ts";
 import { fileURLToPath } from "node:url";
 
 import { createPolicyTestSuite } from "../../../packages/core/src/policy/testing.ts";

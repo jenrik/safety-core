@@ -1,4 +1,5 @@
-import { beforeAll, expect, test } from "bun:test";
+import { before as beforeAll, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -88,7 +89,7 @@ test("dev harness loads the local global and allowlisted project policy sets", a
     const dslPolicies = discoverLocalDslPolicies(resolve(root, "policies/dsl"));
 
     expect(config.policies).toEqual([resolve(configHome, "safety-core/github-http.policy.mjs"), ...dslPolicies]);
-    expect(config.policies.some((path) => path.endsWith("/github/github-http.policy.json"))).toBeFalse();
+    expect(config.policies.some((path) => path.endsWith("/github/github-http.policy.json"))).toBe(false);
     expect(config.projectPolicies.allowedRoots).toEqual([root]);
 
     const runtime = await loadPolicyRuntime(root, { SAFETY_CORE_CONFIG_HOME: configHome });

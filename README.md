@@ -77,15 +77,19 @@ JSON-only.
 
 ## Policy tests
 
-Put a Bun test beside its policy using the `<policy>.test.ts` name, then run
-`safety-core test <policy>.test.ts`. The runner enables the matching
+Run the repository's TypeScript test files with Node 22 and `tsx` using
+`node --import tsx/esm --test '**/{test,test/**/*,test-*,*[.-_]test}.ts'`.
+
+Put a Node test beside its policy using the `<policy>.test.ts` name. Run it
+directly with `node --import tsx/esm --test <policy>.test.ts`, or use
+`safety-core test <policy>.test.ts`. The CLI runner enables the matching
 `<policy>.json` or `<policy>.mjs` source automatically. Tests may select an
 authoritative config and add supporting global sources without repeating the
 policy under test. The suite provides deterministic property cases and a small
 seeded random generator:
 
 ```ts
-import { expect } from "bun:test";
+import { expect } from "expect";
 import { policyTestForFile } from "@safety-core/core/testing";
 
 const policyTest = policyTestForFile(import.meta.url);
@@ -100,7 +104,7 @@ policyTest.property("accepts argument orderings", { cases: 1_024, seed: 1 }, ({ 
 });
 ```
 
-`policyTestForFile()` also supports normal Bun test discovery. With the
+`policyTestForFile()` supports both Node and Bun test discovery. With the
 standalone Nix CLI, the suite is additionally exposed as the `policyTest`
 global by the runner. `config` resolves relative to the test file and loads its
 configured policies; `enabledPolicies` adds only the additional sources for

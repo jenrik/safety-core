@@ -1,4 +1,5 @@
-import { expect, test } from "bun:test";
+import { test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import fixture from "../../../policies/code/api-fixture.policy.ts";
 import type { BashPolicyEvent } from "../src/policy/types.ts";
 

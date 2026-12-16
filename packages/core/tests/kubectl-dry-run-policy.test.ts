@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { expect } from "./helpers/test-expect.ts";
 import { readFileSync } from "node:fs";
 
 import { BUILTINS_V1 } from "../src/policy/dsl/builtins.ts";
@@ -64,7 +65,7 @@ describe("declarative kubectl apply dry-run policy", () => {
       value: "required",
       forms: ["equalsLong"],
     });
-    expect(builtinCalls(strictArtifact).every((name) => Object.hasOwn(BUILTINS_V1, name))).toBeTrue();
+    expect(builtinCalls(strictArtifact).every((name) => Object.hasOwn(BUILTINS_V1, name))).toBe(true);
   });
 
   test("allows exactly one lowercase equals-form mode, ordinary apply, and one source grammar", () => {
