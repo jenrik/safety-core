@@ -41,3 +41,7 @@ include:
 #    failOnUnknown: false
 #Specify Qodana linter for analysis (Applied in CI/CD pipeline)
 linter: jetbrains/qodana-js:2026.3
+exclude:
+  - name: All
+    paths:
+      - packages/core/vendor/tree-sitter-bash/grammar.js
