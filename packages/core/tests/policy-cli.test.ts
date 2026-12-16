@@ -152,7 +152,7 @@ describe("safety-core CLI", () => {
     for (let seed = 0; seed < 1_024; seed++) {
       const option = seed % 2 === 0 ? ["--config", config] : [`--config=${config}`];
       const args = seed % 4 < 2 ? [...option, "validate"] : ["validate", ...option];
-      expect(main(args), `seed ${seed}`).resolves.toBeUndefined();
+      await expect(main(args), `seed ${seed}`).resolves.toBeUndefined();
     }
   });
 
@@ -177,7 +177,7 @@ describe("safety-core CLI", () => {
       const projectOption = seed % 4 < 2 ? ["--project-config", projectConfig] : [`--project-config=${projectConfig}`];
       const options = seed % 8 < 4 ? [...globalOption, ...projectOption] : [...projectOption, ...globalOption];
       const args = seed % 16 < 8 ? [...options, "validate"] : ["validate", ...options];
-      expect(main(args), `seed ${seed}`).resolves.toBeUndefined();
+      await expect(main(args), `seed ${seed}`).resolves.toBeUndefined();
     }
   });
 

@@ -149,11 +149,11 @@ test("OpenCode v2 setup registers hooks, consumes session.deleted events, and di
     const before = toolHooks.get("execute.before")!;
     const evaluatePermission = permissionHooks.get("permission.evaluate")!;
 
-    expect(before(toolEvent("read", "s1", "r1", {path: ".env"}))).rejects.toThrow("Blocked by safety policy");
-    expect(
-        Promise.resolve(before(toolEvent("read", "s1", "r2", {path: "README.md"}))),
+    await expect(before(toolEvent("read", "s1", "r1", { path: ".env" }))).rejects.toThrow("Blocked by safety policy");
+    await expect(
+      Promise.resolve(before(toolEvent("read", "s1", "r2", { path: "README.md" }))),
     ).resolves.toBeUndefined();
-    expect(Promise.resolve(before(toolEvent("edit", "s1", "e1", {path: ".env"})))).resolves.toBeUndefined();
+    await expect(Promise.resolve(before(toolEvent("edit", "s1", "e1", { path: ".env" })))).resolves.toBeUndefined();
 
     await before(toolEvent("shell", "s1", "c1", { command: "printf one" }));
     await before(toolEvent("shell", "s2", "c2", { command: "printf two" }));
@@ -278,16 +278,16 @@ test("OpenCode checks secret paths across read input keys and ignores unrelated 
     ["k2", { file_path: "secret-b" }, "secret-b"],
     ["k3", { path: "secret-c" }, "secret-c"],
   ] as const) {
-    expect(policy.before(toolEvent("read", "session", id, input))).rejects.toThrow("Blocked by safety policy");
+    await expect(policy.before(toolEvent("read", "session", id, input))).rejects.toThrow("Blocked by safety policy");
     expect(checked.at(-1)).toBe(expectedPath);
   }
 
-  expect(policy.before(toolEvent("read", "session", "safe", {filePath: "README.md"}))).resolves.toBeUndefined();
+  await expect(policy.before(toolEvent("read", "session", "safe", { filePath: "README.md" }))).resolves.toBeUndefined();
   expect(checked.at(-1)).toBe("README.md");
 
   for (const tool of ["edit", "write", "glob"]) {
     const event = toolEvent(tool, "session", tool, { filePath: "secret-ignored" });
-    expect(policy.before(event)).resolves.toBeUndefined();
+    await expect(policy.before(event)).resolves.toBeUndefined();
     policy.after(event);
   }
   expect(checked).toEqual(["secret-a", "secret-b", "secret-c", "README.md"]);
@@ -311,7 +311,7 @@ test("OpenCode maps shell and bash permission outcomes and reuses one loaded run
   ] as const) {
     const tool = toolEvent("shell", "session", source, { command: source });
     if (source === "deny") {
-      expect(policy.before(tool)).rejects.toThrow("Blocked by safety policy: generic denial");
+      await expect(policy.before(tool)).rejects.toThrow("Blocked by safety policy: generic denial");
       const discarded = permissionEvent("session", source, "allow");
       await policy.evaluatePermission(discarded);
       expect(discarded.effect).toBe("ask");
@@ -401,7 +401,7 @@ test("OpenCode invokes the LLM judge for matching commands without poisoning on 
   policy.after(nonMatching);
 
   const blocked = toolEvent("shell", "session", "judge-deny", { command: "cat .env" });
-  expect(policy.before(blocked)).rejects.toThrow("Blocked by safety policy: prints secret value");
+  await expect(policy.before(blocked)).rejects.toThrow("Blocked by safety policy: prints secret value");
   const blockedPerm = permissionEvent("session", "judge-deny", "allow");
   await policy.evaluatePermission(blockedPerm);
   expect(blockedPerm.effect).toBe("ask");
@@ -531,8 +531,8 @@ test("OpenCode poisons shell execution after evaluation failure and recovers onl
     openCodeContext("/workspace"),
   );
 
-  expect(policy.before(toolEvent("shell", "session", "first", {command: "first"}))).rejects.toThrow(
-      "Safety policy failed: policy failure",
+  await expect(policy.before(toolEvent("shell", "session", "first", { command: "first" }))).rejects.toThrow(
+    "Safety policy failed: policy failure",
   );
   const poisonedShell = permissionEvent("session", "first", "allow");
   await policy.evaluatePermission(poisonedShell);
@@ -542,8 +542,8 @@ test("OpenCode poisons shell execution after evaluation failure and recovers onl
   await policy.evaluatePermission(nonShellPerm);
   expect(nonShellPerm.effect).toBe("allow");
 
-  expect(policy.before(toolEvent("shell", "other", "second", {command: "second"}))).rejects.toThrow(
-      "Safety policy failed: policy failure",
+  await expect(policy.before(toolEvent("shell", "other", "second", { command: "second" }))).rejects.toThrow(
+    "Safety policy failed: policy failure",
   );
   expect(evaluations).toBe(1);
 
@@ -573,8 +573,8 @@ test("OpenCode poisons shell execution after evaluation failure and recovers onl
 test("OpenCode startup fails when configuration is missing", async () => {
   const home = mkdtempSync(join(tmpdir(), "safety-core-opencode-startup-"));
   try {
-    expect(createOpenCodeTestRuntime({environment: {SAFETY_CORE_CONFIG_HOME: home}})).rejects.toThrow(
-        "config.json",
+    await expect(createOpenCodeTestRuntime({ environment: { SAFETY_CORE_CONFIG_HOME: home } })).rejects.toThrow(
+      "config.json",
     );
   } finally {
     rmSync(home, { force: true, recursive: true });

@@ -173,7 +173,7 @@ test("OpenCode V2 retires preflight records on tool completion and invalidates o
     expect(await checkPermission(`reload-${attempt}`, "allow")).toBe("ask");
   }
 
-  expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
+  await expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
   expect(await checkPermission("denied", "allow")).toBe("ask");
 });
 

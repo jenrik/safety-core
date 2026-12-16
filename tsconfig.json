@@ -16,7 +16,8 @@
     "types": ["bun"],
     "paths": {
       "@safety-core/core": ["./packages/core/src/index.ts"],
-      "@safety-core/core/cli": ["./packages/core/src/cli.ts"]
+      "@safety-core/core/cli": ["./packages/core/src/cli.ts"],
+      "@safety-core/core/testing": ["./packages/core/src/policy/testing.ts"]
     }
   },
   "include": ["packages/**/*.ts", "scripts/**/*.ts"],

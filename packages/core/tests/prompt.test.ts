@@ -18,11 +18,11 @@ test("permission prompt server forwards an exact request and decision over its U
     return true;
   });
   try {
-    expect(
-        forwardPermissionPrompt(
-            {title: "Safety permission required", message: "nested command\nAllow it once?"},
-            {socketPath: server.path},
-        ),
+    await expect(
+      forwardPermissionPrompt(
+        { title: "Safety permission required", message: "nested command\nAllow it once?" },
+        { socketPath: server.path },
+      ),
     ).resolves.toBe(true);
     expect(requests).toEqual([{ title: "Safety permission required", message: "nested command\nAllow it once?" }]);
   } finally {
@@ -31,14 +31,14 @@ test("permission prompt server forwards an exact request and decision over its U
 });
 
 test("permission prompt forwarding falls back only when no root endpoint is available", async () => {
-  expect(
-      forwardPermissionPrompt({title: "title", message: "message"}, {environment: {}}),
+  await expect(
+    forwardPermissionPrompt({ title: "title", message: "message" }, { environment: {} }),
   ).resolves.toBeUndefined();
-  expect(
-      forwardPermissionPrompt(
-          {title: "title", message: "message"},
-          {environment: {[SAFETY_CORE_PROMPT_SOCKET]: "/tmp/safety-core-no-such-prompt.sock"}, timeoutMs: 100},
-      ),
+  await expect(
+    forwardPermissionPrompt(
+      { title: "title", message: "message" },
+      { environment: { [SAFETY_CORE_PROMPT_SOCKET]: "/tmp/safety-core-no-such-prompt.sock" }, timeoutMs: 100 },
+    ),
   ).resolves.toBeUndefined();
 });
 
@@ -106,14 +106,14 @@ test("a relay serves the root endpoint when the environment inherits none", asyn
     expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBeDefined();
     expect(environment[SAFETY_CORE_PROMPT_ROOT_PID]).toBe(String(process.pid));
     // The root never prompts itself through its own socket.
-    expect(relay.forward({title: "allowed", message: "root"})).resolves.toBeUndefined();
+    await expect(relay.forward({ title: "allowed", message: "root" })).resolves.toBeUndefined();
     // A nested harness inherits the socket without the root process marker.
     const nested = { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] };
-    expect(
-        forwardPermissionPrompt({title: "allowed", message: "nested"}, {environment: nested}),
+    await expect(
+      forwardPermissionPrompt({ title: "allowed", message: "nested" }, { environment: nested }),
     ).resolves.toBe(true);
-    expect(
-        forwardPermissionPrompt({title: "denied", message: "nested"}, {environment: nested}),
+    await expect(
+      forwardPermissionPrompt({ title: "denied", message: "nested" }, { environment: nested }),
     ).resolves.toBe(false);
   } finally {
     await relay.close();
@@ -135,7 +135,7 @@ test("a relay with an inherited endpoint becomes a client and never opens its ow
     });
     expect(relay.role).toBe("client");
     expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
-    expect(relay.forward({title: "title", message: "message"})).resolves.toBe(true);
+    await expect(relay.forward({ title: "title", message: "message" })).resolves.toBe(true);
   } finally {
     await root.close();
   }
@@ -144,7 +144,7 @@ test("a relay with an inherited endpoint becomes a client and never opens its ow
 test("a harness without permission dialogs can disable the server and still forward", async () => {
   const disabled = await createPermissionPromptRelay({ environment: {}, disableServer: true });
   expect(disabled.role).toBe("disabled");
-  expect(disabled.forward({title: "title", message: "message"})).resolves.toBeUndefined();
+  await expect(disabled.forward({ title: "title", message: "message" })).resolves.toBeUndefined();
   await disabled.close();
 
   const root = await createPermissionPromptServer(async () => false);
@@ -153,7 +153,7 @@ test("a harness without permission dialogs can disable the server and still forw
     const client = await createPermissionPromptRelay({ environment, disableServer: true });
     expect(client.role).toBe("client");
     expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
-    expect(client.forward({title: "title", message: "message"})).resolves.toBe(false);
+    await expect(client.forward({ title: "title", message: "message" })).resolves.toBe(false);
   } finally {
     await root.close();
   }
@@ -177,11 +177,11 @@ test("the role can be forced and a contradictory request is rejected", async () 
     await asServer.close();
   }
 
-  expect(
-      createPermissionPromptRelay({environment: {}, role: "server", disableServer: true, prompt: async () => true}),
+  await expect(
+    createPermissionPromptRelay({ environment: {}, role: "server", disableServer: true, prompt: async () => true }),
   ).rejects.toThrow();
   // A forced server role without a renderer cannot answer for descendants.
-  expect(createPermissionPromptRelay({environment: {}, role: "server"})).rejects.toThrow();
+  await expect(createPermissionPromptRelay({ environment: {}, role: "server" })).rejects.toThrow();
   const promptless = await createPermissionPromptRelay({ environment: { [SAFETY_CORE_PROMPT_SOCKET]: "/run/x.sock" } });
   expect(promptless.role).toBe("client");
   await promptless.close();
@@ -201,14 +201,14 @@ test("property: 1,024 environment, role, and dialog combinations select one rela
       const before = environment[SAFETY_CORE_PROMPT_SOCKET];
 
       if (role === "server" && (disableServer || !hasPrompt)) {
-        expect(
-            createPermissionPromptRelay({
-              environment,
-              role,
-              disableServer,
-              ...(hasPrompt ? {prompt: async () => true} : {}),
-            }),
-            `seed ${seed}`,
+        await expect(
+          createPermissionPromptRelay({
+            environment,
+            role,
+            disableServer,
+            ...(hasPrompt ? { prompt: async () => true } : {}),
+          }),
+          `seed ${seed}`,
         ).rejects.toThrow();
         continue;
       }

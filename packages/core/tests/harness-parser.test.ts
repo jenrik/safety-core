@@ -67,7 +67,7 @@ test("keeps initialization failures failed and propagates the parser failure to 
   expect(failure).toBeInstanceOf(BashParserFailure);
   expect(failure).toMatchObject({ code: "SAFETY_CORE_BASH_PARSER_FAILURE", cause });
   expect(core.initializeBashParser("file:///retry.js")).toBe(initialization);
-  expect(core.initializeBashParser()).rejects.toBe(failure);
+  await expect(core.initializeBashParser()).rejects.toBe(failure);
   expect(() => core.evaluateLoadedPolicies(runtime, "echo after failure")).toThrow(failure);
   expect(factoryCalls).toBe(1);
 });

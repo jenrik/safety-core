@@ -47,7 +47,7 @@ test("session snapshot records selected root and canonical configuration/source 
     expect(manifest.projectRoot).toBeUndefined();
     expect(manifest.configurations[0]!.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(manifest.sources[0]!.sha256).toMatch(/^[a-f0-9]{64}$/);
-    expect(loadPolicySessionRuntime(manifest)).resolves.toMatchObject({limits});
+    await expect(loadPolicySessionRuntime(manifest)).resolves.toMatchObject({ limits });
   } finally {
     rmSync(value.root, { recursive: true, force: true });
   }
@@ -62,8 +62,8 @@ test("isolated session hooks hard-fail before loading changed or missing bytes",
       value.root,
     );
     writeFileSync(value.policy, "this is deliberately not valid policy code\n");
-    expect(loadPolicySessionRuntime(manifest)).rejects.toThrow(
-        "policy source digest changed since session startup",
+    await expect(loadPolicySessionRuntime(manifest)).rejects.toThrow(
+      "policy source digest changed since session startup",
     );
 
     writeFileSync(
@@ -83,7 +83,7 @@ test("isolated session hooks hard-fail before loading changed or missing bytes",
       }),
     );
     rmSync(value.policy);
-    expect(loadPolicySessionRuntime(manifest)).rejects.toThrow("cannot verify policy source");
+    await expect(loadPolicySessionRuntime(manifest)).rejects.toThrow("cannot verify policy source");
   } finally {
     rmSync(value.root, { recursive: true, force: true });
   }

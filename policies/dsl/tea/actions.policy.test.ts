@@ -1,7 +1,7 @@
-import { expect } from "@safety-core/core/tests/helpers/test-expect";
+import { expect } from "../../../packages/core/tests/helpers/test-expect.ts";
 
 import { policyTestForFile } from "@safety-core/core/testing";
-import type { ValidatedBashPolicy } from "@safety-core/core/src/policy/types";
+import type { ValidatedBashPolicy } from "../../../packages/core/src/policy/types.ts";
 
 const policyTest = policyTestForFile(import.meta.url);
 const profile = { config: "tea-read-only.config.json" };

@@ -357,21 +357,21 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
     ui: { notify() {} },
   };
   await handlers.get("session_start")!({}, context);
-  expect(
-      handlers.get("tool_call")!(
-          {toolName: "bash", toolCallId: "native-deny", input: {command: "true credentials"}},
-          context,
-      ),
-  ).resolves.toEqual({block: true, reason: "native judge denied"});
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "native-deny", input: { command: "true credentials" } },
+      context,
+    ),
+  ).resolves.toEqual({ block: true, reason: "native judge denied" });
   expect(request?.systemPrompt).toBe(JUDGE_SYSTEM_PROMPT);
   expect(request?.messages?.[0]?.content).toContain("true credentials");
 
   response = { stopReason: "error", errorMessage: "provider unavailable", content: [] };
-  expect(
-      handlers.get("tool_call")!(
-          {toolName: "bash", toolCallId: "native-error", input: {command: "true credentials"}},
-          context,
-      ),
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "native-error", input: { command: "true credentials" } },
+      context,
+    ),
   ).resolves.toBeUndefined();
 
   const abortError = new DOMException("judge request aborted", "AbortError");
@@ -486,11 +486,11 @@ test("Pi root auto-approves nested deferred permissions when configured", async 
       },
     },
   );
-  expect(
-      forwardPermissionPrompt(
-          {title: "Nested permission", message: "nested deferred command"},
-          {environment: {[SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET]}},
-      ),
+  await expect(
+    forwardPermissionPrompt(
+      { title: "Nested permission", message: "nested deferred command" },
+      { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
+    ),
   ).resolves.toBe(true);
   expect(prompts).toEqual([]);
 });
@@ -536,12 +536,12 @@ test("property: Pi root applies the latest auto-approve setting to every nested 
         },
       },
     );
-    expect(
-        forwardPermissionPrompt(
-            {title: `Nested permission ${seed}`, message: `nested deferred command ${seed}`},
-            {environment: {[SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET]}},
-        ),
-        `seed ${seed}`,
+    await expect(
+      forwardPermissionPrompt(
+        { title: `Nested permission ${seed}`, message: `nested deferred command ${seed}` },
+        { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
+      ),
+      `seed ${seed}`,
     ).resolves.toBe(autoApprove);
   }
   expect(prompted).toBe(512);
@@ -617,17 +617,17 @@ test("Pi preserves code-policy denial guidance when blocking Bash", async () => 
     { runtime: Promise.resolve(runtime), evaluatePolicies: () => githubDeny },
   );
 
-  expect(
-      handlers.get("tool_call")!(
-          {toolName: "bash", toolCallId: "github", input: {command: "curl https://raw.githubusercontent.com/ignored"}},
-          {
-            cwd: "/workspace", ui: {
-              notify() {
-              }
-            }
-          },
-      ),
-  ).resolves.toEqual({block: true, reason: suggestion});
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "github", input: { command: "curl https://raw.githubusercontent.com/ignored" } },
+      {
+        cwd: "/workspace",
+        ui: {
+          notify() {},
+        },
+      },
+    ),
+  ).resolves.toEqual({ block: true, reason: suggestion });
 });
 
 test("Pi supplies tool cwd and an explicit executable resolver", async () => {
@@ -680,16 +680,16 @@ test("Pi supplies inherited environment values to a real DSL permission policy",
     { runtime: Promise.resolve(loaded), environment },
   );
   await handlers.get("session_start")!({}, { cwd: root });
-  expect(
-      handlers.get("tool_call")!(
-          {toolName: "bash", toolCallId: "environment", input: {command: "printf canary"}},
-          {
-            cwd: root, ui: {
-              notify() {
-              }
-            }
-          },
-      ),
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "environment", input: { command: "printf canary" } },
+      {
+        cwd: root,
+        ui: {
+          notify() {},
+        },
+      },
+    ),
   ).resolves.toBeUndefined();
 });
 
@@ -714,8 +714,8 @@ test("Pi propagates policy startup failure and no active session can evaluate af
       },
     },
   );
-  expect(handlers.get("session_start")!({}, {cwd: "/project"})).rejects.toThrow(
-      "Safety policy failed: startup failure",
+  await expect(handlers.get("session_start")!({}, { cwd: "/project" })).rejects.toThrow(
+    "Safety policy failed: startup failure",
   );
   const result = await handlers.get("tool_call")!(
     { toolName: "bash", toolCallId: "failed", input: { command: "id" } },
@@ -881,12 +881,12 @@ test("Pi settings put judge selection in a submenu and auto-approve only policy 
     customType: "safety-core-pi-settings",
     data: { autoApprove: true, judgeModel: null, showFullCommand: false },
   });
-  expect(
-      handlers.get("tool_call")!({toolName: "bash", toolCallId: "defer", input: {command: "defer"}}, context),
+  await expect(
+    handlers.get("tool_call")!({ toolName: "bash", toolCallId: "defer", input: { command: "defer" } }, context),
   ).resolves.toBeUndefined();
-  expect(
-      handlers.get("tool_call")!({toolName: "bash", toolCallId: "deny", input: {command: "deny"}}, context),
-  ).resolves.toEqual({block: true, reason: "generic denial"});
+  await expect(
+    handlers.get("tool_call")!({ toolName: "bash", toolCallId: "deny", input: { command: "deny" } }, context),
+  ).resolves.toEqual({ block: true, reason: "generic denial" });
 
   await root.onChange("reload-policies", "reload");
   expect(reloads).toBe(1);
@@ -1063,11 +1063,11 @@ test("Pi root serves nested permission prompts through the endpoint it exports",
     },
   );
   expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toEqual(expect.any(String));
-  expect(
-      forwardPermissionPrompt(
-          {title: "Nested permission", message: "nested OpenCode command"},
-          {environment: {[SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET]}},
-      ),
+  await expect(
+    forwardPermissionPrompt(
+      { title: "Nested permission", message: "nested OpenCode command" },
+      { environment: { [SAFETY_CORE_PROMPT_SOCKET]: environment[SAFETY_CORE_PROMPT_SOCKET] } },
+    ),
   ).resolves.toBe(true);
   expect(prompts).toEqual([{ title: "Nested permission", message: "nested OpenCode command" }]);
 });
@@ -1099,11 +1099,11 @@ test("Pi keeps an inherited prompt endpoint instead of claiming its own", async 
       },
     );
     expect(environment[SAFETY_CORE_PROMPT_SOCKET]).toBe(root.path);
-    expect(
-        forwardPermissionPrompt(
-            {title: "Nested permission", message: "inherited endpoint"},
-            {environment: {[SAFETY_CORE_PROMPT_SOCKET]: root.path}},
-        ),
+    await expect(
+      forwardPermissionPrompt(
+        { title: "Nested permission", message: "inherited endpoint" },
+        { environment: { [SAFETY_CORE_PROMPT_SOCKET]: root.path } },
+      ),
     ).resolves.toBe(true);
   } finally {
     await root.close();

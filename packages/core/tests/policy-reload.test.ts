@@ -17,10 +17,10 @@ test("policy runtime reload keeps the active runtime when a replacement fails", 
     return runtime(Number(cwd));
   }, Promise.resolve(initial));
 
-  expect(reloader.ensure("0")).resolves.toBe(initial);
-  expect(reloader.reload("broken")).rejects.toThrow("invalid policy");
+  await expect(reloader.ensure("0")).resolves.toBe(initial);
+  await expect(reloader.reload("broken")).rejects.toThrow("invalid policy");
   expect(reloader.current()).toBe(initial);
-  expect(reloader.reload("1")).resolves.toMatchObject({revision: 1});
+  await expect(reloader.reload("1")).resolves.toMatchObject({ revision: 1 });
   expect(reloader.current()).toMatchObject({ revision: 1 });
 });
 

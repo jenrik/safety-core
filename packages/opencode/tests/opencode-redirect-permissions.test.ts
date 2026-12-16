@@ -343,7 +343,7 @@ test("OpenCode V2 preserves redirect permission decisions through tool and permi
     );
     const tool = toolEvent("shell", "session", "call", { command: "foo >out", workdir: "sub" });
     if (action === "deny") {
-      expect(policy.before(tool)).rejects.toThrow("harness denied");
+      await expect(policy.before(tool)).rejects.toThrow("harness denied");
     } else {
       await policy.before(tool);
       const permission = permissionEvent("session", "call");
@@ -394,6 +394,6 @@ test("host-provided file checker gets actual per-call cwd and cannot override co
     },
     openCodeContext("/workspace"),
   );
-  expect(denied.before(toolEvent("shell", "s", "c", {command: "foo >out"}))).rejects.toThrow();
+  await expect(denied.before(toolEvent("shell", "s", "c", { command: "foo >out" }))).rejects.toThrow();
   expect(checked).toBe(0);
 });
