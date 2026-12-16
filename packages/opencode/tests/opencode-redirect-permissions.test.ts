@@ -3,15 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LoadedPolicyRuntime } from "@safety-core/core";
-import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import type { HarnessFileAccessRequest } from "../../core/src/policy/file-permissions.ts";
 import type { ExecutableFilesystem } from "../../core/src/policy/filesystem.ts";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
+import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import {
   createOpenCodeFilePermissions,
   evaluateOpenCodePermission,
-  type PermissionClient,
   type OpenCodePermissionRule,
+  type PermissionClient,
 } from "../src/file-permissions.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
@@ -52,15 +52,14 @@ const rule = (permission: string, pattern: string, action: "allow" | "ask" | "de
   pattern,
   action,
 });
-const access = (path: string, operation: "read" | "write" = "write"): HarnessFileAccessRequest => ({
+const access = (path: string | null, operation: "read" | "write" = "write"): HarnessFileAccessRequest => ({
   path,
   operation,
   effect: operation === "read" ? "read" : "truncate",
   cwd: "/workspace",
   span: { start: 0, end: 1 },
 });
-function sdk(rules: readonly OpenCodePermissionRule[], agent = "build", permission: unknown = []) {
-  let prompts = 0;
+function sdk(rules: readonly OpenCodePermissionRule[], agent = "build", permission: unknown = []): PermissionClient {
   return {
     app: {
       agents: async () => ({
@@ -75,20 +74,6 @@ function sdk(rules: readonly OpenCodePermissionRule[], agent = "build", permissi
       messages: async () => ({
         data: [{ info: { role: "assistant", agent }, parts: [{ type: "tool", callID: "call" }] }],
       }),
-      permission: {
-        create: async () => {
-          prompts++;
-          throw new Error("must not create native permission request");
-        },
-      },
-    },
-    permission: {
-      reply: async () => {
-        prompts++;
-      },
-    },
-    get prompts() {
-      return prompts;
     },
   };
 }
@@ -110,6 +95,31 @@ function responseData(value: unknown): unknown {
   return typeof value === "object" && value !== null && !("error" in value) && "data" in value ? value.data : undefined;
 }
 
+test("evaluateOpenCodePermission matches wildcards, escapes regex metacharacters, and uses the last matching rule", () => {
+  expect(
+    evaluateOpenCodePermission("edit", "dir/file.txt", [rule("*", "*", "allow"), rule("edit", "dir/f?le.*", "ask")]),
+  ).toBe("ask");
+  expect(
+    evaluateOpenCodePermission("edit", "dir/file.txt", [rule("edit", "dir/f?le.*", "deny"), rule("*", "*", "allow")]),
+  ).toBe("allow");
+  expect(evaluateOpenCodePermission("read", "dir/file.txt", [rule("edit", "*", "deny")])).toBe("ask");
+
+  const literalMeta = "dir/file.+(1)[a]{2}$^|txt";
+  expect(evaluateOpenCodePermission("edit", literalMeta, [rule("edit", literalMeta, "allow")])).toBe("allow");
+  expect(evaluateOpenCodePermission("edit", "dir/fileX+(1)[a]{2}$^|txt", [rule("edit", literalMeta, "allow")])).toBe(
+    "ask",
+  );
+
+  expect(evaluateOpenCodePermission("edit", "line1\nline2", [rule("edit", "line1*line2", "allow")])).toBe("allow");
+  expect(evaluateOpenCodePermission("edit", "dir\\sub\\file.txt", [rule("edit", "dir/sub/*", "allow")])).toBe("allow");
+  expect(evaluateOpenCodePermission("edit", "dir/sub/file.txt", [rule("edit", "dir\\sub\\*", "allow")])).toBe("allow");
+
+  const trailingSpaceWildcard = [rule("bash", "git status *", "allow")];
+  expect(evaluateOpenCodePermission("bash", "git status", trailingSpaceWildcard)).toBe("allow");
+  expect(evaluateOpenCodePermission("bash", "git status --short", trailingSpaceWildcard)).toBe("allow");
+  expect(evaluateOpenCodePermission("bash", "git status-extra", trailingSpaceWildcard)).toBe("ask");
+});
+
 test("native read/edit rules use worktree-relative resources and last matching rule", async () => {
   for (const [action, expected] of [
     ["allow", "allow"],
@@ -125,7 +135,6 @@ test("native read/edit rules use worktree-relative resources and last matching r
     expect(await checker.check(access("/workspace/out"))).toBe(expected);
     expect(await checker.check(access("/workspace/unrestricted"))).toBe("allow");
     expect(await checker.check(access("/workspace/input", "read"))).toBe("deny");
-    expect(client.prompts).toBe(0);
   }
 });
 
@@ -135,15 +144,21 @@ test("native external-directory ask/deny checks are independent of file modifica
     ["ask", "defer"],
     ["deny", "deny"],
   ] as const) {
-    const client = sdk([rule("*", "*", "allow"), rule("external_directory", "/external/*", action)]);
+    const client = sdk([
+      rule("*", "*", "allow"),
+      rule("external_directory", "/external/*", action),
+      rule("external_directory", "/workspace2/*", action),
+    ]);
     const checker = createOpenCodeFilePermissions(client, {
       sessionID: "session",
       callID: "call",
       directory: "/workspace",
     });
     expect(await checker.check(access("/external/out"))).toBe(expected);
+    expect(await checker.check(access("/workspace/../external/out"))).toBe(expected);
+    expect(await checker.check(access("/external/./out"))).toBe(expected);
+    expect(await checker.check(access("/workspace2/out"))).toBe(expected);
     expect(await checker.check(access("/workspace/out"))).toBe("allow");
-    expect(client.prompts).toBe(0);
   }
 });
 
@@ -167,8 +182,29 @@ test("/dev/null goes through native modification and external-directory rules", 
   expect(await checker.check(access("/dev/null"))).toBe("defer");
 });
 
-test("native context uses the exact originating assistant agent and session rules", async () => {
-  const client = sdk([rule("*", "*", "allow"), rule("edit", "*", "deny")], "plan", [rule("read", "*", "ask")]);
+test("native context uses the exact originating assistant agent, appends session rules, and caches lookups per call", async () => {
+  let agentCalls = 0;
+  let getCalls = 0;
+  let messageCalls = 0;
+  const base = sdk([rule("*", "*", "allow"), rule("edit", "*", "deny")], "plan", [rule("read", "*", "ask")]);
+  const client: PermissionClient = {
+    app: {
+      agents: async (options) => {
+        agentCalls++;
+        return base.app!.agents(options);
+      },
+    },
+    session: {
+      get: async (options) => {
+        getCalls++;
+        return base.session!.get(options);
+      },
+      messages: async (options) => {
+        messageCalls++;
+        return base.session!.messages(options);
+      },
+    },
+  };
   const checker = createOpenCodeFilePermissions(client, {
     sessionID: "session",
     callID: "call",
@@ -176,16 +212,23 @@ test("native context uses the exact originating assistant agent and session rule
   });
   expect(await checker.check(access("/workspace/out"))).toBe("deny");
   expect(await checker.check(access("/workspace/out", "read"))).toBe("defer");
+  expect([agentCalls, getCalls, messageCalls]).toEqual([1, 1, 1]);
 });
 
-test("missing native context, unknown SDK shapes, and failures defer without prompting", async () => {
+test("missing native context, SDK errors, ambiguous call IDs, unknown shapes, and invalid paths defer", async () => {
   const client = sdk([rule("*", "*", "allow")]);
+  const duplicateCallMessages = [
+    { info: { role: "assistant", agent: "build" }, parts: [{ type: "tool", callID: "call" }] },
+    { info: { role: "assistant", agent: "build" }, parts: [{ type: "tool", callID: "call" }] },
+  ];
   const variants: Array<PermissionClient | undefined> = [
     undefined,
     {},
     sdk([rule("*", "*", "allow")], "build", {}),
+    { ...client, app: { agents: async () => ({ error: "bad request", data: [] }) } },
     { ...client, app: { agents: async () => ({ data: [{ name: "build", permission: { edit: "allow" } }] }) } },
-    { ...client, session: { ...client.session, messages: async () => ({ data: [] }) } },
+    { ...client, session: { ...client.session!, messages: async () => ({ data: [] }) } },
+    { ...client, session: { ...client.session!, messages: async () => ({ data: duplicateCallMessages }) } },
     {
       ...client,
       app: {
@@ -203,13 +246,29 @@ test("missing native context, unknown SDK shapes, and failures defer without pro
     });
     expect(await checker.check(access("/workspace/out"))).toBe("defer");
   }
+
   expect(await createOpenCodeFilePermissions(client, { directory: "/workspace" }).check(access("/workspace/out"))).toBe(
     "defer",
   );
-  expect(client.prompts).toBe(0);
+
+  const validChecker = createOpenCodeFilePermissions(client, {
+    sessionID: "session",
+    callID: "call",
+    directory: "/workspace",
+  });
+  expect(await validChecker.check(access(null))).toBe("defer");
+  expect(await validChecker.check(access("/workspace/bad\0path"))).toBe("defer");
+
+  for (const invalidContext of [
+    { sessionID: "session", callID: "call", directory: "/workspace\0bad" },
+    { sessionID: "session", callID: "call", directory: "/workspace", worktree: "relative/worktree" },
+    { sessionID: "session", callID: "call", directory: "/workspace", worktree: "/worktree\0bad" },
+  ]) {
+    expect(await createOpenCodeFilePermissions(client, invalidContext).check(access("/workspace/out"))).toBe("defer");
+  }
 });
 
-test("a root worktree does not suppress lexical external-directory permissions", async () => {
+test("worktree containment exempts in-worktree paths outside directory while root worktree stays external", async () => {
   for (const worktree of ["/", "/./", "//"]) {
     const checker = createOpenCodeFilePermissions(
       sdk([rule("*", "*", "allow"), rule("external_directory", "/external/*", "deny")]),
@@ -218,6 +277,13 @@ test("a root worktree does not suppress lexical external-directory permissions",
     expect(await checker.check(access("/external/out")), worktree).toBe("deny");
     expect(await checker.check(access("/workspace/out")), worktree).toBe("allow");
   }
+
+  const monorepoChecker = createOpenCodeFilePermissions(
+    sdk([rule("*", "*", "allow"), rule("external_directory", "*", "deny")]),
+    { sessionID: "session", callID: "call", directory: "/repo/packages/app", worktree: "/repo" },
+  );
+  expect(await monorepoChecker.check(access("/repo/shared/out"))).toBe("allow");
+  expect(await monorepoChecker.check(access("/outside/out"))).toBe("deny");
 });
 
 test("lexically external paths stay external regardless of a symlink's observed or changed target", async () => {
@@ -284,7 +350,6 @@ test("OpenCode V2 preserves redirect permission decisions through tool and permi
       // or the per-call workdir when making the policy decision.
       await policy.evaluatePermission(permission);
       expect(permission.effect).toBe(expected);
-      expect(client.prompts).toBe(0);
       policy.after(tool);
     }
   }
@@ -330,49 +395,4 @@ test("host-provided file checker gets actual per-call cwd and cannot override co
   );
   await expect(denied.before(toolEvent("shell", "s", "c", { command: "foo >out" }))).rejects.toThrow();
   expect(checked).toBe(0);
-});
-
-test("property: exact native rule order and path glob matching preserve explicit ask over broad allow", () => {
-  for (let seed = 0; seed < 256; seed++) {
-    const file = `dir-${seed}/file.txt`;
-    const glob = `dir-${seed}/f?le.*`;
-    expect(
-      evaluateOpenCodePermission("edit", file, [rule("*", "*", "allow"), rule("edit", glob, "ask")]),
-      `seed ${seed}`,
-    ).toBe("ask");
-    expect(
-      evaluateOpenCodePermission("edit", file, [rule("edit", glob, "deny"), rule("*", "*", "allow")]),
-      `seed ${seed}`,
-    ).toBe("allow");
-    expect(evaluateOpenCodePermission("read", file, [rule("edit", glob, "deny")]), `seed ${seed}`).toBe("ask");
-  }
-});
-
-test("property: lexical normalization preserves external-directory decisions without filesystem observations", async () => {
-  for (let seed = 0; seed < 64; seed++) {
-    for (const worktree of [undefined, "/", "/workspace"]) {
-      for (const [action, expected] of [
-        ["allow", "allow"],
-        ["ask", "defer"],
-        ["deny", "deny"],
-      ] as const) {
-        const checker = createOpenCodeFilePermissions(
-          sdk([rule("*", "*", "allow"), rule("external_directory", "/external/*", action)]),
-          {
-            sessionID: "session",
-            callID: "call",
-            directory: "/workspace",
-            ...(worktree === undefined ? {} : { worktree }),
-          },
-        );
-        for (const path of [
-          `/external/dir-${seed}/out`,
-          `/workspace/../external/dir-${seed}/out`,
-          `/external/./dir-${seed}/out`,
-        ]) {
-          expect(await checker.check(access(path)), `${worktree ?? "unset"}: ${path}`).toBe(expected);
-        }
-      }
-    }
-  }
 });

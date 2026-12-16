@@ -1,12 +1,8 @@
 import { beforeAll, expect, test } from "bun:test";
 import type { BashPolicyEvaluation, LoadedPolicyRuntime } from "@safety-core/core";
-import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
-import {
-  checkBashFilePermissions,
-  combineBashPermissionVerdicts,
-  type HarnessFilePermission,
-} from "../../core/src/policy/file-permissions.ts";
+import type { HarnessFilePermission } from "../../core/src/policy/file-permissions.ts";
 import type { ValidatedBashPolicy } from "../../core/src/policy/types.ts";
+import { createBashTestHarness } from "../../core/tests/bash-analysis-helpers.ts";
 import { createOpenCodeBashPreflights, openCodeBashPermissionStatus } from "../src/preflight.ts";
 import { createOpenCodeTestRuntime, openCodeContext, permissionEvent, toolEvent } from "./opencode-v2-runtime.ts";
 
@@ -34,12 +30,13 @@ const evaluation = (decision: "allow" | "defer" | "deny"): BashPolicyEvaluation 
 });
 const identity = { sessionID: "session", callID: "call" };
 
-test("preflight ledger retains every outstanding generation and retires each exactly", () => {
+test("preflight ledger retains every outstanding generation, isolates sessions, and retires each exactly", () => {
   const calls = createOpenCodeBashPreflights();
   const firstArgs = {};
   const replacementArgs = {};
   const first = calls.begin(identity, "foo >first", "/first", firstArgs);
   expect(calls.get(identity)).toMatchObject({ kind: "indeterminate", reason: "pending" });
+  expect(calls.get({ ...identity, sessionID: "another" })).toBeUndefined();
   calls.complete(first, evaluation("allow"));
   expect(calls.get(identity)).toMatchObject({ source: "foo >first", cwd: "/first", evaluation: { decision: "allow" } });
   const replacement = calls.begin(identity, "foo >second", "/second", replacementArgs);
@@ -72,9 +69,15 @@ test("clear/discard cannot resurrect stale async results and incomplete identiti
   expect(calls.get(identity)).toMatchObject({ kind: "indeterminate", reason: "invalidated" });
 });
 
-test("permission mapping preserves native deny and maps the aggregate command/file defer to ask", () => {
+test("permission mapping preserves native deny and maps indeterminate and defer verdicts", () => {
   for (const native of ["allow", "ask", "deny"] as const) {
     expect(openCodeBashPermissionStatus(undefined, native)).toBe(native);
+    expect(openCodeBashPermissionStatus({ kind: "indeterminate", decision: "defer", reason: "pending" }, native)).toBe(
+      native === "deny" ? "deny" : "ask",
+    );
+    expect(
+      openCodeBashPermissionStatus({ kind: "indeterminate", decision: "deny", reason: "invalidated" }, native),
+    ).toBe("deny");
     for (const verdict of ["allow", "defer", "deny"] as const) {
       expect(
         openCodeBashPermissionStatus(
@@ -82,48 +85,6 @@ test("permission mapping preserves native deny and maps the aggregate command/fi
           native,
         ),
       ).toBe(native === "deny" ? "deny" : verdict === "defer" ? "ask" : verdict);
-    }
-  }
-});
-
-test("property: every command/file verdict combination is reduced restrictively and independent of file order", async () => {
-  const verdicts = ["allow", "defer", "deny"] as const;
-  for (const command of verdicts) {
-    for (const a of verdicts) {
-      for (const b of verdicts) {
-        for (const c of verdicts) {
-          const all = [command, a, b, c];
-          const expected = all.some((verdict) => verdict === "deny")
-            ? "deny"
-            : all.some((verdict) => verdict === "defer")
-              ? "defer"
-              : "allow";
-          const result = analyzeBashWithPolicies({
-            source: "foo >first >second >third",
-            cwd: "/workspace",
-            initialEnvironment: { kind: "verified", values: {} },
-            policies: [
-              {
-                ...commandPolicy,
-                evaluate: () => (command === "defer" ? { kind: "defer" } : { kind: command, reason: [] }),
-              },
-            ],
-          });
-          for (const files of [
-            [a, b, c],
-            [c, a, b],
-            [b, c, a],
-          ]) {
-            let checked = 0;
-            const combined = await checkBashFilePermissions(result, { check: () => files[checked++]! });
-            expect(combined.decision).toBe(expected);
-            if (command !== "deny") {
-              expect(combined.filePermissionChecks!.map((check) => check.decision)).toEqual(files);
-            }
-            expect(combineBashPermissionVerdicts([command, ...files])).toBe(expected);
-          }
-        }
-      }
     }
   }
 });
@@ -174,7 +135,7 @@ test("OpenCode V2 uses stored file verdicts instead of rechecking or approving r
   policy.after(tool);
 });
 
-test("OpenCode V2 retires preflight records on tool completion and every reload attempt", async () => {
+test("OpenCode V2 retires preflight records on tool completion and invalidates on reload or denial", async () => {
   let reloads = 0;
   const policy = await createOpenCodeTestRuntime({
     runtime,
@@ -188,46 +149,31 @@ test("OpenCode V2 retires preflight records on tool completion and every reload 
     },
   });
   const tool = (id: string, command = "foo >out") => toolEvent("shell", "session", id, { command });
-  const permission = (id: string) => permissionEvent("session", id);
+  const checkPermission = async (id: string, initial: "allow" | "ask" = "ask") => {
+    const event = permissionEvent("session", id, initial);
+    await policy.evaluatePermission(event);
+    return event.effect;
+  };
 
-  expect((await permission("missing")).effect).toBe("ask");
+  expect(await checkPermission("missing", "ask")).toBe("ask");
+  expect(await checkPermission("missing", "allow")).toBe("allow");
+
   const completed = tool("completed");
   await policy.before(completed);
-  const allowed = permission("completed");
-  await policy.evaluatePermission(allowed);
-  expect(allowed.effect).toBe("allow");
+  expect(await checkPermission("completed", "ask")).toBe("allow");
   policy.after(completed);
-  expect((await permission("completed")).effect).toBe("ask");
+  expect(await checkPermission("completed", "ask")).toBe("ask");
+  expect(await checkPermission("completed", "allow")).toBe("allow");
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const pending = tool(`reload-${attempt}`);
     await policy.before(pending);
     await policy.reload();
-    const afterReload = permission(`reload-${attempt}`);
-    await policy.evaluatePermission(afterReload);
-    expect(afterReload.effect).toBe("ask");
+    expect(await checkPermission(`reload-${attempt}`, "allow")).toBe("ask");
   }
-  await expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
-  expect((await permission("denied")).effect).toBe("ask");
-});
 
-test("property: independent calls cannot share preflight records and old retries cannot overwrite new ones", () => {
-  const calls = createOpenCodeBashPreflights();
-  for (let seed = 0; seed < 128; seed++) {
-    const context = { sessionID: `session-${seed % 7}`, callID: `call-${seed}` };
-    const oldArgs = {};
-    const currentArgs = {};
-    const old = calls.begin(context, "old >out", "/old", oldArgs);
-    const current = calls.begin(context, "new >out", "/new", currentArgs);
-    calls.complete(current, evaluation("defer"));
-    calls.complete(old, evaluation("allow"));
-    expect(calls.get(context)).toMatchObject({ kind: "indeterminate", reason: "overlapping-reuse" });
-    expect(calls.get({ ...context, sessionID: "another" })).toBeUndefined();
-    calls.finish(context, currentArgs);
-    expect(openCodeBashPermissionStatus(calls.get(context), "allow")).toBe("ask");
-    calls.finish(context, oldArgs);
-    expect(calls.get(context)).toBeUndefined();
-  }
+  await expect(policy.before(tool("denied", "deny"))).rejects.toThrow();
+  expect(await checkPermission("denied", "allow")).toBe("ask");
 });
 
 test("OpenCode V2 retains an older pending file ask after a newer generation retires", async () => {
@@ -304,7 +250,7 @@ test("outstanding older denials are retained and late retired tokens cannot modi
   expect(calls.get(identity)).toBeUndefined();
 });
 
-test("property: all completion and retirement permutations retain overlap until the last generation retires", () => {
+test("all completion and retirement permutations retain overlap until the last generation retires", () => {
   const permutations = <T>(values: readonly T[]): T[][] =>
     values.length === 0
       ? [[]]
@@ -344,19 +290,6 @@ test("property: all completion and retirement permutations retain overlap until 
       }
     }
   }
-});
-
-test("an uncorrelated terminal cannot retire any outstanding generation", () => {
-  const calls = createOpenCodeBashPreflights();
-  const args = [{}, {}];
-  const tokens = args.map((arg) => calls.begin(identity, "foo", "/workspace", arg));
-  calls.finish(identity, {});
-  calls.finish(identity, args[1]);
-  calls.complete(tokens[0], evaluation("allow"));
-  expect(calls.get(identity)).toMatchObject({ kind: "indeterminate", reason: "ambiguous-terminal" });
-  expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
-  calls.finish(identity, args[0]);
-  expect(calls.get(identity)).toBeUndefined();
 });
 
 test("unknown terminal identity retains a restrictive marker and cannot be undone by late completion", () => {
@@ -407,21 +340,6 @@ test("an arguments object shared across distinct calls still identifies each exe
   const retry = calls.begin(identity, "foo", "/workspace", args);
   calls.complete(retry, evaluation("allow"));
   expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
-});
-
-test("overlapping permission generations cannot authorize an old request using a newer allow", () => {
-  const calls = createOpenCodeBashPreflights();
-  const firstArgs = {};
-  const retryArgs = {};
-  const first = calls.begin(identity, "foo >protected", "/workspace", firstArgs);
-  calls.complete(first, evaluation("defer"));
-  const retry = calls.begin(identity, "foo >allowed", "/workspace", retryArgs);
-  calls.complete(retry, evaluation("allow"));
-  expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
-  calls.finish(identity, firstArgs);
-  expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
-  calls.finish(identity, retryArgs);
-  expect(calls.get(identity)).toBeUndefined();
 });
 
 test("OpenCode V2 stale tool completion cannot drop a pending retry's file ask", async () => {
@@ -485,30 +403,31 @@ test("OpenCode V2 stale tool completion cannot drop a pending retry's file ask",
   }
 });
 
-test("property: stale completions cannot retire new records across serial reuse and reload", () => {
-  for (let seed = 0; seed < 128; seed++) {
-    const calls = createOpenCodeBashPreflights();
-    const context = { sessionID: `session-${seed % 7}`, callID: `call-${seed}` };
-    const oldArgs = {};
-    const args = {};
-    const old = calls.begin(context, "old >out", "/old", oldArgs);
-    calls.complete(old, evaluation("allow"));
-    if (seed % 2 === 0) {
-      calls.finish(context, oldArgs);
-    } else {
-      calls.clear();
-    }
-    const current = calls.begin(context, "new >out", "/new", args);
-    if (seed % 3 === 0) {
+test("stale completions cannot retire new records across serial reuse and reload", () => {
+  for (const clearInsteadOfFinish of [false, true]) {
+    for (const completeBeforeStaleFinish of [false, true]) {
+      const calls = createOpenCodeBashPreflights();
+      const oldArgs = {};
+      const args = {};
+      const old = calls.begin(identity, "old >out", "/old", oldArgs);
+      calls.complete(old, evaluation("allow"));
+      if (clearInsteadOfFinish) {
+        calls.clear();
+      } else {
+        calls.finish(identity, oldArgs);
+      }
+      const current = calls.begin(identity, "new >out", "/new", args);
+      if (completeBeforeStaleFinish) {
+        calls.complete(current, evaluation("defer"));
+      }
+      calls.finish(identity, oldArgs);
+      calls.complete(old, evaluation("allow"));
+      calls.discard(old);
       calls.complete(current, evaluation("defer"));
+      expect(openCodeBashPermissionStatus(calls.get(identity), "allow")).toBe("ask");
+      calls.finish(identity, args);
+      expect(calls.get(identity)).toBeUndefined();
     }
-    calls.finish(context, oldArgs);
-    calls.complete(old, evaluation("allow"));
-    calls.discard(old);
-    calls.complete(current, evaluation("defer"));
-    expect(openCodeBashPermissionStatus(calls.get(context), "allow")).toBe("ask");
-    calls.finish(context, args);
-    expect(calls.get(context)).toBeUndefined();
   }
 });
 

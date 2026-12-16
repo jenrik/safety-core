@@ -1,6 +1,6 @@
 import {
-  createPolicyRuntime,
   type Context,
+  createPolicyRuntime,
   type PermissionEvent,
   type PluginDependencies,
   type ToolEvent,
