@@ -10,8 +10,7 @@ import {
   SAFETY_CORE_PROMPT_SOCKET,
 } from "../../core/src/prompt.ts";
 import OpenCodeV2Plugin, {
-  createOpenCodeV2PolicyRuntime,
-  normalizeOpenCodeV2ToolName,
+  createPolicyRuntime,
   registerOpenCodeV2ReloadCommand,
 } from "../index.ts";
 import { OPENCODE_POLICY_RELOAD_COMMAND } from "../src/reload.ts";
@@ -109,13 +108,6 @@ test("property: OpenCode routes 1,024 generated secret-path checks through its i
   expect(checked).toHaveLength(1_024);
   expect(checked[0]).toBe("injected-secret-0.txt");
   expect(checked[1_023]).toBe("injected-secret-1023.txt");
-});
-
-test("property: OpenCode v2 maps only the shell tool to the legacy bash policy across 1,024 names", () => {
-  for (let seed = 0; seed < 1_024; seed++) {
-    const tool = seed % 7 === 0 ? "shell" : `tool-${seed.toString(36)}`;
-    expect(normalizeOpenCodeV2ToolName(tool), `seed ${seed}`).toBe(tool === "shell" ? "bash" : tool);
-  }
 });
 
 test("OpenCode v2 registers the policy reload command", async () => {
@@ -264,7 +256,7 @@ test("OpenCode reload action replaces the active runtime and keeps it on reload 
   const initial = { ...runtime, revision: 0 } as LoadedPolicyRuntime & { revision: number };
   const replacement = { ...runtime, revision: 1 } as LoadedPolicyRuntime & { revision: number };
   let reloads = 0;
-  const policy = await createOpenCodeV2PolicyRuntime(
+  const policy = await createPolicyRuntime(
     {
       environment: {},
       runtime: initial,

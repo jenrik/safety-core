@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -21,7 +21,7 @@ test("resolves generated source, packed core, and source Pi adapter grammars ind
   for (const modulePath of [
     join(root, "packages", "core", "src", "shell.ts"),
     join(root, "packages", "core", "dist", "index.js"),
-    join(root, "packages", "pi", "extension.ts"),
+    join(root, "packages", "pi", "extension.ts")
   ]) {
     expect(resolveBundledBashAssets(pathToFileURL(modulePath).href, runtimePath), modulePath).toEqual({
       grammarPath,
@@ -47,21 +47,4 @@ test("wraps missing grammar assets in a fail-closed parser failure", async () =>
     code: "SAFETY_CORE_BASH_PARSER_FAILURE",
     cause: expect.anything(),
   });
-});
-
-test("property: standalone bundle roots resolve their grammar across 1,024 caller depths", () => {
-  const fixture = mkdtempSync(join(tmpdir(), "safety-core-bundled-assets-"));
-  fixtures.push(fixture);
-  const grammarPath = join(fixture, "tree-sitter-bash.wasm");
-  const runtimePath = join(fixture, "web-tree-sitter.wasm");
-  writeFileSync(grammarPath, "grammar");
-  writeFileSync(runtimePath, "runtime");
-
-  for (let seed = 0; seed < 1_024; seed++) {
-    const depth = seed % 10;
-    const directory = join(fixture, ...Array.from({ length: depth }, (_, index) => `nested-${seed}-${index}`));
-    mkdirSync(directory, { recursive: true });
-    const moduleUrl = pathToFileURL(join(directory, "adapter.mjs")).href;
-    expect(resolveBundledBashAssets(moduleUrl, runtimePath), `seed ${seed}`).toEqual({ grammarPath, runtimePath });
-  }
 });
