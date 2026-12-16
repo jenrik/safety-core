@@ -48,7 +48,7 @@ export function getJudgeProvider(): JudgeProvider | null {
 
 /**
  * Invoke the LLM judge. Returns null if no provider is registered or
- * if the provider throws (fail-open).
+ * if the provider throws (fail-open), except AbortError, which propagates.
  */
 export async function invokeJudge(command: string, signal?: AbortSignal): Promise<JudgeVerdict | null> {
   if (!_judgeProvider) {
@@ -56,7 +56,10 @@ export async function invokeJudge(command: string, signal?: AbortSignal): Promis
   }
   try {
     return await _judgeProvider(command, signal);
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
     return null; // fail open
   }
 }

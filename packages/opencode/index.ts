@@ -118,7 +118,7 @@ export async function createPolicyRuntime(
   // nested prompts to a root harness and never claims the root endpoint.
   const promptRelay = await core.createPermissionPromptRelay({ disableServer: true, environment });
   let poisoned: string | undefined;
-  core.setJudgeProvider(buildJudgeProvider(core));
+  core.setJudgeProvider(buildJudgeProvider());
 
   const evaluateCommand = async (source: string, event: ToolEvent, workdir: string) => {
     const permissionContext: OpenCodeFilePermissionContext = {
@@ -169,16 +169,18 @@ export async function createPolicyRuntime(
         throw new Error(blockReason(result));
       }
 
-      try {
-        if (core.shouldInvokeJudge(source)) {
-          const verdict = await core.invokeJudge(source);
-          if (verdict && !verdict.safe) {
-            throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
-          }
+      if (core.shouldInvokeJudge(source)) {
+        let verdict: Awaited<ReturnType<IHarnessCore["invokeJudge"]>>;
+        try {
+          verdict = await core.invokeJudge(source);
+        } catch (error) {
+          preflights.discard(token);
+          throw error;
         }
-      } catch (error) {
-        preflights.discard(token);
-        throw error;
+        if (verdict && !verdict.safe) {
+          preflights.discard(token);
+          throw new Error(`Blocked by safety policy: ${verdict.reasoning}`);
+        }
       }
 
       preflights.complete(token, result);
@@ -302,7 +304,7 @@ export function blockReason(result: BashPolicyEvaluation): string {
   return `Blocked by safety policy: ${reason}`;
 }
 
-export function buildJudgeProvider(core: IHarnessCore = new HarnessCore()): JudgeProvider {
+export function buildJudgeProvider(): JudgeProvider | null {
   // TODO use the OpenCode providers to get inference for the judge
-  throw new Error("Not yet implemented");
+  return null;
 }

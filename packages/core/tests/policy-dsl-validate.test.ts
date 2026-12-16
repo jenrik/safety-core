@@ -126,6 +126,10 @@ describe("DCRM JSON policy validation", () => {
     ).toThrow("duplicate JSON object key");
   });
 
+  test("rejects trailing JSON input after a complete policy document", () => {
+    expect(() => parsePolicyDocument(`${JSON.stringify(policy())}{}`)).toThrow("unexpected trailing JSON input");
+  });
+
   test("requires resolved unique names and terminal default/end behavior", () => {
     invalid((document) => {
       document.start = "missing";

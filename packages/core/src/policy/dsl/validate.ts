@@ -1774,14 +1774,19 @@ function parseJsonWithoutDuplicateKeys(source: string): unknown {
   try {
     value();
     whitespace();
-    if (index !== source.length) {
-      throw new SyntaxError("unexpected trailing JSON input");
-    }
-    return JSON.parse(source);
   } catch (error) {
     if (error instanceof PolicyDocumentValidationError) {
       throw error;
     }
+    const detail = error instanceof Error ? error.message : "invalid JSON";
+    fail("$", `invalid JSON: ${detail}`);
+  }
+  if (index !== source.length) {
+    fail("$", "invalid JSON: unexpected trailing JSON input");
+  }
+  try {
+    return JSON.parse(source);
+  } catch (error) {
     const detail = error instanceof Error ? error.message : "invalid JSON";
     fail("$", `invalid JSON: ${detail}`);
   }

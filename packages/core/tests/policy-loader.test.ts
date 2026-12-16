@@ -145,6 +145,47 @@ describe("trusted code policy source loading", () => {
     expect(imported).toBe(false);
   });
 
+  test("reports guard allow decisions and wraps code policy evaluation failures", async () => {
+    const home = fixtureDirectory();
+    const guardPath = join(home, "guard.policy.mjs");
+    writeFileSync(guardPath, "export default {};\n");
+    const guard = await loadPolicySet(resolvedConfig(home, [guardPath]), {
+      importCodePolicy: () => ({
+        default: Object.freeze({ ...frozenDefinition("guard"), evaluate: () => ({ kind: "allow" as const }) }),
+      }),
+    });
+    expect(() => guard.policies[0]!.evaluate({} as never)).toThrow(
+      `${realpathSync(guardPath)}: guard policy cannot return allow`,
+    );
+
+    const malformedPath = join(home, "malformed.policy.mjs");
+    writeFileSync(malformedPath, "export default {};\n");
+    const malformed = await loadPolicySet(resolvedConfig(home, [malformedPath]), {
+      importCodePolicy: () => ({
+        default: Object.freeze({ ...frozenDefinition("guard"), evaluate: () => null as never }),
+      }),
+    });
+    expect(() => malformed.policies[0]!.evaluate({} as never)).toThrow(
+      `${realpathSync(malformedPath)}: policy evaluation failed:`,
+    );
+
+    const failingPath = join(home, "failing.policy.mjs");
+    writeFileSync(failingPath, "export default {};\n");
+    const failing = await loadPolicySet(resolvedConfig(home, [failingPath]), {
+      importCodePolicy: () => ({
+        default: Object.freeze({
+          ...frozenDefinition(),
+          evaluate: () => {
+            throw new Error("evaluation failed");
+          },
+        }),
+      }),
+    });
+    expect(() => failing.policies[0]!.evaluate({} as never)).toThrow(
+      `${realpathSync(failingPath)}: policy evaluation failed: evaluation failed`,
+    );
+  });
+
   test("property: 1,024 commented and template-literal relative imports are rejected before initialization", async () => {
     const home = fixtureDirectory();
     const policy = join(home, "commented-relative.policy.mjs");

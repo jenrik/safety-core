@@ -754,7 +754,7 @@ async function buildJudgeProvider(
         { maxTokens: 256, temperature: 0, ...(signal === undefined ? {} : { signal }), maxRetries: 0 },
       );
       if (response.stopReason === "error") {
-        throw new Error(response.errorMessage ?? "Judge request failed");
+        return { safe: true, reasoning: "Judge error; allowing by default", fromLLM: true };
       }
       return core.parseJudgeResponse(
         response.content

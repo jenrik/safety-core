@@ -421,6 +421,34 @@ test("OpenCode invokes the LLM judge for matching commands without poisoning on 
   expect(judged).toEqual(["cat .env", "ls .env", "ls .env"]);
 });
 
+test("OpenCode discards a shell preflight when the LLM judge fails", async () => {
+  let failJudge = true;
+  const core: IHarnessCore = {
+    ...new HarnessCore(),
+    shouldInvokeJudge: () => true,
+    invokeJudge: async () => {
+      if (failJudge) {
+        throw new Error("judge unavailable");
+      }
+      return { safe: true, reasoning: "safe", fromLLM: true };
+    },
+  };
+  const policy = await createOpenCodeTestRuntime({ runtime, core, evaluatePolicies: () => allow });
+  const failed = toolEvent("shell", "session", "judge-error", { command: "echo first" });
+
+  await expect(policy.before(failed)).rejects.toThrow("judge unavailable");
+  const failedPermission = permissionEvent("session", "judge-error", "allow");
+  await policy.evaluatePermission(failedPermission);
+  expect(failedPermission.effect).toBe("ask");
+
+  failJudge = false;
+  const allowed = toolEvent("shell", "session", "judge-recovered", { command: "echo second" });
+  await policy.before(allowed);
+  const allowedPermission = permissionEvent("session", "judge-recovered", "ask");
+  await policy.evaluatePermission(allowedPermission);
+  expect(allowedPermission.effect).toBe("allow");
+});
+
 test("OpenCode never claims the prompt endpoint and relays nested deferred approvals and denials", async () => {
   const unservedEnv: Record<string, string | undefined> = {};
   const unserved = await createOpenCodeTestRuntime({

@@ -322,6 +322,7 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
     stopReason: "stop",
     content: [{ type: "text", text: '{"ok":false,"reason":"native judge denied"}' }],
   };
+  let failure: unknown;
   let request: { systemPrompt?: string; messages?: Array<{ content?: string }> } | undefined;
   createPiExtension(
     {
@@ -345,6 +346,9 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
       runtime: {
         completeSimple: async (_model: unknown, input: typeof request) => {
           request = input;
+          if (failure !== undefined) {
+            throw failure;
+          }
           return response;
         },
       },
@@ -369,6 +373,15 @@ test("Pi native judge blocks denials and allows provider failures", async () => 
       context,
     ),
   ).resolves.toBeUndefined();
+
+  const abortError = new DOMException("judge request aborted", "AbortError");
+  failure = abortError;
+  await expect(
+    handlers.get("tool_call")!(
+      { toolName: "bash", toolCallId: "native-abort", input: { command: "true credentials" } },
+      context,
+    ),
+  ).rejects.toBe(abortError);
 });
 
 test("Pi surfaces and de-duplicates defer reasons in the one-time permission prompt", async () => {

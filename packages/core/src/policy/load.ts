@@ -141,21 +141,20 @@ function readSource(path: string): Buffer {
 }
 
 function rejectRelativeRuntimeImports(path: string, source: string): void {
+  let specifiers: readonly string[];
   try {
-    for (const specifier of moduleSpecifiers(source)) {
-      if (specifier.startsWith(".") || specifier.startsWith("..")) {
-        throw new PolicyStartupError(path, `relative runtime import is forbidden: ${specifier}`);
-      }
-    }
+    specifiers = moduleSpecifiers(source);
   } catch (error) {
-    if (error instanceof PolicyStartupError) {
-      throw error;
-    }
     const detail =
       error instanceof Error
         ? `cannot scan policy source imports: ${error.message}`
         : "cannot scan policy source imports";
     throw new PolicyStartupError(path, detail, error);
+  }
+  for (const specifier of specifiers) {
+    if (specifier.startsWith(".") || specifier.startsWith("..")) {
+      throw new PolicyStartupError(path, `relative runtime import is forbidden: ${specifier}`);
+    }
   }
 }
 
@@ -587,12 +586,11 @@ function isCodePolicyDefinition(value: Record<string, unknown>): value is CodePo
 }
 
 function evaluateDefinition(path: string, definition: CodePolicyDefinition, event: BashPolicyEvent): PolicyDecision {
+  let decision: PolicyDecision;
+  let guardAllows: boolean;
   try {
-    const decision = definition.evaluate(event);
-    if (definition.layer === "guard" && decision.kind === "allow") {
-      throw new PolicyStartupError(path, "guard policy cannot return allow");
-    }
-    return decision;
+    decision = definition.evaluate(event);
+    guardAllows = definition.layer === "guard" && decision.kind === "allow";
   } catch (error) {
     if (error instanceof PolicyStartupError) {
       throw error;
@@ -600,6 +598,10 @@ function evaluateDefinition(path: string, definition: CodePolicyDefinition, even
     const detail = error instanceof Error ? `policy evaluation failed: ${error.message}` : "policy evaluation failed";
     throw new PolicyStartupError(path, detail, error);
   }
+  if (guardAllows) {
+    throw new PolicyStartupError(path, "guard policy cannot return allow");
+  }
+  return decision;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
