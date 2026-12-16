@@ -14,11 +14,63 @@ profile:
 include:
   - name: RegExpRedundantEscape
   - name: UnnecessaryLocalVariableJS
+  - name: SpecificationAmbiguity
+  - name: SpecificationCognitiveLoad
+  - name: SpecificationContradiction
+  - name: SpecificationSecurity
+  - name: SpecificationSemanticCoverage
+  - name: MarkdownLazyBlockQuoteContinuation
+  - name: MarkdownDuplicateLinkDefinition
+  - name: MarkdownIncorrectTableFormatting
+  - name: MarkdownIncorrectlyNumberedListItem
+  - name: MarkdownSkillFrontMatter
+  - name: MarkdownLinkDestinationWithSpaces
+  - name: MarkdownOutdatedTableOfContents
+  - name: MarkdownNoTableBorders
+  - name: MarkdownTablePipeInCodeSpan
+  - name: MarkdownUnresolvedFileReference
+  - name: MarkdownUnresolvedHeaderReference
+  - name: MarkdownUnresolvedLinkLabel
+  - name: MarkdownNonExistentInternetResource
+  - name: MarkdownUnusedLinkDefinition
+  - name: ShellCheck
+  - name: IgnoreFileDuplicateEntry
+  - name: YAMLSchemaDeprecation
+  - name: YAMLDuplicatedKeys
+  - name: YAMLRecursiveAlias
+  - name: YAMLIncompatibleTypes
+  - name: YAMLUnresolvedAlias
+  - name: YAMLUnusedAnchor
+  - name: YAMLSchemaValidation
+  - name: JsonSchemaCompliance
+  - name: JsonStandardCompliance
+  - name: Json5StandardCompliance
+  - name: JsonSchemaDeprecation
+  - name: JsonDuplicatePropertyKeys
+  - name: JsonSchemaRefReference
+  - name: DefaultNotLastCaseInSwitchJS
+  - name: JSMissingSwitchBranches
+  - name: JSMissingSwitchDefault
+  - name: JSRedundantSwitchStatement
+  - name: TextLabelInSwitchStatementJS
+  - name: JSUnusedGlobalSymbols
+  - name: FunctionWithInconsistentReturnsJS
 #Disable inspections
-#exclude:
-#  - name: <SomeDisabledInspectionId>
-#    paths:
-#      - <path/where/not/run/inspection>
+exclude:
+  - name: MongoJSDeprecationInspection
+  - name: MongoJSExtDeprecationInspection
+  - name: MongoJSExtResolveInspection
+  - name: MongoJSResolveInspection
+  - name: MongoJSExtSideEffectsInspection
+  - name: MongoJSSideEffectsInspection
+  - name: VueDataFunction
+  - name: VueDeprecatedSymbol
+  - name: VueDuplicateTag
+  - name: VueMissingComponentImportInspection
+  - name: VueUnrecognizedDirective
+  - name: VueUnrecognizedSlot
+  - name: JadeTabsAndSpaces
+  - name: JSXDomNesting
 #Execute shell command before Qodana execution (Applied in CI/CD pipeline)
 #bootstrap: sh ./prepare-qodana.sh
 #Install IDE plugins before Qodana execution (Applied in CI/CD pipeline)
@@ -41,7 +93,3 @@ include:
 #    failOnUnknown: false
 #Specify Qodana linter for analysis (Applied in CI/CD pipeline)
 linter: jetbrains/qodana-js:2026.3
-exclude:
-  - name: All
-    paths:
-      - packages/core/vendor/tree-sitter-bash/grammar.js
